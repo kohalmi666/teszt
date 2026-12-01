@@ -1,6 +1,6 @@
 # STC1000 kijelző-visszafejtés
 
-A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 21 címkézett felvétel van benne (a 25 µs-os külön mérési fájlokat is beleértve).
+A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 25 címkézett felvétel van benne, beleértve a négy teljes hosszúságú V3 mintavételű felvételt.
 
 ## Eszköz
 
@@ -71,3 +71,12 @@ python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000
 
 
 Új 19,4–20,0 °C-os felvételek, valamint 25 µs-os mintavételi sorozat is bekerült. A részletes keresztösszehasonlítást, jitter-elemzést és a képernyőállapotokra vonatkozó hipotéziseket a visszafejtési jegyzetek tartalmazzák.
+
+
+A V3-as 25 µs-os felvételek teljes rangsorolása és a teljes 128 állapotú fáziseloszlás összehasonlítása:
+
+```bash
+python stc1000_capture_report.py stc1000_capture_23_3_v3recorder.csv
+```
+
+A riport minden többi CSV-vel összeveti a felvételt, külön rangsorolva a móduszprofil és a teljes állapoteloszlás szerinti egyezést.
