@@ -2,17 +2,17 @@
 
 ## Jelenlegi allapot
 
-A repóban lévő 17 címkézett CSV-felvétel sikeresen beolvasható. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
+A repóban 25 címkézett CSV-felvétel található; a négy új V3-mérés 25 µs-os, teljes hosszúságú rögzítés. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
 
 Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat keresi meg; a hasonlosagi szazalekbol onmagaban nem szabad uj homerseklet-erteket allitani.
 
 ## A dumpok formatuma
 
-- Mindegyik vizsgalt fajl 24 576 meresi sort tartalmaz.
-- A median mintakoz 50 us, a felvetel hossza kb. 1 228 750 us.
+- A korábbi rögzítések 24 576 mintát, 50 µs-os medián mintaközt és kb. 1 228 750 µs-os időtartamot használnak.
+- A V3 rögzítővel készült felvételek 49 152 mintát, 25 µs-os medián mintaközt és ugyancsak kb. 1 228 776 µs-os időtartamot használnak.
 - Az oszlopok: Sample, Time_us, CH1 ... CH7.
 - A CH1 a 7 bites allapotmaszk 0. bitje.
-- A CH5 mind a 11 felvetelben vegig 0; ebbol nem kovetkezik, hogy a fizikai vezetek nincs bekotve.
+- A CH5 mind a jelenleg vizsgált 25 felvételben végig 0; ebből nem következik, hogy a fizikai vezeték nincs bekötve.
 
 ## Ismetlodo ciklus
 
