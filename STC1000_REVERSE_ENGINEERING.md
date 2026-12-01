@@ -113,3 +113,25 @@ A fajlnevekben szereplo homerseklet referenciaertek. A prototipus meg nem dekodo
 2. A hianyzo tizedesjegyekhez 22.5, 22.6 es 22.7 mintak, lehetoseg szerint tobbszor is.
 3. Ha lehetseges, a het MCU-lab iranyanak rogzitese: kimenet magas, kimenet alacsony, bemenet/Hi-Z.
 4. A fazisprofilokbol a LED-parok es a fizikai kijelzoszegmensek feltérképezese. Ezutan keszitheto kulon szamjegyeket felismero dekoder.
+
+
+## Csatornaszintu differenciaelemzes es regresszios tesztek
+
+A fázisprofil-összehasonlító mostantól a teljes 7 bites hasonlóság mellett csatornánként is jelzi, melyik CH-vonal tér el. Az eltérések összesítése a két fázisrekesz konfidenciájának minimumával súlyozott; ez segít elkülöníteni a stabil, ismétlődő eltérést a bizonytalan rekeszek zajától. A szomszédos eltéréseket körkörösen csoportosítja, ezért a ciklus 79->0 határán átnyúló impulzus is egyetlen csoportként jelenik meg.
+
+A jelenlegi felvételek ismételt, automatikus periódusbecslésével:
+
+| Pár | Bitmintázat-hasonlóság | Pontos állapot-egyezés | Stabilan eltérő vonal |
+|---|---:|---:|---|
+| 21.8 / 21.9 | 99,6% | 97,2% | CH4, 2 fázisrekesz |
+| 22.1 / 22.4 | 99,1% | 93,4% | CH4, 5 fázisrekesz |
+
+A két párban a stabilan változó maszk a `0x08`, vagyis a CH4 bit. Ez erősíti azt a hipotézist, hogy a CH4 részt vesz a tizedesjegy megjelenítésében. **A fizikai LED-szegmens továbbra sem azonosítható bizonyítottan**: a felvételek nem tartalmazzák a GPIO-kimeneti irányt és a Hi-Z állapotot, ezért a CH4 és a konkrét szegmens közötti kapcsolatot még külön méréssel kell igazolni.
+
+A tesztek futtatása:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+A tesztek ellenőrzik a körbeforduló fáziscsoportokat, a fáziseltolás-invariáns összehasonlítást, a CSV bit-sorrendjét és a hibás bemenetek kezelését.
