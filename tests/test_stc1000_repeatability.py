@@ -66,6 +66,27 @@ class ZipArchiveTests(unittest.TestCase):
             10,
         )
 
+
+    def test_load_archive_can_filter_only_new_repeated_measurements(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            archive_path = Path(temp_dir) / "measurements.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                for index in range(1, 11):
+                    archive.writestr(
+                        f"stc1000_capture ({index}).csv",
+                        make_capture_csv(),
+                    )
+                archive.writestr(
+                    "stc1000_capture_0_0.csv",
+                    make_capture_csv(levels=(0, 0, 0, 1, 0, 0, 0)),
+                )
+            captures = repeatability.load_archive(
+                archive_path,
+                include_substring="stc1000_capture (",
+            )
+        self.assertEqual(len(captures), 10)
+        self.assertTrue(all("(" in capture.name for capture in captures))
+
     def test_load_archive_requires_two_valid_csvs(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             archive_path = Path(temp_dir) / "one.csv.zip"
@@ -98,6 +119,22 @@ class RepeatabilityMetricsTests(unittest.TestCase):
         self.assertIn("Pairwise comparisons: 6", report)
         self.assertIn("CH7:", report)
         self.assertIn("does not decode a temperature", report)
+
+
+    def test_reference_comparison_report_mentions_all_replicates(self):
+        content = make_capture_csv().encode("utf-8")
+        captures = [
+            repeatability.parse_capture(f"{index}.csv", content)
+            for index in range(3)
+        ]
+        reference = repeatability.parse_capture("reference.csv", content)
+        from io import StringIO
+        output = StringIO()
+        repeatability.print_reference_comparison(captures, reference, output=output)
+        report = output.getvalue()
+        self.assertIn("Comparison with calibration reference reference.csv: 3 captures", report)
+        self.assertIn("ZIP-to-reference similarity: median=100.00%", report)
+
 
 
 if __name__ == "__main__":
