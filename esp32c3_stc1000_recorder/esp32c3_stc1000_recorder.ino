@@ -106,14 +106,12 @@ static bool IRAM_ATTR onSampleAlarm(
   return false;
 }
 
-struct TimingStats {
-  uint32_t minimumUs;
-  uint32_t maximumUs;
-  double meanUs;
-  uint32_t outsideTolerance;
-};
-
-static bool calculateTimingStats(uint32_t count, TimingStats& out) {
+static bool calculateTimingStats(
+    uint32_t count,
+    uint32_t& minimumUs,
+    uint32_t& maximumUs,
+    double& meanUs,
+    uint32_t& outsideTolerance) {
   if (count < 2) {
     return false;
   }
@@ -136,10 +134,10 @@ static bool calculateTimingStats(uint32_t count, TimingStats& out) {
     }
   }
 
-  out.minimumUs = minimum;
-  out.maximumUs = maximum;
-  out.meanUs = static_cast<double>(sum) / static_cast<double>(count - 1);
-  out.outsideTolerance = outside;
+  minimumUs = minimum;
+  maximumUs = maximum;
+  meanUs = static_cast<double>(sum) / static_cast<double>(count - 1);
+  outsideTolerance = outside;
   return true;
 }
 
@@ -268,16 +266,21 @@ static void handleStatus() {
   json += String(SAMPLE_INTERVAL_US);
 
   if (done && count >= 2) {
-    TimingStats stats = {};
-    if (calculateTimingStats(count, stats)) {
+    uint32_t intervalMinUs = 0;
+    uint32_t intervalMaxUs = 0;
+    double intervalMeanUs = 0.0;
+    uint32_t outsideTolerance = 0;
+    if (calculateTimingStats(
+            count, intervalMinUs, intervalMaxUs,
+            intervalMeanUs, outsideTolerance)) {
       json += ",\"interval_min_us\":";
-      json += String(stats.minimumUs);
+      json += String(intervalMinUs);
       json += ",\"interval_mean_us\":";
-      json += String(stats.meanUs, 2);
+      json += String(intervalMeanUs, 2);
       json += ",\"interval_max_us\":";
-      json += String(stats.maximumUs);
+      json += String(intervalMaxUs);
       json += ",\"interval_outside_tolerance\":";
-      json += String(stats.outsideTolerance);
+      json += String(outsideTolerance);
     }
   }
 
