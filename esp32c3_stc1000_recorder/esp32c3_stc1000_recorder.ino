@@ -16,6 +16,7 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
+#include <string.h>
 #include <WebServer.h>
 
 #include "driver/gptimer.h"
@@ -53,10 +54,12 @@ static volatile bool captureDone = false;
 static bool timerRunning = false;  // Accessed only from the Arduino task.
 static int64_t captureStartUs = 0;
 
+extern const char webpage[] PROGMEM;
+
 // The input GPIO register is sampled once, so all seven channels correspond
 // to the same hardware-register read rather than seven separate gpio_get_level
 // calls. All configured GPIOs are below 32 on ESP32-C3.
-static inline uint8_t packChannels(uint32_t levels) {
+static inline uint8_t IRAM_ATTR packChannels(uint32_t levels) {
   uint8_t value = 0;
   value |= ((levels >> 6)  & 1U) << 0;  // GPIO6  -> CH1
   value |= ((levels >> 7)  & 1U) << 1;  // GPIO7  -> CH2
