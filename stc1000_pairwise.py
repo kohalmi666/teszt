@@ -39,7 +39,56 @@ def load_profiles(directory: Path):
     return profiles
 
 
-def write_pairwise_report(profiles, same_integer=True, output=sys.stdout):
+SEGMENT_PATTERNS = {
+    0: frozenset("abcdef"),
+    1: frozenset("bc"),
+    2: frozenset("abdeg"),
+    3: frozenset("abcdg"),
+    4: frozenset("bcfg"),
+    5: frozenset("acdfg"),
+    6: frozenset("acdefg"),
+    7: frozenset("abc"),
+    8: frozenset("abcdefg"),
+    9: frozenset("abcdfg"),
+}
+
+
+def tenths_digit(label: float) -> int:
+    """Return the tenths digit from a filename temperature label."""
+    return int(round(label * 10)) % 10
+
+
+def seven_segment_hamming(label_a: float, label_b: float):
+    """Return standard seven-segment Hamming distance for same integer degrees."""
+    if int(label_a) != int(label_b):
+        return None
+    digit_a = tenths_digit(label_a)
+    digit_b = tenths_digit(label_b)
+    return len(SEGMENT_PATTERNS[digit_a] ^ SEGMENT_PATTERNS[digit_b])
+
+
+def pearson_correlation(values_a, values_b):
+    """Calculate Pearson r without third-party dependencies."""
+    if len(values_a) != len(values_b) or len(values_a) < 2:
+        return None
+    mean_a = sum(values_a) / len(values_a)
+    mean_b = sum(values_b) / len(values_b)
+    centered_a = [value - mean_a for value in values_a]
+    centered_b = [value - mean_b for value in values_b]
+    sum_a = sum(value * value for value in centered_a)
+    sum_b = sum(value * value for value in centered_b)
+    if sum_a == 0 or sum_b == 0:
+        return None
+    covariance = sum(a * b for a, b in zip(centered_a, centered_b))
+    return covariance / (sum_a * sum_b) ** 0.5
+
+
+def write_pairwise_report(
+    profiles,
+    same_integer=True,
+    output=sys.stdout,
+    summary_output=sys.stderr,
+):
     """Write all selected pairwise comparisons as machine-readable CSV."""
     writer = csv.writer(output)
     writer.writerow([
@@ -52,9 +101,15 @@ def write_pairwise_report(profiles, same_integer=True, output=sys.stdout):
         "different_phase_bins",
         "changed_channels_pct",
         "phase_shift_bins",
+        "tenths_digit_a",
+        "tenths_digit_b",
+        "seven_segment_hamming",
+        "weighted_wire_hamming",
     ])
 
     pair_count = 0
+    segment_distances = []
+    wire_distances = []
     for index, (label_a, name_a, profile_a) in enumerate(profiles):
         for label_b, name_b, profile_b in profiles[index + 1:]:
             if same_integer and int(label_a) != int(label_b):
@@ -68,6 +123,10 @@ def write_pairwise_report(profiles, same_integer=True, output=sys.stdout):
                 for bit, percentage in enumerate(metrics["channel_percentages"])
                 if percentage >= 0.05
             )
+            segment_distance = seven_segment_hamming(label_a, label_b)
+            wire_distance = sum(metrics["channel_percentages"]) / 100.0
+            digit_a = tenths_digit(label_a)
+            digit_b = tenths_digit(label_b)
             writer.writerow([
                 name_a,
                 f"{label_a:.1f}",
@@ -78,8 +137,30 @@ def write_pairwise_report(profiles, same_integer=True, output=sys.stdout):
                 metrics["differing_bins"],
                 channels,
                 metrics["shift"],
+                digit_a if segment_distance is not None else "",
+                digit_b if segment_distance is not None else "",
+                segment_distance if segment_distance is not None else "",
+                f"{wire_distance:.4f}",
             ])
+            if segment_distance is not None:
+                segment_distances.append(segment_distance)
+                wire_distances.append(wire_distance)
             pair_count += 1
+
+    correlation = pearson_correlation(wire_distances, segment_distances)
+    if summary_output is not None and correlation is not None:
+        print(
+            "Exploratory same-integer tenths comparison: "
+            f"Pearson r={correlation:.3f} "
+            f"from {len(segment_distances)} capture pairs "
+            "(weighted changed-wire count vs standard 7-segment Hamming distance).",
+            file=summary_output,
+        )
+        print(
+            "This is a small-sample correlation, not a segment decoder or proof "
+            "of the physical wiring.",
+            file=summary_output,
+        )
     return pair_count
 
 
