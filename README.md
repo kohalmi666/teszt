@@ -35,3 +35,22 @@ A program a tíz számozott CSV-t fázisprofil szerint csoportosítja, kitölté
 Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
 
 A mérési eredményeket, a ciklusidőket és a következő szükséges lépéseket a [STC1000 visszafejtési jegyzetek](STC1000_REVERSE_ENGINEERING.md) dokumentálják.
+
+## ESP32-C3 rögzítőprogram
+
+Az új Arduino sketch itt található: [esp32c3_stc1000_recorder.ino](esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino). ESP32-C3 SuperMini laphoz, **Arduino-ESP32 3.x** core-hoz készült; a GitHub Actions az aktuális stabil 3.3.12 core-ral fordítja.
+
+A feltöltés előtt a sketch elején állítsd be a saját Wi-Fi SSID-t és jelszót. Ha ezek nincsenek beállítva, vagy a router nem érhető el, a készülék a külön megadott tartalék hozzáférési pontot indítja el. A tartalék AP jelszavát is cseréld le.
+
+### Módosítások a korábbi rögzítőhöz képest
+
+- A mintavételt a GPTimer hardveres időzítő indítja 50 µs-onként; nem a FreeRTOS-ban futó `esp_timer` task callback végzi.
+- A hét bemenet egyetlen GPIO-bemeneti regiszterolvasásból készül, így ugyanahhoz a pillanathoz tartoznak.
+- Minden mintához külön időbélyeg készül az `esp_timer_get_time()` ISR-biztos órájából. A CSV `Time_us` oszlopa ezért már nem a `mintaindex × 50` becsült értéke.
+- A weboldal kijelzi a mért mintaköz minimumát, átlagát és maximumát, valamint az 50 µs ±5 µs tartományon kívüli intervallumok számát.
+- A diagram és a CSV az eltárolt időbélyegeket használja; a letöltött CSV továbbra is kompatibilis a Python elemzőprogrammal.
+- A mintavételi megszakítás nem végez hálózati műveletet, szövegformázást vagy dinamikus memóriafoglalást.
+
+**Mérési korlát:** a GPTimer pontos periódikus megszakítást állít elő, de a GPIO-leolvasás továbbra is egy szoftveres ISR-ben történik. Ha a CPU éppen hosszabb, megszakítást tiltó szakaszban van, a tényleges leolvasás késhet; ezt az új időbélyegek kimutatják, de nem állítják vissza az elmulasztott pillanat GPIO-állapotát. A nagyon pontos, jittermentes felvételhez később DMA/perifériás mintavétel vagy külső logikai analizátor lehet a következő lépés.
+
+A GPTimer az Espressif dokumentációja szerint hardveres periódikus riasztást és ISR callbacket biztosít; az `esp_timer_get_time()` ISR-ből is hívható, mikroszekundumos időalappal. Lásd az [ESP32-C3 GPTimer leírását](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/timer.html) és az [ESP Timer időbélyegzési dokumentációját](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/esp_timer.html).

@@ -1,0 +1,28 @@
+name: Build ESP32-C3 STC1000 recorder
+
+on:
+  push:
+    paths:
+      - 'esp32c3_stc1000_recorder/**'
+      - '.github/workflows/validate-recorder.yml'
+  pull_request:
+    paths:
+      - 'esp32c3_stc1000_recorder/**'
+      - '.github/workflows/validate-recorder.yml'
+
+jobs:
+  compile-esp32c3:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Add Espressif board index
+        run: arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - name: Update package index
+        run: arduino-cli core update-index
+      - name: Install Arduino-ESP32 stable core
+        run: arduino-cli core install esp32:esp32@3.3.12
+      - name: Compile for ESP32-C3
+        run: arduino-cli compile --fqbn esp32:esp32:esp32c3 --warnings all esp32c3_stc1000_recorder
