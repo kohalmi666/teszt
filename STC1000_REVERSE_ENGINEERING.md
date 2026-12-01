@@ -47,6 +47,22 @@ A felvetelek faziskezdete elterhet. Ezert a referencia-illesztes korbeforgatott 
 
 Az allapotok idoben rendezett sorozata fontosabb, mint az egyes allapotok puszta elofordulasszama.
 
+## Ujabb fazisprofil-kulonbsegek
+
+A legjobb fazisillesztes utan nehany, azonos egesz homersekletu felvetel kozott csak keves, jol lokalizalhato fazisrekesz valtozik:
+
+- **21.8 -> 21.9:** a fazisprofilok 97,2%-os sulyozott pontos allapot-egyezest mutatnak. Ket szomszedos fazisrekeszben a `0x08` allapot `0x00`-ra valt; ezeknek a rekeszeknek a konfidenciaja 97% es 94%. Ez egyetlen kijelzoelem valtozasaval osszeegyeztetheto.
+- **22.1 -> 22.4:** az egyezes 93,4%. Ot egymast koveto fazisrekeszben `0x00` helyett `0x08` jelenik meg, magas (73-99%) faziskonfidencia mellett.
+- **21.4:** az uj meres 98,7%-os bitmintazat-hasonlosaggal illeszkedik a 21.9-es referenciahoz; a sulyozott pontos allapot-egyezes 94,0%.
+
+A `0x08` maszk CH4 magas szintet jelent, a tobbi mert vonal alacsony. Mivel a `21.8/21.9` es `22.1/22.4` parok csak a tizedesjegyben kulonboznek, a `0x08` valtozasa **jo jelolt egy, a tizedesjegy kijelzeseben reszt vevo LED/szegmens meghajtasara**. A fizikai szegmenst es a polaritast meg nem lehet megnevezni; a GPIO-iranyok/Hi-Z hianya miatt ez egyelore korrelacio, nem bizonyitott LED-par.
+
+A direkt paros vizsgalat parancsa:
+
+```bash
+python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
+```
+
 ## Charlieplex hipotézis
 
 Het vezetek elmeleti kapacitasa 7 x 6 = 42 iranyitott LED-kapcsolat. Ha a CH5 tenylegesen nem vesz reszt, a hat aktiv vonal elmeleti kapacitasa 6 x 5 = 30.
