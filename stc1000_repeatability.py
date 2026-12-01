@@ -92,8 +92,8 @@ def parse_capture(name: str, content: bytes) -> Capture:
     )
 
 
-def load_archive(path: Path) -> list[Capture]:
-    """Load valid CSV captures from a ZIP, with archive-size safety limits."""
+def load_archive(path: Path, include_substring: str | None = None) -> list[Capture]:
+    """Load valid CSV captures from a ZIP, with optional member-name filtering."""
     if not path.is_file():
         raise FileNotFoundError(f"ZIP archive not found: {path}")
     if path.stat().st_size > MAX_ARCHIVE_BYTES:
@@ -106,7 +106,14 @@ def load_archive(path: Path) -> list[Capture]:
     with zipfile.ZipFile(path) as archive:
         members = [
             info for info in archive.infolist()
-            if not info.is_dir() and info.filename.lower().endswith(".csv")
+            if (
+                not info.is_dir()
+                and info.filename.lower().endswith(".csv")
+                and (
+                    include_substring is None
+                    or include_substring in info.filename
+                )
+            )
         ]
         if len(members) > MAX_CSV_FILES:
             raise ValueError(
@@ -133,6 +140,71 @@ def load_archive(path: Path) -> list[Capture]:
             f"Need at least two valid CSV captures in {path}; found {len(captures)}"
         )
     return captures
+
+
+def load_reference(path: Path) -> Capture:
+    """Load one reference CSV from the repository."""
+    timestamps, masks, sample_us = decoder.load_capture(path)
+    period = decoder.estimate_scan_period(timestamps, masks, sample_us)
+    profile = decoder.make_profile(timestamps, masks, period["period_us"])
+    duty = [
+        100.0 * sum(bool(mask & (1 << bit)) for mask in masks) / len(masks)
+        for bit in range(7)
+    ]
+    return Capture(
+        name=path.name,
+        timestamps=timestamps,
+        masks=masks,
+        sample_us=sample_us,
+        period_us=period["period_us"],
+        profile=profile,
+        channel_duty_pct=duty,
+    )
+
+
+def print_reference_comparison(
+    captures: list[Capture],
+    reference: Capture,
+    output=sys.stdout,
+) -> None:
+    """Compare every ZIP capture against a separately labeled reference."""
+    results = [
+        (capture, compare_capture_profiles(capture, reference))
+        for capture in captures
+    ]
+    similarities = [item[1]["similarity_pct"] for item in results]
+    exact_scores = [item[1]["exact_pct"] for item in results]
+    print(
+        f"Comparison with calibration reference {reference.name}: "
+        f"{len(results)} captures",
+        file=output,
+    )
+    for capture, metrics in results:
+        changed = ", ".join(
+            f"CH{bit + 1}={value:.2f}%"
+            for bit, value in enumerate(metrics["channel_change_pct"])
+            if value >= 0.05
+        ) or "none"
+        print(
+            f"  {capture.name}: similarity={metrics['similarity_pct']:.2f}%, "
+            f"exact={metrics['exact_pct']:.2f}%, "
+            f"changed_bins={metrics['differing_bins']}/{PHASE_BINS}, "
+            f"changed={changed}",
+            file=output,
+        )
+    print(
+        "ZIP-to-reference similarity: "
+        f"median={statistics.median(similarities):.2f}%, "
+        f"mean={_mean(similarities):.2f}%, "
+        f"min={min(similarities):.2f}%, max={max(similarities):.2f}%",
+        file=output,
+    )
+    print(
+        "ZIP-to-reference exact-state agreement: "
+        f"median={statistics.median(exact_scores):.2f}%, "
+        f"mean={_mean(exact_scores):.2f}%",
+        file=output,
+    )
 
 
 def compare_capture_profiles(a: Capture, b: Capture) -> dict:
@@ -296,10 +368,24 @@ def main() -> int:
         default=Path(__file__).resolve().parent / "Downloads.zip",
         help="ZIP archive containing the measurement CSV files (default: Downloads.zip)",
     )
+    parser.add_argument(
+        "--include-substring",
+        default=None,
+        help="Only analyze CSV members whose archive path contains this string",
+    )
+    parser.add_argument(
+        "--reference",
+        type=Path,
+        default=None,
+        help="Optional external calibration CSV to compare against every ZIP capture",
+    )
     args = parser.parse_args()
     try:
-        captures = load_archive(args.archive)
+        captures = load_archive(args.archive, include_substring=args.include_substring)
         print_repeatability_report(captures)
+        if args.reference is not None:
+            reference = load_reference(args.reference)
+            print_reference_comparison(captures, reference)
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
