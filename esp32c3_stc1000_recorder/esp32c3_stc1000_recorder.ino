@@ -2,9 +2,10 @@
   STC1000 seven-channel recorder for ESP32-C3 SuperMini.
 
   Required platform: Arduino-ESP32 core 3.x (ESP-IDF 5.x), ESP32-C3 board.
-  Sampling: GPTimer hardware alarm at 50 us, ISR callback, one GPIO input
-  register read for all seven lines, and a real esp_timer_get_time timestamp
-  for every recorded sample.
+  Sampling: GPTimer hardware alarm, ISR callback, one GPIO input register
+  read for all seven lines, and a real esp_timer_get_time timestamp for every
+  recorded sample. The capture duration remains constant when SAMPLE_INTERVAL_US
+  is changed; timestamps are stored as compact 16-bit inter-sample deltas.
 
   IMPORTANT:
   - Replace the Wi-Fi placeholders below before uploading.
@@ -26,8 +27,15 @@
 // ESP32-C3 SuperMini GPIO mapping. CH1 = bit 0 ... CH7 = bit 6.
 static constexpr uint8_t PINS[7] = {6, 7, 0, 1, 10, 20, 21};
 
-static constexpr uint32_t SAMPLE_INTERVAL_US = 50;
-static constexpr uint32_t SAMPLE_COUNT = 24576;
+// Use 25 us for twice the time resolution. Set this to 50 for the
+// original sampling rate; SAMPLE_COUNT automatically preserves capture length.
+static constexpr uint32_t SAMPLE_INTERVAL_US = 25;
+static constexpr uint32_t CAPTURE_DURATION_US = 1228800;
+static_assert(SAMPLE_INTERVAL_US > 0, "SAMPLE_INTERVAL_US must be positive");
+static_assert(CAPTURE_DURATION_US % SAMPLE_INTERVAL_US == 0,
+              "Capture duration must be an integer number of sample intervals");
+static constexpr uint32_t SAMPLE_COUNT =
+    CAPTURE_DURATION_US / SAMPLE_INTERVAL_US;
 
 // Set these values locally. Do not commit real Wi-Fi credentials to Git.
 static const char* WIFI_SSID = "YOUR_WIFI_SSID";
@@ -43,16 +51,19 @@ static constexpr uint32_t JSON_CHUNK_LIMIT = 3000;
 
 WebServer server(80);
 
-// 24 KB of channel masks + 96 KB of per-sample timestamps.
+// Compact storage: one byte per seven-channel mask + two bytes per
+// measured inter-sample interval. At 25 us this is about 144 KB total,
+// versus about 240 KB if 32-bit absolute timestamps were stored.
 static uint8_t samples[SAMPLE_COUNT];
-static uint32_t sampleTimesUs[SAMPLE_COUNT];
+static uint16_t sampleDeltasUs[SAMPLE_COUNT];
 
 static gptimer_handle_t sampleTimer = nullptr;
 static volatile uint32_t sampleIndex = 0;
 static volatile bool capturing = false;
 static volatile bool captureDone = false;
 static bool timerRunning = false;  // Accessed only from the Arduino task.
-static int64_t captureStartUs = 0;
+static uint32_t previousSampleUs = 0;
+static volatile uint32_t timingOverflowCount = 0;
 
 extern const char webpage[] PROGMEM;
 
@@ -90,10 +101,17 @@ static bool IRAM_ATTR onSampleAlarm(
 
   // Capture all channel levels from one GPIO_IN register access.
   const uint32_t gpioLevels = *portInputRegister(0);
-  const int64_t nowUs = esp_timer_get_time();
+  const uint32_t nowUs = static_cast<uint32_t>(esp_timer_get_time());
+  const uint32_t deltaUs = nowUs - previousSampleUs;
 
   samples[index] = packChannels(gpioLevels);
-  sampleTimesUs[index] = static_cast<uint32_t>(nowUs - captureStartUs);
+  if (deltaUs > UINT16_MAX) {
+    sampleDeltasUs[index] = UINT16_MAX;
+    ++timingOverflowCount;
+  } else {
+    sampleDeltasUs[index] = static_cast<uint16_t>(deltaUs);
+  }
+  previousSampleUs = nowUs;
 
   const uint32_t nextIndex = index + 1;
   sampleIndex = nextIndex;
@@ -122,7 +140,7 @@ static bool calculateTimingStats(
   uint32_t outside = 0;
 
   for (uint32_t i = 1; i < count; ++i) {
-    const uint32_t delta = sampleTimesUs[i] - sampleTimesUs[i - 1];
+    const uint32_t delta = sampleDeltasUs[i];
     if (delta < minimum) minimum = delta;
     if (delta > maximum) maximum = delta;
     sum += delta;
@@ -229,7 +247,8 @@ static void handleCapture() {
 
   sampleIndex = 0;
   captureDone = false;
-  captureStartUs = esp_timer_get_time();
+  timingOverflowCount = 0;
+  previousSampleUs = static_cast<uint32_t>(esp_timer_get_time());
 
   esp_err_t err = gptimer_set_raw_count(sampleTimer, 0);
   if (err != ESP_OK) {
@@ -262,6 +281,8 @@ static void handleStatus() {
   json += done ? "true" : "false";
   json += ",\"count\":";
   json += String(count);
+  json += ",\"target\":";
+  json += String(SAMPLE_COUNT);
   json += ",\"interval_us\":";
   json += String(SAMPLE_INTERVAL_US);
 
@@ -281,6 +302,8 @@ static void handleStatus() {
       json += String(intervalMaxUs);
       json += ",\"interval_outside_tolerance\":";
       json += String(outsideTolerance);
+      json += ",\"timestamp_overflow_count\":";
+      json += String(timingOverflowCount);
     }
   }
 
@@ -293,7 +316,7 @@ static void sendNumberArray(const uint32_t count, bool timestamps) {
   String chunk;
   chunk.reserve(JSON_CHUNK_LIMIT + 128);
 
-  const uint32_t timeOrigin = timestamps && count ? sampleTimesUs[0] : 0;
+  uint32_t relativeTimeUs = 0;
 
   for (uint32_t i = 0; i < count; ++i) {
     if (i != 0) {
@@ -301,7 +324,12 @@ static void sendNumberArray(const uint32_t count, bool timestamps) {
     }
 
     if (timestamps) {
-      chunk += String(sampleTimesUs[i] - timeOrigin);
+      // The first sample is the time origin; following entries are rebuilt
+      // from measured deltas, preserving ISR jitter without 32-bit storage.
+      if (i > 0) {
+        relativeTimeUs += sampleDeltasUs[i];
+      }
+      chunk += String(relativeTimeUs);
     } else {
       chunk += String(samples[i]);
     }
@@ -430,7 +458,8 @@ async function capture() {
       }
 
       state = await response.json();
-      statusElement.innerText = "Mintavétel: " + state.count + " / " + 24576;
+      statusElement.innerText = "Mintavétel: " + state.count + " / " +
+        (state.target || "…");
 
       if (state.done) break;
       if (Date.now() > deadline) {
@@ -470,6 +499,10 @@ async function capture() {
         state.interval_max_us + " µs";
       message += " | ±5 µs tűrésen kívül: " +
         state.interval_outside_tolerance;
+      if (state.timestamp_overflow_count) {
+        message += " | időbélyeg-túlcsordulás: " +
+          state.timestamp_overflow_count;
+      }
     }
 
     statusElement.innerText = message;
