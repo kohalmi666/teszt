@@ -189,6 +189,40 @@ def compare_profiles(profile_a, profile_b):
     return best or {"similarity": 0.0, "exact": 0.0, "shift": 0}
 
 
+def profile_difference_metrics(profile_a, profile_b, match=None):
+    """Summarize confidence-weighted differences by channel after phase alignment."""
+    states_a, conf_a = profile_a
+    states_b, conf_b = profile_b
+    bins = min(len(states_a), len(states_b))
+    if match is None:
+        match = compare_profiles(profile_a, profile_b)
+
+    changed_weight = [0.0] * 7
+    total_weight = 0.0
+    differing_bins = 0
+    for phase in range(bins):
+        other_phase = (phase + match["shift"]) % bins
+        weight = min(conf_a[phase], conf_b[other_phase])
+        total_weight += weight
+        changed = states_a[phase] ^ states_b[other_phase]
+        if changed:
+            differing_bins += 1
+            for bit in range(7):
+                if changed & (1 << bit):
+                    changed_weight[bit] += weight
+
+    percentages = [
+        100.0 * value / total_weight if total_weight else 0.0
+        for value in changed_weight
+    ]
+    return {
+        "shift": match["shift"],
+        "differing_bins": differing_bins,
+        "channel_percentages": percentages,
+        "total_weight": total_weight,
+    }
+
+
 def group_circular_differences(differences, bins=PHASE_BINS):
     """Group adjacent phase differences across the cycle boundary."""
     if not differences:
