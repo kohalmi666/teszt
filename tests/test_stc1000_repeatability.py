@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from dataclasses import replace
 import tempfile
 import unittest
 import zipfile
@@ -106,6 +107,31 @@ class RepeatabilityMetricsTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["exact_pct"], 100.0)
         self.assertEqual(metrics["differing_bins"], 0)
 
+
+    def test_exact_profile_clusters_allow_capture_start_phase_shift(self):
+        content = make_capture_csv().encode("utf-8")
+        first = repeatability.parse_capture("first.csv", content)
+        states, confidence = first.profile
+        shifted = replace(
+            first,
+            name="shifted.csv",
+            profile=(
+                states[3:] + states[:3],
+                confidence[3:] + confidence[:3],
+            ),
+        )
+        changed_states = list(states)
+        changed_states[25] ^= 1
+        changed = replace(
+            first,
+            name="changed.csv",
+            profile=(changed_states, confidence),
+        )
+        clusters = repeatability.exact_profile_clusters([first, shifted, changed])
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual(set(clusters[0]), {"first.csv", "shifted.csv"})
+        self.assertEqual(clusters[1], ["changed.csv"])
+
     def test_report_contains_expected_pair_count(self):
         content = make_capture_csv().encode("utf-8")
         captures = [
@@ -134,6 +160,7 @@ class RepeatabilityMetricsTests(unittest.TestCase):
         report = output.getvalue()
         self.assertIn("Comparison with calibration reference reference.csv: 3 captures", report)
         self.assertIn("ZIP-to-reference similarity: median=100.00%", report)
+        self.assertIn("Phase-profile identical to calibration reference: 3/3", report)
 
 
 
