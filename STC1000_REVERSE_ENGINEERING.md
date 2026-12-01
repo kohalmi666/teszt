@@ -47,6 +47,18 @@ A felvetelek faziskezdete elterhet. Ezert a referencia-illesztes korbeforgatott 
 
 Az allapotok idoben rendezett sorozata fontosabb, mint az egyes allapotok puszta elofordulasszama.
 
+## Automatikus ellenorzes
+
+A `.github/workflows/validate-stc1000.yml` GitHub Actions feladat Python 3.11 alatt sikeresen leforditotta a programot es lefuttatta az alabbi paros vizsgalatokat. A teljes futas eredmenye: sikeres.
+
+| Par | Bitmintazat-hasonlosag | Pontos allapot-egyezes | Eltero fazisrekeszek |
+|---|---:|---:|---:|
+| 21.4 / 21.9 | 98,7% | 94,0% | 5 / 80 |
+| 21.8 / 21.9 | 99,6% | 97,2% | 2 / 80 |
+| 22.1 / 22.4 | 99,1% | 93,4% | 5 / 80 |
+
+A futas naploja: https://github.com/kohalmi666/teszt/actions/runs/46680476130
+
 ## Ujabb fazisprofil-kulonbsegek
 
 A legjobb fazisillesztes utan nehany, azonos egesz homersekletu felvetel kozott csak keves, jol lokalizalhato fazisrekesz valtozik:
