@@ -205,6 +205,16 @@ def print_reference_comparison(
         f"mean={_mean(exact_scores):.2f}%",
         file=output,
     )
+    exact_count = sum(
+        metrics["similarity_pct"] >= 100.0 - 1e-9
+        and metrics["exact_pct"] >= 100.0 - 1e-9
+        for _, metrics in results
+    )
+    print(
+        f"Phase-profile identical to calibration reference: "
+        f"{exact_count}/{len(results)} captures",
+        file=output,
+    )
 
 
 def compare_capture_profiles(a: Capture, b: Capture) -> dict:
@@ -241,6 +251,20 @@ def compare_capture_profiles(a: Capture, b: Capture) -> dict:
         "differing_bins": differing_bins,
         "channel_change_pct": percentages,
     }
+
+
+def exact_profile_clusters(captures: list[Capture]) -> list[list[str]]:
+    """Group captures with identical phase states after circular alignment."""
+    clusters: list[list[Capture]] = []
+    for capture in captures:
+        for cluster in clusters:
+            match = compare_capture_profiles(capture, cluster[0])
+            if match["similarity_pct"] >= 100.0 - 1e-9 and match["exact_pct"] >= 100.0 - 1e-9:
+                cluster.append(capture)
+                break
+        else:
+            clusters.append([capture])
+    return [[capture.name for capture in cluster] for cluster in clusters]
 
 
 def _mean(values):
@@ -333,6 +357,12 @@ def print_repeatability_report(captures: list[Capture], output=sys.stdout) -> No
         f"exact={worst[2]['exact_pct']:.2f}%)",
         file=output,
     )
+    print("Phase-profile exact-match groups:", file=output)
+    for index, group in enumerate(exact_profile_clusters(captures), start=1):
+        print(
+            f"  group {index} ({len(group)}): " + ", ".join(group),
+            file=output,
+        )
     print(
         f"Most similar pair: {best[0]} <-> {best[1]} "
         f"({best[2]['similarity_pct']:.2f}%, "
