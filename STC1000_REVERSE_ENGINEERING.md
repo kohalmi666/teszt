@@ -55,7 +55,7 @@ Ez osszeegyeztetheto a kijelzon becsult LED-elemszammal, de a jelenlegi CSV-kbol
 
 ## A prototipus hasznalata
 
-Python 3 szukseges; kulso csomag nem kell.
+Python 3.10 vagy ujabb szukseges; kulso csomag nem kell.
 
 Az alapmeres elemzese es a tobbi kalibracios fajllal valo osszehasonlitasa:
 
