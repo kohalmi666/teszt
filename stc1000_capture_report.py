@@ -142,7 +142,7 @@ def print_report(target_path, target, summary, references, top):
         ranked, key=lambda x: x[2]["distribution_similarity"], reverse=True
     )
 
-    print("\\nNearest references by 80-bin modal profile:")
+    print("\nNearest references by 80-bin modal profile:")
     print("  reference | modal bits | exact masks | full distribution | shift")
     for path, _, result in by_modal[:top]:
         print(
@@ -150,7 +150,7 @@ def print_report(target_path, target, summary, references, top):
             f"{result['modal_exact'] * 100:.3f}% | "
             f"{result['distribution_similarity'] * 100:.3f}% | {result['modal_shift']}/80"
         )
-    print("\\nNearest references by full 128-state distribution:")
+    print("\nNearest references by full 128-state distribution:")
     print("  reference | full distribution | modal bits | exact masks | shift")
     for path, _, result in by_distribution[:top]:
         print(
@@ -164,7 +164,7 @@ def print_report(target_path, target, summary, references, top):
     if label is not None:
         selected.update(path for path, _, _ in ranked if filename_label(path) == label)
     if selected:
-        print("\\nResolution sensitivity for nearest / same-label references:")
+        print("\nResolution sensitivity for nearest / same-label references:")
         for path, reference, _ in ranked:
             if path not in selected:
                 continue
@@ -178,7 +178,7 @@ def print_report(target_path, target, summary, references, top):
                     f"{item['samples_per_bin_reference']:.1f}"
                 )
     print(
-        "\\nNOTE: waveform similarities are not decoded temperatures. "
+        "\nNOTE: waveform similarities are not decoded temperatures. "
         "No physical LED-segment or Cool/Heat/Set assignment is inferred."
     )
 
