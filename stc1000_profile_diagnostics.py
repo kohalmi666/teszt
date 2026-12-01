@@ -159,12 +159,12 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
         best_distribution = distribution[0]
         ties_distribution = [
             item for item in distribution
-            if abs(item["similarity"] - best_distribution["similarity"]) <= 1e-12
+            if abs(item["similarity"] - best_distribution['similarity']) <= 1e-12
         ]
         print(
             f"  80-bin teljes eloszlas: {best_distribution["similarity"] * 100:.3f}% "
-            f"(TVD={best_distribution["distance"]:.5f}), "
-            f"shift={best_distribution["shift"]}, holtverseny={len(ties_distribution)}"
+            f"(TVD={best_distribution['distance']:.5f}), "
+            f"shift={best_distribution['shift']}, holtverseny={len(ties_distribution)}"
         )
 
     print("  Felbontas-erzekenyseg (40/80/160/320 rekesz):")
@@ -186,16 +186,16 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
         distribution = phase_distribution_alignments(a, b, bins=bins)
         if candidates:
             top = candidates[0]
-            aligned_b = [pb[0][(i + top["shift"]) % bins] for i in range(bins)]
+            aligned_b = [pb[0][(i + top['shift']) % bins] for i in range(bins)]
             differing_modes = sum(x != y for x, y in zip(pa[0], aligned_b))
             distribution_text = (
-                f"{distribution[0]["similarity"] * 100:.3f}% "
-                f"(TVD={distribution[0]["distance"]:.5f}, shift={distribution[0]["shift"]})"
+                f"{distribution[0]['similarity'] * 100:.3f}% "
+                f"(TVD={distribution[0]['distance']:.5f}, shift={distribution[0]['shift']})"
                 if distribution else "n/a"
             )
             print(
-                f"    {bins:3d} bin: modal={top["similarity"] * 100:.3f}%, "
-                f"exact={top["exact"] * 100:.3f}%, shift={top["shift"]}, "
+                f"    {bins:3d} bin: modal={top['similarity'] * 100:.3f}%, "
+                f"exact={top['exact'] * 100:.3f}%, shift={top["shift"]}, "
                 f"eltérő_modusz_bin={differing_modes}, közös_nemüres_bin={shared_bins}/{bins}, "
                 f"átlagmintaszám={avg_samples_a:.1f}/{avg_samples_b:.1f}, "
                 f"teljes_eloszlás={distribution_text}"
