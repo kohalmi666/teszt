@@ -2,17 +2,17 @@
 
 ## Jelenlegi allapot
 
-A repóban lévő 17 címkézett CSV-felvétel sikeresen beolvasható. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
+A repóban 25 címkézett CSV-felvétel található; a négy új V3-mérés 25 µs-os, teljes hosszúságú rögzítés. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
 
 Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat keresi meg; a hasonlosagi szazalekbol onmagaban nem szabad uj homerseklet-erteket allitani.
 
 ## A dumpok formatuma
 
-- Mindegyik vizsgalt fajl 24 576 meresi sort tartalmaz.
-- A median mintakoz 50 us, a felvetel hossza kb. 1 228 750 us.
+- A korábbi rögzítések 24 576 mintát, 50 µs-os medián mintaközt és kb. 1 228 750 µs-os időtartamot használnak.
+- A V3 rögzítővel készült felvételek 49 152 mintát, 25 µs-os medián mintaközt és ugyancsak kb. 1 228 776 µs-os időtartamot használnak.
 - Az oszlopok: Sample, Time_us, CH1 ... CH7.
 - A CH1 a 7 bites allapotmaszk 0. bitje.
-- A CH5 mind a 11 felvetelben vegig 0; ebbol nem kovetkezik, hogy a fizikai vezetek nincs bekotve.
+- A CH5 mind a jelenleg vizsgált 25 felvételben végig 0; ebből nem következik, hogy a fizikai vezeték nincs bekötve.
 
 ## Ismetlodo ciklus
 
@@ -489,3 +489,100 @@ A klasszikus Elitech STC-1000 dokumentációja három tényleges paneljelzőt ne
 A magyar nyelvű Elitech kézikönyv a három paneljelzőt, az F1 célhőmérséklet/F2 különbség gyors lekérdezést, az F1–F4 paramétermenüt, valamint az EE/HH hibaképernyőket írja le: https://www.szivattyualkatresz.hu/custom/celsiustrade/image/data/Leirasok/H%C5%91m%C3%A9rs%C3%A9klet_p%C3%A1ra/STC-1000%20Termoszt%C3%A1t%20Haszn%C3%A1lati%20%C3%BAtmutat%C3%B3.pdf. Az Elitech UK termékoldala szintén külön nevezi meg a hőmérsékletmérést/-kijelzést, a sensor fault alarmot, az over-temperature alarmot és a compressor protection delay funkciót: https://elitech.uk.com/products/stc-1000.
 
 Ez alapján a további dekódernek legalább három réteget kell külön kezelnie: (1) numerikus kijelzés és tizedespont/°C, (2) Cool/Heat/Set jelzőállapot, (3) külön hibakód- és paramétermód-képernyők.
+
+
+## V3 rögzítővel készült teljes hosszúságú 25 µs-os mérések
+
+A repóban négy teljes hosszúságú V3 felvétel található: 22,4 °C, 22,5 °C, 22,7 °C és 23,3 °C címkével. Mindegyik 49 152 mintát tartalmaz, a teljes mérési ablak kb. 1 228 776 µs. A becsült kijelzőciklusuk 4 011,1–4 011,6 µs (kb. 249,28–249,31 Hz). Ezek a mérések a korábbi 50 µs-os, 24 576 mintás, kb. 1,229 másodperces sorozattal közel azonos ideig tartanak, de kétszeres időbeli felbontásúak.
+
+### 23,3 °C V3 rögzítés részletei
+
+| Mutató | Érték |
+|---|---:|
+| Mintaszám | 49 152 |
+| Időtartam | 1 228 775 µs |
+| Mintaköz mediánja | 25 µs |
+| Mintaköz tartománya | 14–37 µs |
+| Nem medián 25 µs-os intervallumok | 1 948 / 49 151 |
+| A 20–30 µs tartományon kívüli intervallumok | 27 |
+| Becsült scan-ciklus | 4 011,6 µs |
+| Becsült frissítési frekvencia | 249,277 Hz |
+| 80 rekeszes módusz-stabilitás | 88,92% |
+
+A 23,3 °C-os V3 felvétel csatorna-kitöltési tényezői:
+
+| Csatorna | Magas szint aránya |
+|---|---:|
+| CH1 | 18,675% |
+| CH2 | 23,881% |
+| CH3 | 22,699% |
+| CH4 | 20,221% |
+| CH5 | 0,000% |
+| CH6 | 27,287% |
+| CH7 | 8,677% |
+
+A mintaközök túlnyomó többsége 25 µs. A ritka 14–37 µs közötti szélső értékeket a tényleges időbélyegek megőrzik. A GPTimer hardveres riasztása periodikus, de a GPIO-leolvasás és az időbélyegzés szoftveres ISR-ben történik, ezért a mentett időpont a callback késését is tartalmazhatja. A 23,3 °C-os fájlban a 49 151 intervallumból 27 esik a 20–30 µs tartományon kívül; ez kb. 0,055%. A 22,5 °C-os V3 felvételben feltűnőbb a 18 és 32 µs-os intervallumok száma (1 109, illetve 1 131), ezért azt az ismétlődő fázisprofil mellett külön időzítési ellenőrzéssel kell kezelni.
+
+### A V3 sorozat egymás közötti összehasonlítása
+
+| Pár | Bitmintázat-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás hasonlósága |
+|---|---:|---:|---:|
+| 22,4 / 22,5 °C | 96,10% | 85,90% | 82,33% |
+| 22,4 / 22,7 °C | 98,32% | 88,25% | 85,17% |
+| 22,5 / 22,7 °C | 95,06% | 79,96% | 74,58% |
+| 22,5 / 23,3 °C | **99,14%** | **93,97%** | **92,73%** |
+| 22,7 / 23,3 °C | 95,06% | 80,68% | 75,49% |
+
+A 22,5 és 23,3 °C-os felvétel domináns fázisprofilja különösen közel áll egymáshoz. A legjobb 80 rekeszes illesztés után öt fázisrekeszben térnek el a móduszmaszkok: három rekeszben CH6, két rekeszben CH4 változik. Ez összeegyeztethető azzal, hogy a számjegyek egyes szegmensmeghajtásai változnak, de a fizikai szegmenst vagy a Cool/Heat/Set jelzőt ezekből a CSV-kből még nem lehet azonosítani.
+
+### Keresztellenőrzés: azonos 22,4 °C-os címke két rögzítővel
+
+A korábbi 50 µs-os stc1000_capture_22_4.csv és a V3 25 µs-os stc1000_capture_22_4_v3.csv összevetése:
+
+| Rekesz | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás hasonlósága |
+|---:|---:|---:|---:|
+| 40 | 100,000% | 100,000% | 90,387% |
+| 80 | 100,000% | 100,000% | 89,760% |
+| 160 | 100,000% | 100,000% | 87,469% |
+| 320 | 99,846% | 99,552% | 95,554% |
+
+Ez erős keresztellenőrzés: a két külön mintavételi mód a domináns fázisprofilban 80/160 rekesznél tökéletesen egyezik, és 320 rekesznél is csak négy móduszrekesz tér el. A teljes állapoteloszlás kevésbé egyezik, részben a különböző mintavételi felbontás és az egyes rekeszek eltérő mintaszáma miatt. A V3 adatsor tehát a régi felvételekhez kapcsolható.
+
+### A 23,3 °C-os felvétel korábbi referenciái
+
+| Referencia | Bitmintázat-hasonlóság | Pontos egyezés | Teljes eloszlás |
+|---|---:|---:|---:|
+| 20,9 °C | 98,737% | 91,161% | 84,761% |
+| 22,2 °C | 98,686% | 92,856% | 86,994% |
+| 21,3 °C | 98,262% | 90,667% | **87,396%** |
+| 22,0 °C | 98,184% | 87,288% | 84,318% |
+| 20,0 °C (25 µs) | 97,754% | 84,277% | 82,858% |
+
+A rangsorok nem ugyanazt jelentik: a 20,9 °C-os referencia adja a legmagasabb módusz bit-hasonlóságot, a 22,2 °C-os a legmagasabb pontos módusz-egyezést a felsoroltak közül, a 21,3 °C-os pedig a legmagasabb teljes fáziseloszlás-hasonlóságot. Egyik sem dekódolja a 23,3 °C-os kijelzőértéket; ezek csak közeli hullámforma-referenciák.
+
+### Csatorna-kitöltés a V3 sorozatban
+
+| Címke | CH1 | CH2 | CH3 | CH4 | CH5 | CH6 | CH7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 22,4 °C | 18,571 | 23,851 | 19,779 | 23,112 | 0 | 21,564 | 5,784 |
+| 22,5 °C | 18,579 | 23,853 | 22,624 | 23,045 | 0 | 24,382 | 8,681 |
+| 22,7 °C | 18,701 | 23,932 | 22,729 | 17,391 | 0 | 18,974 | 5,756 |
+| 23,3 °C | 18,675 | 23,881 | 22,699 | 20,221 | 0 | 27,287 | 8,677 |
+
+A CH1 és CH2 közel állandó, a CH5 végig nulla. A CH3, CH4, CH6 és CH7 viszont a sorozatban több lépcsőben változik. Ez a viselkedés összhangban van az időmultiplexelt számjegyek és állapotjelzők kombinációjával, de a csatornák fizikai szerepe továbbra sem rendelhető hozzá egyetlen konkrét számjegyhez vagy jelzőfényhez pusztán a kitöltési tényező alapján.
+
+### Reprodukálható elemzés
+
+```bash
+python stc1000_capture_report.py stc1000_capture_23_3_v3recorder.csv
+python stc1000_capture_report.py stc1000_capture_22_4_v3.csv
+```
+
+A riport minden más CSV-fájllal összehasonlítja a célmérést, külön rangsorolva a móduszprofilt és a teljes állapoteloszlást, majd a legközelebbi és azonos címkéjű referenciáknál 40/80/160/320 fázisrekeszes érzékenységi elemzést készít.
+
+**Kutatási következtetés:** a 22,4 °C-os azonos címkéjű keresztellenőrzés igazolja, hogy a V3 rögzítő összevethető a régi rendszerrel. A 22,5/23,3 °C-os kiugróan nagy egyezés és a 22,7 °C-os eltérő profil azt mutatja, hogy a változás nem írható le egyszerűen a hőmérséklet monoton függvényeként. A következő lépés a szinkronizált előlapfotó és a Cool/Heat/Set állapotnapló párosítása a V3 mérésekkel.
+
+
+A 22,5 / 23,3 °C-os V3 pár 160 és 320 rekeszes összehasonlítása is ugyanazt a két változó csatornát emeli ki. 320 rekesznél a módusz bit-hasonlóság 99,126%, a pontos állapategyezés 93,884%, a teljes eloszlás hasonlósága 91,660%; a 20 eltérő móduszrekeszben kizárólag CH4 és CH6 változik (10-10 rekeszben). A 80 rekeszes profil ugyanezt mutatja kisebb felbontásban: három fázisrekeszben CH6, két rekeszben CH4 tér el, magas konfidenciával. Ez erősebb jelölt egy kis számjegy-/állapotjelző-különbségre, mint egy globális jelszint-eltolódás, de az előlapfotó hiánya miatt a konkrét fizikai LED-funkció továbbra sem azonosítható.
+
+Fontos, hogy a V3 sorozat címkéi között a profilhasonlóság nem monoton: a 22,5 / 23,3 pár sokkal közelebb áll egymáshoz, mint a 22,5 / 22,7 pár. Ezért a címkézett hőmérséklet önmagában nem magyarázza meg a hét vezeték teljes mintázatát. A kijelzett számjegyek mellett az üzemállapot (Cool/Heat), a kompresszorkésleltetés és a Set mód is lehetséges magyarázó változó.
