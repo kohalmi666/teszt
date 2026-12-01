@@ -75,7 +75,7 @@ A direkt paros vizsgalat parancsa:
 python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
 ```
 
-A 21.x es 22.x felvetelekben a tizedesjegy szerint parositott osszehasonlitasoknal a fazisra illesztett, sulyozott 7 bites hullamforma-tavolsag es a szabvanyos 7-szegmenses szamjegyek LED-Hamming-tavolsaga kozott kb. 0,61 Pearson-korrelacio adodik (12 par alapjan). Ez mersekelt pozitiv kapcsolat: osszhangban van azzal, hogy a kijelzett szamjegy szegmensmintazata megjelenik az IO-jelekben, de a kis mintaszam es a fazisprofilok valtozasa miatt ez meg nem dekoderbizonyitek.
+A `stc1000_pairwise.py` most mar reproducibilisen kiszamolja a tizedesjegy szabvanyos 7-szegmenses Hamming-tavolsagat es a fazisra illesztett, konfidenciasulyozott vezetek-Hamming-tavolsagot minden azonos egesz homersekletu parra. A 12 jelenlegi parra a ket mennyiseg kozotti Pearson-korrelacio **r = 0,614**. Ez mersekelt pozitiv kapcsolat: osszhangban van azzal, hogy a kijelzett szamjegy szegmensmintazata megjelenik az IO-jelekben, de a kis mintaszam es a fazisprofilok valtozasa miatt ez meg nem dekoderbizonyitek. A program a reszletes tavolsagokat a CSV `seven_segment_hamming` es `weighted_wire_hamming` oszlopaiban adja meg; a Pearson-osszefoglalot a standard error streamre irja, hogy a CSV tiszta maradjon.
 
 ## Charlieplex hipotézis
 
@@ -113,3 +113,89 @@ A fajlnevekben szereplo homerseklet referenciaertek. A prototipus meg nem dekodo
 2. A hianyzo tizedesjegyekhez 22.5, 22.6 es 22.7 mintak, lehetoseg szerint tobbszor is.
 3. Ha lehetseges, a het MCU-lab iranyanak rogzitese: kimenet magas, kimenet alacsony, bemenet/Hi-Z.
 4. A fazisprofilokbol a LED-parok es a fizikai kijelzoszegmensek feltérképezese. Ezutan keszitheto kulon szamjegyeket felismero dekoder.
+
+
+## Csatornaszintu differenciaelemzes es regresszios tesztek
+
+A fázisprofil-összehasonlító mostantól a teljes 7 bites hasonlóság mellett csatornánként is jelzi, melyik CH-vonal tér el. Az eltérések összesítése a két fázisrekesz konfidenciájának minimumával súlyozott; ez segít elkülöníteni a stabil, ismétlődő eltérést a bizonytalan rekeszek zajától. A szomszédos eltéréseket körkörösen csoportosítja, ezért a ciklus 79->0 határán átnyúló impulzus is egyetlen csoportként jelenik meg.
+
+A jelenlegi felvételek ismételt, automatikus periódusbecslésével:
+
+| Pár | Bitmintázat-hasonlóság | Pontos állapot-egyezés | Stabilan eltérő vonal |
+|---|---:|---:|---|
+| 21.8 / 21.9 | 99,6% | 97,2% | CH4, 2 fázisrekesz |
+| 22.1 / 22.4 | 99,1% | 93,4% | CH4, 5 fázisrekesz |
+
+A két párban a stabilan változó maszk a `0x08`, vagyis a CH4 bit. Ez erősíti azt a hipotézist, hogy a CH4 részt vesz a tizedesjegy megjelenítésében. **A fizikai LED-szegmens továbbra sem azonosítható bizonyítottan**: a felvételek nem tartalmazzák a GPIO-kimeneti irányt és a Hi-Z állapotot, ezért a CH4 és a konkrét szegmens közötti kapcsolatot még külön méréssel kell igazolni.
+
+A tesztek futtatása:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+A tesztek ellenőrzik a körbeforduló fáziscsoportokat, a fáziseltolás-invariáns összehasonlítást, a CSV bit-sorrendjét és a hibás bemenetek kezelését.
+
+
+## A címkézett felvételek teljes páronkénti összehasonlítása
+
+A `stc1000_pairwise.py` minden kalibrációs profilt egyszer számol ki, majd alapértelmezésben minden olyan párt összevet, amelynek a fájlnév szerinti egész Celsius-értéke azonos. Ez csökkenti a kiválasztott összehasonlításoktól való függést. A `--all` kapcsoló az eltérő egész hőmérsékletű párokat is bekapcsolja. A program CSV-t ír ki, benne a hullámforma-hasonlósággal, pontos állapategyezéssel, eltérő fázisrekeszek számával és a konfidenciasúlyozott csatornakülönbségekkel.
+
+A jelenlegi 21.x és 22.x felvételek automatikusan számolt, azonos egész hőmérsékletű összehasonlításai:
+
+| Pár | Hasonlóság | Pontos egyezés | Eltérő rekeszek | Eltérő csatornák |
+|---|---:|---:|---:|---|
+| 21.3 / 21.4 | 95,27% | 85,51% | 14 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.3 / 21.8 | 95,85% | 82,29% | 16 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.3 / 21.9 | 96,22% | 84,92% | 14 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.4 / 21.8 | 98,28% | 91,20% | 7 | CH3, CH4, CH6, CH7 |
+| 21.4 / 21.9 | 98,68% | 94,05% | 5 | CH3, CH6, CH7 |
+| 21.8 / 21.9 | 99,61% | 97,24% | 2 | CH4 |
+| 22.0 / 22.1 | 95,35% | 80,78% | 18 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.0 / 22.2 | 98,74% | 93,25% | 6 | CH1, CH2, CH3, CH4, CH6 |
+| 22.0 / 22.4 | 94,58% | 79,27% | 20 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.1 / 22.2 | 95,17% | 80,52% | 19 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.1 / 22.4 | 99,06% | 93,41% | 5 | CH4 |
+| 22.2 / 22.4 | 95,45% | 81,90% | 18 | CH1, CH2, CH3, CH4, CH6, CH7 |
+
+A vizsgált 12 párból **két párban kizárólag a CH4 tér el**: 21.8/21.9 és 22.1/22.4. Ez érdekes, ismétlődő jel, de önmagában még nem bizonyítja, hogy a CH4 egy meghatározott szegmenst vezérel. A 22.0/22.2 párban is a CH4 a domináns eltérés, de ott több másik csatornán is kis súlyú eltérés mérhető. A 21.4/21.9 párban a CH4 nem változik; ott a CH3, CH6 és CH7 hordozza a mért különbséget. Ezért a korábbi CH4-hipotézist csak a fenti két párra szabad szűkíteni, nem általánosítani minden tizedesjegy-változásra.
+
+A csatornaarány a két fázisrekesz-konfidencia minimumával súlyozott: azt mutatja, hogy az összehasonlítás teljes súlyozott fázisán belül az adott csatorna milyen arányban tér el. Ez nem LED-aktivitási idő vagy kitöltési tényező.
+
+
+## A tizedesjegy 7-szegmenses távolságának automatikus riportja
+
+A páronkénti riport a fájlnév tizedesjegyét egy szabványos 7-szegmenses mintatábla szerint hasonlítja össze. Csak azonos egész Celsius-értékű párok kapnak ilyen szegmenstávolságot; az eltérő egész értékű pároknál ezek a CSV-mezők üresek. A `weighted_wire_hamming` az egyes CH-vonalak konfidenciasúlyozott különbségarányainak összege, vagyis egy fázisrekeszben megváltozott vezetékbitek súlyozott átlagos száma.
+
+A 12 elérhető 21.x/22.x párból számolt Pearson-érték r=0,614. A minta kicsi, a párok egymástól nem függetlenek, és a standard 7-szegmenses minta csak összehasonlító hipotézis: a tényleges kijelzőpanel és a vezetékek fizikai bekötése még nincs igazolva. Az eredmény ezért kutatási irányt ad, nem hőmérséklet-dekóder validációt.
+
+
+## Leave-one-out validáció: a legközelebbi referencia nem dekóder
+
+A `stc1000_validate.py` minden címkézett felvételt egyenként kivesz a referenciakészletből, majd megkeresi a hozzá legjobban hasonlító, másik felvételt. A program CSV-riportot és összefoglalót készít:
+
+```bash
+python stc1000_validate.py --calibration-dir .
+```
+
+A jelenlegi 11 címkézett fájlra kapott eredmények:
+
+| Kihagyott mérés | Legközelebbi referencia | Hasonlóság | Referenciacímke távolsága |
+|---|---|---:|---:|
+| 10.0 | 20.9 | 92,85% | 10,9 °C |
+| 20.9 | 21.3 | 97,96% | 0,4 °C |
+| 21.3 | 20.9 | 97,96% | 0,4 °C |
+| 21.4 | 21.9 | 98,68% | 0,5 °C |
+| 21.8 | 21.9 | 99,61% | 0,1 °C |
+| 21.9 | 21.8 | 99,61% | 0,1 °C |
+| 22.0 | 22.2 | 98,74% | 0,2 °C |
+| 22.1 | 22.4 | 99,06% | 0,3 °C |
+| 22.2 | 22.0 | 98,74% | 0,2 °C |
+| 22.4 | 22.1 | 99,06% | 0,3 °C |
+| 35.4 | 22.4 | 96,29% | 13,0 °C |
+
+Az azonos egész Celsius-értékű legközelebbi referencia 7/11 esetben egyezik. A fájlnév szerinti pontos tizedesérték egyik esetben sem egyezik, mert minden hőmérséklethez csak egyetlen referenciafelvétel áll rendelkezésre; a kihagyott címke így nem szerepelhet a megmaradó referenciák között. A legközelebbi referenciacímke távolságának mediánja 0,3 °C, átlaga 2,4 °C; ez **nem becsült hőmérsékleti hiba**, csak a legközelebbi rendelkezésre álló referencia címkéjétől való távolság.
+
+A legfontosabb tanulság: a magas hullámforma-hasonlóság önmagában nem jelent megbízható hőmérséklet-felismerést. A 10,0 °C-os felvétel 92,85%-ban hasonlít a 20,9 °C-os referenciára, a 35,4 °C-os pedig 96,29%-ban a 22,4 °C-osra. Ezért a jelenlegi algoritmusnak nem szabad a legközelebbi referencia hőmérsékletét dekódolt értékként kiadnia.
+
+A továbblépéshez legalább több, külön felvétel kell ugyanarról a hőmérsékletről (ismételhetőség és zajbecslés), a jelenlegi tartomány hiányzó tizedeseihez új címkézett minták, továbbá GPIO-irány/Hi-Z mérés. Ezek nélkül a folyamatos hőmérséklet-dekóder nem validálható.
