@@ -113,3 +113,64 @@ A fajlnevekben szereplo homerseklet referenciaertek. A prototipus meg nem dekodo
 2. A hianyzo tizedesjegyekhez 22.5, 22.6 es 22.7 mintak, lehetoseg szerint tobbszor is.
 3. Ha lehetseges, a het MCU-lab iranyanak rogzitese: kimenet magas, kimenet alacsony, bemenet/Hi-Z.
 4. A fazisprofilokbol a LED-parok es a fizikai kijelzoszegmensek feltérképezese. Ezutan keszitheto kulon szamjegyeket felismero dekoder.
+
+
+## Ismételhetőségi vizsgálat: tíz új 21,4 °C-os felvétel
+
+A `Downloads.zip` archívum 11 érvényes CSV-fájlt tartalmaz. A tíz számozott mérés a `stc1000_capture (1).csv`–`stc1000_capture (10).csv` fájlnévvel szerepel; az archívumban van még egy külön `stc1000_capture_0_0.csv` is. A célzott 21,4 °C-os ismételhetőségi elemzés csak a tíz számozott felvételt számolja, és ezeket a korábbi `stc1000_capture_21_4.csv` referenciához is hasonlítja.
+
+Mind a tíz felvétel 24 576 mintát tartalmaz, 50 µs-os mintaközzel és 1 228 750 µs felvételi idővel. A becsült kijelzőciklus:
+
+- átlag: **4 011,82 µs** (kb. 249,26 Hz);
+- populációs szórás: **0,29 µs**;
+- tartomány: **4 011,30–4 012,10 µs**.
+
+A tíz felvétel között 45 páronkénti összehasonlítás készült:
+
+| Mutató | Eredmény |
+|---|---:|
+| Fázisprofil-hasonlóság mediánja | 100,00% |
+| Fázisprofil-hasonlóság átlaga | 98,65% |
+| Fázisprofil-hasonlóság minimuma | 97,06% |
+| Pontos állapategyezés mediánja | 100,00% |
+| Pontos állapategyezés átlaga | 95,21% |
+| Pontos állapategyezés minimuma | 89,58% |
+
+### Két ismétlődő fázisprofil-csoport
+
+A körkörös fáziseltolásra illesztett 80 rekeszes profilok két pontos csoportot alkotnak:
+
+1. **A referencia-profil csoportja (7 felvétel):** `(1)`, `(4)`, `(5)`, `(6)`, `(8)`, `(9)`, `(10)`. Ezek a felvételek a 21,4 °C-os referencia 80 fázisrekeszének állapotmintázatával 100%-osan egyeznek.
+2. **Második stabil profilcsoport (3 felvétel):** `(2)`, `(3)`, `(7)`. Ez a három felvétel egymással 100%-osan egyezik a fáziseltolás figyelembevételével, de a 21,4 °C-os referencia-profilhoz képest 10/80 fázisrekeszben eltér.
+
+A három második csoportba tartozó felvétel referenciahasonlósága 97,10–97,17%, pontos állapategyezése 89,73–89,96%. Az eltérések mind a hat aktív vonalat érintik (CH1, CH2, CH3, CH4, CH6, CH7); a CH5 mind a tíz mérésben végig alacsony. Ez **nem véletlenszerű, egyetlen csatornára korlátozódó eltérés**, hanem egy második, ismétlődő fázisprofil. A fizikai oka a CSV-kből önmagában még nem állapítható meg: lehet más kijelzőállapot, vezérlési állapot vagy mérési körülmény, de ezt nem szabad bizonyíték nélkül LED-szegmenshez rendelni.
+
+A korábbi 21,4 °C-os referencia és a tíz új felvétel összevetése:
+
+- hasonlóság mediánja: **100,00%**, átlaga: **99,14%**;
+- 7/10 felvétel profilja pontosan megegyezik a referenciával;
+- a másik 3 felvétel profilja egymással egyezik, de a referenciától eltér.
+
+### Csatorna-kitöltési tényezők a tíz felvételben
+
+| Csatorna | Magas szint átlaga | Populációs szórás |
+|---|---:|---:|
+| CH1 | 15,684% | 0,108% |
+| CH2 | 20,925% | 0,131% |
+| CH3 | 19,811% | 0,163% |
+| CH4 | 20,270% | 0,066% |
+| CH5 | 0,000% | 0,000% |
+| CH6 | 21,520% | 0,145% |
+| CH7 | 5,769% | 0,047% |
+
+A kitöltési tényezők stabilitása jó, a fázisprofilok mégis két csoportot mutatnak. Ez arra utal, hogy a puszta átlagos csatornaaktivitás nem elég a kijelzőállapot felismeréséhez: a csatornák **időbeli, fázishelyes mintázatát** is meg kell őrizni.
+
+### Reprodukálható parancs
+
+```bash
+python stc1000_repeatability.py Downloads.zip \
+  --include-substring "stc1000_capture (" \
+  --reference stc1000_capture_21_4.csv
+```
+
+A `stc1000_repeatability.py` a ZIP-et közvetlenül olvassa, nem bontja ki a CSV-ket a repóba. A jelentés ismételhetőségi és referenciaprofil-összehasonlítást ad; **nem dekódol hőmérsékletet és nem azonosít fizikai LED-szegmenst**.
