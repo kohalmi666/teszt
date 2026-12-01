@@ -24,6 +24,12 @@ Minden hőmérsékletcímkéjű mérés összehasonlítása:
 python stc1000_pairwise.py --calibration-dir . --all
 ```
 
+Leave-one-out referenciaellenőrzés (egy-egy felvétel kihagyásával):
+
+```bash
+python stc1000_validate.py --calibration-dir .
+```
+
 A páronkénti eszköz CSV-t ír a standard kimenetre; fájlba irányítható például a `> pairwise.csv` átirányítással.
 
 A regressziós tesztek futtatása:
