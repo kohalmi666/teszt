@@ -24,5 +24,9 @@ jobs:
           python-version: '3.11'
       - name: Compile decoder
         run: python -m py_compile stc1000_decoder.py
-      - name: Analyze and compare two captures
+      - name: Compare 21.4 and 21.9 captures
         run: python stc1000_decoder.py stc1000_capture_21_4.csv --compare stc1000_capture_21_9.csv --no-match
+      - name: Compare 21.8 and 21.9 tenths digit
+        run: python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
+      - name: Compare 22.1 and 22.4 tenths digit
+        run: python stc1000_decoder.py stc1000_capture_22_1.csv --compare stc1000_capture_22_4.csv --no-match
