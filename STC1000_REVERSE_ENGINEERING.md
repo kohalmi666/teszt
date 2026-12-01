@@ -168,3 +168,34 @@ A csatornaarány a két fázisrekesz-konfidencia minimumával súlyozott: azt mu
 A páronkénti riport a fájlnév tizedesjegyét egy szabványos 7-szegmenses mintatábla szerint hasonlítja össze. Csak azonos egész Celsius-értékű párok kapnak ilyen szegmenstávolságot; az eltérő egész értékű pároknál ezek a CSV-mezők üresek. A `weighted_wire_hamming` az egyes CH-vonalak konfidenciasúlyozott különbségarányainak összege, vagyis egy fázisrekeszben megváltozott vezetékbitek súlyozott átlagos száma.
 
 A 12 elérhető 21.x/22.x párból számolt Pearson-érték r=0,614. A minta kicsi, a párok egymástól nem függetlenek, és a standard 7-szegmenses minta csak összehasonlító hipotézis: a tényleges kijelzőpanel és a vezetékek fizikai bekötése még nincs igazolva. Az eredmény ezért kutatási irányt ad, nem hőmérséklet-dekóder validációt.
+
+
+## Leave-one-out validáció: a legközelebbi referencia nem dekóder
+
+A `stc1000_validate.py` minden címkézett felvételt egyenként kivesz a referenciakészletből, majd megkeresi a hozzá legjobban hasonlító, másik felvételt. A program CSV-riportot és összefoglalót készít:
+
+```bash
+python stc1000_validate.py --calibration-dir .
+```
+
+A jelenlegi 11 címkézett fájlra kapott eredmények:
+
+| Kihagyott mérés | Legközelebbi referencia | Hasonlóság | Referenciacímke távolsága |
+|---|---|---:|---:|
+| 10.0 | 20.9 | 92,85% | 10,9 °C |
+| 20.9 | 21.3 | 97,96% | 0,4 °C |
+| 21.3 | 20.9 | 97,96% | 0,4 °C |
+| 21.4 | 21.9 | 98,68% | 0,5 °C |
+| 21.8 | 21.9 | 99,61% | 0,1 °C |
+| 21.9 | 21.8 | 99,61% | 0,1 °C |
+| 22.0 | 22.2 | 98,74% | 0,2 °C |
+| 22.1 | 22.4 | 99,06% | 0,3 °C |
+| 22.2 | 22.0 | 98,74% | 0,2 °C |
+| 22.4 | 22.1 | 99,06% | 0,3 °C |
+| 35.4 | 22.4 | 96,29% | 13,0 °C |
+
+Az azonos egész Celsius-értékű legközelebbi referencia 7/11 esetben egyezik. A fájlnév szerinti pontos tizedesérték egyik esetben sem egyezik, mert minden hőmérséklethez csak egyetlen referenciafelvétel áll rendelkezésre; a kihagyott címke így nem szerepelhet a megmaradó referenciák között. A legközelebbi referenciacímke távolságának mediánja 0,3 °C, átlaga 2,4 °C; ez **nem becsült hőmérsékleti hiba**, csak a legközelebbi rendelkezésre álló referencia címkéjétől való távolság.
+
+A legfontosabb tanulság: a magas hullámforma-hasonlóság önmagában nem jelent megbízható hőmérséklet-felismerést. A 10,0 °C-os felvétel 92,85%-ban hasonlít a 20,9 °C-os referenciára, a 35,4 °C-os pedig 96,29%-ban a 22,4 °C-osra. Ezért a jelenlegi algoritmusnak nem szabad a legközelebbi referencia hőmérsékletét dekódolt értékként kiadnia.
+
+A továbblépéshez legalább több, külön felvétel kell ugyanarról a hőmérsékletről (ismételhetőség és zajbecslés), a jelenlegi tartomány hiányzó tizedeseihez új címkézett minták, továbbá GPIO-irány/Hi-Z mérés. Ezek nélkül a folyamatos hőmérséklet-dekóder nem validálható.
