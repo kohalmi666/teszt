@@ -161,10 +161,13 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
             item for item in distribution
             if abs(item["similarity"] - best_distribution['similarity']) <= 1e-12
         ]
+        similarity_pct = best_distribution["similarity"] * 100
+        distance = best_distribution["distance"]
+        shift = best_distribution["shift"]
         print(
-            f"  80-bin teljes eloszlas: {best_distribution["similarity"] * 100:.3f}% "
-            f"(TVD={best_distribution['distance']:.5f}), "
-            f"shift={best_distribution['shift']}, holtverseny={len(ties_distribution)}"
+            f"  80-bin teljes eloszlas: {similarity_pct:.3f}% "
+            f"(TVD={distance:.5f}), shift={shift}, "
+            f"holtverseny={len(ties_distribution)}"
         )
 
     print("  Felbontas-erzekenyseg (40/80/160/320 rekesz):")
@@ -188,14 +191,21 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
             top = candidates[0]
             aligned_b = [pb[0][(i + top['shift']) % bins] for i in range(bins)]
             differing_modes = sum(x != y for x, y in zip(pa[0], aligned_b))
-            distribution_text = (
-                f"{distribution[0]['similarity'] * 100:.3f}% "
-                f"(TVD={distribution[0]['distance']:.5f}, shift={distribution[0]['shift']})"
-                if distribution else "n/a"
-            )
+            if distribution:
+                dist_score = distribution[0]["similarity"] * 100
+                dist_value = distribution[0]["distance"]
+                dist_shift = distribution[0]["shift"]
+                distribution_text = (
+                    f"{dist_score:.3f}% (TVD={dist_value:.5f}, shift={dist_shift})"
+                )
+            else:
+                distribution_text = "n/a"
+            modal_score = top["similarity"] * 100
+            exact_score = top["exact"] * 100
+            modal_shift = top["shift"]
             print(
-                f"    {bins:3d} bin: modal={top['similarity'] * 100:.3f}%, "
-                f"exact={top['exact'] * 100:.3f}%, shift={top["shift"]}, "
+                f"    {bins:3d} bin: modal={modal_score:.3f}%, "
+                f"exact={exact_score:.3f}%, shift={modal_shift}, "
                 f"eltérő_modusz_bin={differing_modes}, közös_nemüres_bin={shared_bins}/{bins}, "
                 f"átlagmintaszám={avg_samples_a:.1f}/{avg_samples_b:.1f}, "
                 f"teljes_eloszlás={distribution_text}"
