@@ -10,6 +10,12 @@ A stc1000_decoder.py Python 3.10+ verzióval, külső csomagok nélkül fut. Ele
 python stc1000_decoder.py stc1000_capture_22_2.csv
 ```
 
+A regressziós tesztek futtatása:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 Új mérés összehasonlítása a repóban lévő kalibrációs felvételekkel:
 
 ```bash
