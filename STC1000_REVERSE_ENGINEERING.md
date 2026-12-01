@@ -2,7 +2,7 @@
 
 ## Jelenlegi allapot
 
-A repoban levo 10 CSV-felvetel sikeresen beolvashato. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
+A repoban levo 11 CSV-felvetel sikeresen beolvashato. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
 
 Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat keresi meg; a hasonlosagi szazalekbol onmagaban nem szabad uj homerseklet-erteket allitani.
 
@@ -12,7 +12,7 @@ Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat ker
 - A median mintakoz 50 us, a felvetel hossza kb. 1 228 750 us.
 - Az oszlopok: Sample, Time_us, CH1 ... CH7.
 - A CH1 a 7 bites allapotmaszk 0. bitje.
-- A CH5 mind a 10 felvetelben vegig 0; ebbol nem kovetkezik, hogy a fizikai vezetek nincs bekotve.
+- A CH5 mind a 11 felvetelben vegig 0; ebbol nem kovetkezik, hogy a fizikai vezetek nincs bekotve.
 
 ## Ismetlodo ciklus
 
