@@ -106,6 +106,7 @@ class RepeatabilityMetricsTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["similarity_pct"], 100.0)
         self.assertAlmostEqual(metrics["exact_pct"], 100.0)
         self.assertEqual(metrics["differing_bins"], 0)
+        self.assertEqual(metrics["phase_differences"], [])
 
 
     def test_exact_profile_clusters_allow_capture_start_phase_shift(self):
