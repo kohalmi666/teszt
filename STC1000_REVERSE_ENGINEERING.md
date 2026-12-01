@@ -581,3 +581,8 @@ python stc1000_capture_report.py stc1000_capture_22_4_v3.csv
 A riport minden más CSV-fájllal összehasonlítja a célmérést, külön rangsorolva a móduszprofilt és a teljes állapoteloszlást, majd a legközelebbi és azonos címkéjű referenciáknál 40/80/160/320 fázisrekeszes érzékenységi elemzést készít.
 
 **Kutatási következtetés:** a 22,4 °C-os azonos címkéjű keresztellenőrzés igazolja, hogy a V3 rögzítő összevethető a régi rendszerrel. A 22,5/23,3 °C-os kiugróan nagy egyezés és a 22,7 °C-os eltérő profil azt mutatja, hogy a változás nem írható le egyszerűen a hőmérséklet monoton függvényeként. A következő lépés a szinkronizált előlapfotó és a Cool/Heat/Set állapotnapló párosítása a V3 mérésekkel.
+
+
+A 22,5 / 23,3 °C-os V3 pár 160 és 320 rekeszes összehasonlítása is ugyanazt a két változó csatornát emeli ki. 320 rekesznél a módusz bit-hasonlóság 99,126%, a pontos állapategyezés 93,884%, a teljes eloszlás hasonlósága 91,660%; a 20 eltérő móduszrekeszben kizárólag CH4 és CH6 változik (10-10 rekeszben). A 80 rekeszes profil ugyanezt mutatja kisebb felbontásban: három fázisrekeszben CH6, két rekeszben CH4 tér el, magas konfidenciával. Ez erősebb jelölt egy kis számjegy-/állapotjelző-különbségre, mint egy globális jelszint-eltolódás, de az előlapfotó hiánya miatt a konkrét fizikai LED-funkció továbbra sem azonosítható.
+
+Fontos, hogy a V3 sorozat címkéi között a profilhasonlóság nem monoton: a 22,5 / 23,3 pár sokkal közelebb áll egymáshoz, mint a 22,5 / 22,7 pár. Ezért a címkézett hőmérséklet önmagában nem magyarázza meg a hét vezeték teljes mintázatát. A kijelzett számjegyek mellett az üzemállapot (Cool/Heat), a kompresszorkésleltetés és a Set mód is lehetséges magyarázó változó.
