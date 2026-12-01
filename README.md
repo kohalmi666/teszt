@@ -10,6 +10,20 @@ A stc1000_decoder.py Python 3.10+ verzióval, külső csomagok nélkül fut. Ele
 python stc1000_decoder.py stc1000_capture_22_2.csv
 ```
 
+Azonos egész hőmérsékletű referenciamérések teljes páronkénti összehasonlítása:
+
+```bash
+python stc1000_pairwise.py --calibration-dir .
+```
+
+Minden hőmérsékletcímkéjű mérés összehasonlítása:
+
+```bash
+python stc1000_pairwise.py --calibration-dir . --all
+```
+
+A páronkénti eszköz CSV-t ír a standard kimenetre; fájlba irányítható például a `> pairwise.csv` átirányítással.
+
 A regressziós tesztek futtatása:
 
 ```bash
