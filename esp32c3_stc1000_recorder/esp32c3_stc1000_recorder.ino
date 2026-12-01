@@ -414,11 +414,48 @@ const char webpage[] PROGMEM = R"rawliteral(
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
+  #metadata {
+    max-width: 900px;
+    padding: 12px;
+    margin: 14px 0;
+    background: #252525;
+    border-radius: 8px;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+  input, select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9px;
+    border-radius: 5px;
+    border: 1px solid #666;
+    background: #333;
+    color: #fff;
+    font-size: 15px;
+  }
 </style>
 </head>
 <body>
 <h2>STC-1000 Logic Analyzer</h2>
 
+<section id="metadata">
+  <h3>Mérési körülmények</h3>
+  <div class="fields">
+    <label>Kijelzett hőmérséklet (°C)<input id="displayTemp" type="number" step="0.1" placeholder="pl. 21.4"></label>
+    <label>Beállított hőmérséklet (°C)<input id="setpointTemp" type="number" step="0.1" placeholder="ha ismert"></label>
+    <label>Üzemmód<select id="mode"><option value="COOL">COOL</option><option value="HEAT">HEAT</option><option value="SET">SET / beállítás</option><option value="UNKNOWN" selected>Ismeretlen</option></select></label>
+    <label>COOL LED<select id="coolLed"><option value="ON">Folyamatosan világít</option><option value="OFF">Nem világít</option><option value="BLINK">Villog</option><option value="UNKNOWN" selected>Nem figyeltem meg</option></select></label>
+    <label>HEAT LED<select id="heatLed"><option value="ON">Világít</option><option value="OFF">Nem világít</option><option value="BLINK">Villog</option><option value="UNKNOWN" selected>Nem figyeltem meg</option></select></label>
+    <label>SET LED<select id="setLed"><option value="ON">Világít</option><option value="OFF">Nem világít</option><option value="BLINK">Villog</option><option value="UNKNOWN" selected>Nem figyeltem meg</option></select></label>
+    <label>Kompresszor<select id="compressor"><option value="RUNNING">Működik</option><option value="STOPPED">Áll</option><option value="UNKNOWN" selected>Ismeretlen</option></select></label>
+    <label>Környezeti hőmérséklet (°C)<input id="ambientTemp" type="number" step="0.1" placeholder="opcionális"></label>
+    <label>Megjegyzés<input id="notes" type="text" maxlength="240" placeholder="pl. stabil állapot, mérési körülmények"></label>
+  </div>
+</section>
 <button id="captureButton" onclick="capture()">CAPTURE</button>
 <button id="download" onclick="downloadCSV()">CSV LETÖLTÉSE</button>
 
@@ -428,7 +465,24 @@ const char webpage[] PROGMEM = R"rawliteral(
 <script>
 let lastData = null;
 let lastTimesUs = null;
-let lastIntervalUs = 50;
+let lastIntervalUs = 25;
+let lastMetadata = null;
+let lastTiming = null;
+
+function readMetadata() {
+  const value = id => document.getElementById(id).value.trim();
+  return {
+    display_temperature_c: value("displayTemp"),
+    setpoint_temperature_c: value("setpointTemp"),
+    operating_mode: value("mode"),
+    cool_led: value("coolLed"),
+    heat_led: value("heatLed"),
+    set_led: value("setLed"),
+    compressor_state: value("compressor"),
+    ambient_temperature_c: value("ambientTemp"),
+    notes: value("notes")
+  };
+}
 
 const statusElement = document.getElementById("status");
 const captureButton = document.getElementById("captureButton");
@@ -439,6 +493,8 @@ async function capture() {
   downloadButton.style.display = "none";
   lastData = null;
   lastTimesUs = null;
+  lastMetadata = readMetadata();
+  lastTiming = null;
   statusElement.innerText = "Mintavételezés...";
 
   try {
@@ -481,7 +537,15 @@ async function capture() {
 
     lastData = result.data;
     lastTimesUs = result.time_us;
-    lastIntervalUs = result.interval_us || 50;
+    lastIntervalUs = result.interval_us || 25;
+    lastTiming = {
+      sample_interval_us: result.interval_us,
+      interval_min_us: state.interval_min_us ?? "",
+      interval_mean_us: state.interval_mean_us ?? "",
+      interval_max_us: state.interval_max_us ?? "",
+      interval_outside_tolerance: state.interval_outside_tolerance ?? "",
+      timestamp_overflow_count: state.timestamp_overflow_count ?? ""
+    };
 
     draw(lastData, lastTimesUs);
 
@@ -520,20 +584,33 @@ function downloadCSV() {
     return;
   }
 
-  let csv = "Sample,Time_us";
-  for (let ch = 1; ch <= 7; ch++) {
-    csv += ",CH" + ch;
-  }
-  csv += "\n";
+  const metadata = lastMetadata || readMetadata();
+  const timing = lastTiming || {};
+  const capturedAt = new Date().toISOString();
+  const metaHeaders = [
+    "Capture_datetime_utc", "Display_temperature_C", "Setpoint_temperature_C",
+    "Operating_mode", "COOL_LED", "HEAT_LED", "SET_LED", "Compressor_state",
+    "Ambient_temperature_C", "Notes", "Sample_interval_us", "Interval_min_us",
+    "Interval_mean_us", "Interval_max_us", "Intervals_outside_tolerance",
+    "Timestamp_overflow_count"
+  ];
+  const metaValues = [
+    capturedAt, metadata.display_temperature_c, metadata.setpoint_temperature_c,
+    metadata.operating_mode, metadata.cool_led, metadata.heat_led, metadata.set_led,
+    metadata.compressor_state, metadata.ambient_temperature_c, metadata.notes,
+    timing.sample_interval_us ?? lastIntervalUs, timing.interval_min_us ?? "",
+    timing.interval_mean_us ?? "", timing.interval_max_us ?? "",
+    timing.interval_outside_tolerance ?? "", timing.timestamp_overflow_count ?? ""
+  ];
+  const csvCell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  let csv = ["Sample", "Time_us", ...Array.from({length: 7}, (_, i) => "CH" + (i + 1)), ...metaHeaders].join(",") + "\n";
 
   for (let i = 0; i < lastData.length; i++) {
     const value = lastData[i];
-    csv += i + "," + lastTimesUs[i];
-
-    for (let ch = 0; ch < 7; ch++) {
-      csv += "," + ((value >> ch) & 1);
-    }
-    csv += "\n";
+    const row = [i, lastTimesUs[i]];
+    for (let ch = 0; ch < 7; ch++) row.push((value >> ch) & 1);
+    row.push(...metaValues);
+    csv += row.map(csvCell).join(",") + "\n";
   }
 
   const blob = new Blob(
