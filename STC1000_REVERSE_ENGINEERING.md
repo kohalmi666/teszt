@@ -63,6 +63,8 @@ A direkt paros vizsgalat parancsa:
 python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
 ```
 
+A 21.x es 22.x felvetelekben a tizedesjegy szerint parositott osszehasonlitasoknal a fazisra illesztett, sulyozott 7 bites hullamforma-tavolsag es a szabvanyos 7-szegmenses szamjegyek LED-Hamming-tavolsaga kozott kb. 0,61 Pearson-korrelacio adodik (12 par alapjan). Ez mersekelt pozitiv kapcsolat: osszhangban van azzal, hogy a kijelzett szamjegy szegmensmintazata megjelenik az IO-jelekben, de a kis mintaszam es a fazisprofilok valtozasa miatt ez meg nem dekoderbizonyitek.
+
 ## Charlieplex hipotézis
 
 Het vezetek elmeleti kapacitasa 7 x 6 = 42 iranyitott LED-kapcsolat. Ha a CH5 tenylegesen nem vesz reszt, a hat aktiv vonal elmeleti kapacitasa 6 x 5 = 30.
