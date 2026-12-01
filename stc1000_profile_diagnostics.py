@@ -176,11 +176,16 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
         candidates = profile_alignments(pa, pb)
         if candidates:
             top = candidates[0]
+            aligned_b = [
+                pb[0][(i + top['shift']) % bins] for i in range(bins)
+            ]
+            differing_modes = sum(
+                x != y for x, y in zip(pa[0], aligned_b)
+            )
             print(
                 f"    {bins:3d} bin: similarity={top['similarity'] * 100:.3f}%, "
                 f"exact={top['exact'] * 100:.3f}%, shift={top['shift']}, "
-                f"eltérő_modusz_bin={sum(x != y for x, y in zip(pa[0], "
-                f"[pb[0][(i + top['shift']) % bins] for i in range(bins)]))}"
+                f"eltérő_modusz_bin={differing_modes}"
             )
 
 
