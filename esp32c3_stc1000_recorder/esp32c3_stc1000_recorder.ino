@@ -472,6 +472,7 @@ let lastTiming = null;
 function readMetadata() {
   const value = id => document.getElementById(id).value.trim();
   return {
+    capture_datetime_utc: new Date().toISOString(),
     display_temperature_c: value("displayTemp"),
     setpoint_temperature_c: value("setpointTemp"),
     operating_mode: value("mode"),
@@ -586,7 +587,6 @@ function downloadCSV() {
 
   const metadata = lastMetadata || readMetadata();
   const timing = lastTiming || {};
-  const capturedAt = new Date().toISOString();
   const metaHeaders = [
     "Capture_datetime_utc", "Display_temperature_C", "Setpoint_temperature_C",
     "Operating_mode", "COOL_LED", "HEAT_LED", "SET_LED", "Compressor_state",
@@ -595,7 +595,7 @@ function downloadCSV() {
     "Timestamp_overflow_count"
   ];
   const metaValues = [
-    capturedAt, metadata.display_temperature_c, metadata.setpoint_temperature_c,
+    metadata.capture_datetime_utc || "", metadata.display_temperature_c, metadata.setpoint_temperature_c,
     metadata.operating_mode, metadata.cool_led, metadata.heat_led, metadata.set_led,
     metadata.compressor_state, metadata.ambient_temperature_c, metadata.notes,
     timing.sample_interval_us ?? lastIntervalUs, timing.interval_min_us ?? "",
