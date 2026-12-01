@@ -141,5 +141,39 @@ class PairwiseMetricsTests(unittest.TestCase):
         self.assertIn("CH4=2.5%", rows[1][7])
 
 
+    def test_tenths_hamming_uses_standard_seven_segment_patterns(self):
+        self.assertEqual(pairwise.seven_segment_hamming(21.8, 21.9), 1)
+        self.assertEqual(pairwise.seven_segment_hamming(22.1, 22.4), 2)
+        self.assertIsNone(pairwise.seven_segment_hamming(21.8, 22.8))
+
+    def test_pearson_correlation_handles_linear_and_constant_inputs(self):
+        self.assertAlmostEqual(
+            pairwise.pearson_correlation([1, 2, 3], [2, 4, 6]),
+            1.0,
+        )
+        self.assertIsNone(pairwise.pearson_correlation([1, 1, 1], [2, 3, 4]))
+        self.assertIsNone(pairwise.pearson_correlation([1], [2]))
+
+    def test_pairwise_report_includes_segment_distance_columns(self):
+        profile_a, profile_b = self.make_ch4_pair()
+        profiles = [
+            (21.8, "stc1000_capture_21_8.csv", profile_a),
+            (21.9, "stc1000_capture_21_9.csv", profile_b),
+        ]
+        output = StringIO()
+        summary = StringIO()
+        count = pairwise.write_pairwise_report(
+            profiles,
+            same_integer=True,
+            output=output,
+            summary_output=summary,
+        )
+        rows = list(csv.reader(StringIO(output.getvalue())))
+        self.assertEqual(count, 1)
+        self.assertEqual(rows[1][9:12], ["8", "9", "1"])
+        self.assertIn("Pearson r=", summary.getvalue())
+
+
+
 if __name__ == "__main__":
     unittest.main()
