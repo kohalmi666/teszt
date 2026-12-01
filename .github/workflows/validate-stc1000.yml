@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - 'stc1000_decoder.py'
+      - 'stc1000_validate.py'
       - 'stc1000_pairwise.py'
       - 'tests/**'
       - 'stc1000_capture_*.csv'
