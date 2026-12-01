@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import sys
+import csv
+from io import StringIO
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import stc1000_decoder as decoder
+import stc1000_pairwise as pairwise
 
 
 class CircularDifferenceTests(unittest.TestCase):
@@ -99,6 +102,43 @@ class CaptureLoadingTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "missing columns"):
             decoder.load_capture(path)
+
+
+class PairwiseMetricsTests(unittest.TestCase):
+    def make_ch4_pair(self):
+        states_a = [0] * 80
+        states_b = [0] * 80
+        states_b[10] = 0x08
+        states_b[11] = 0x08
+        confidence = [1.0] * 80
+        return (states_a, confidence), (states_b, confidence)
+
+    def test_metrics_locate_channel_four_change(self):
+        profile_a, profile_b = self.make_ch4_pair()
+        match = decoder.compare_profiles(profile_a, profile_b)
+        metrics = decoder.profile_difference_metrics(profile_a, profile_b, match)
+        self.assertEqual(metrics["differing_bins"], 2)
+        self.assertAlmostEqual(metrics["channel_percentages"][3], 2.5)
+        self.assertEqual(
+            [round(value, 6) for index, value in enumerate(metrics["channel_percentages"]) if index != 3],
+            [0.0] * 6,
+        )
+
+    def test_pairwise_report_filters_to_same_integer_degree(self):
+        profile_a, profile_b = self.make_ch4_pair()
+        profiles = [
+            (21.8, "stc1000_capture_21_8.csv", profile_a),
+            (21.9, "stc1000_capture_21_9.csv", profile_b),
+            (22.0, "stc1000_capture_22_0.csv", profile_a),
+        ]
+        output = StringIO()
+        count = pairwise.write_pairwise_report(profiles, same_integer=True, output=output)
+        rows = list(csv.reader(StringIO(output.getvalue())))
+        self.assertEqual(count, 1)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1][0], "stc1000_capture_21_8.csv")
+        self.assertEqual(rows[1][2], "stc1000_capture_21_9.csv")
+        self.assertIn("CH4=2.5%", rows[1][7])
 
 
 if __name__ == "__main__":
