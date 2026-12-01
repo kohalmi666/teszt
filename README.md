@@ -16,6 +16,8 @@ Azonos egész hőmérsékletű referenciamérések teljes páronkénti összehas
 python stc1000_pairwise.py --calibration-dir .
 ```
 
+A riport a tizedesjegy 7-szegmenses Hamming-távolságát és a súlyozott vezetéktávolságot is kiírja; a 12 meglévő, azonos egész hőmérsékletű párra számolt Pearson-értéket a standard error streamen összegzi.
+
 Minden hőmérsékletcímkéjű mérés összehasonlítása:
 
 ```bash
