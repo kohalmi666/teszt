@@ -26,11 +26,39 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile decoder
-        run: python -m py_compile stc1000_decoder.py stc1000_repeatability.py
+        run: python -m py_compile stc1000_decoder.py stc1000_repeatability.py stc1000_profile_diagnostics.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Run multi-resolution alternate-profile diagnostics
+        run: python stc1000_profile_diagnostics.py Downloads.zip --include-substring "stc1000_capture (" --reference stc1000_capture_21_4.csv
       - name: Analyze 21.4 C ZIP measurements
         run: python stc1000_repeatability.py Downloads.zip --include-substring "stc1000_capture (" --reference stc1000_capture_21_4.csv
+      - name: Analyze new 15.8 C ESP32-C3 capture
+        run: python stc1000_decoder.py stc1000_capture_15_8.csv
+      - name: Analyze new 19.4 C capture
+        run: python stc1000_decoder.py stc1000_capture_19_4.csv
+      - name: Analyze new 19.7 C 25us capture
+        run: python stc1000_decoder.py stc1000_capture_19_7_25us.csv
+      - name: Analyze new 19.9 C 25us capture
+        run: python stc1000_decoder.py stc1000_capture_19_9_25us.csv
+      - name: Analyze new 20.0 C 25us capture
+        run: python stc1000_decoder.py stc1000_capture_20_0_25us.csv
+      - name: Compare 19.7 C at 50us and 25us
+        run: python stc1000_profile_diagnostics.py --compare stc1000_capture_19_7.csv stc1000_capture_19_7_25us.csv
+      - name: Compare 19.5 C and 19.9 C
+        run: python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_9_25us.csv
+      - name: Compare 19.9 C and 20.0 C
+        run: python stc1000_profile_diagnostics.py --compare stc1000_capture_19_9_25us.csv stc1000_capture_20_0_25us.csv
+      - name: Analyze new 19.5 C ESP32-C3 capture
+        run: python stc1000_decoder.py stc1000_capture_19_5.csv
+      - name: Analyze new 19.7 C ESP32-C3 capture
+        run: python stc1000_decoder.py stc1000_capture_19_7.csv
+      - name: Compare complete 15.8 and 10.0 C phase distributions
+        run: python stc1000_profile_diagnostics.py --compare stc1000_capture_15_8.csv stc1000_capture_10_0.csv
+      - name: Compare complete 19.5 and 19.7 C phase distributions
+        run: python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_7.csv
+      - name: Compare 19.5 and 19.7 C captures
+        run: python stc1000_decoder.py stc1000_capture_19_5.csv --compare stc1000_capture_19_7.csv --no-match
       - name: Compare 21.4 and 21.9 captures
         run: python stc1000_decoder.py stc1000_capture_21_4.csv --compare stc1000_capture_21_9.csv --no-match
       - name: Compare 21.8 and 21.9 tenths digit

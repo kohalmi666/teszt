@@ -1,6 +1,6 @@
 # STC1000 kijelző-visszafejtés
 
-A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 11 címkézett felvétel van benne.
+A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 21 címkézett felvétel van benne (a 25 µs-os külön mérési fájlokat is beleértve).
 
 ## Eszköz
 
@@ -32,13 +32,15 @@ A program a tíz számozott CSV-t fázisprofil szerint csoportosítja, kitölté
 
 ## Fontos korlát
 
+Az STC-1000 kijelzőjén nem kizárólag hőmérséklet szerepel: a Cool, Heat és Set állapotjelzők, az F1–F4 beállítási képernyők, valamint hibakódok is megjelenhetnek. Ezeket külön képernyőállapotként kell kezelni; részletek a visszafejtési jegyzetekben.
+
 Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
 
 A mérési eredményeket, a ciklusidőket és a következő szükséges lépéseket a [STC1000 visszafejtési jegyzetek](STC1000_REVERSE_ENGINEERING.md) dokumentálják.
 
 ## ESP32-C3 rögzítőprogram
 
-Az új Arduino sketch itt található: [esp32c3_stc1000_recorder.ino](esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino). ESP32-C3 SuperMini laphoz, **Arduino-ESP32 3.x** core-hoz készült; a GitHub Actions az aktuális stabil 3.3.12 core-ral fordítja.
+Az új Arduino sketch itt található: [esp32c3_stc1000_recorder.ino](esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino). ESP32-C3 SuperMini laphoz, **Arduino-ESP32 3.x** core-hoz készült; a GitHub Actions Arduino-ESP32 3.3.1 core-ral is ellenőrzi.
 
 A feltöltés előtt a sketch elején állítsd be a saját Wi-Fi SSID-t és jelszót. Ha ezek nincsenek beállítva, vagy a router nem érhető el, a készülék a külön megadott tartalék hozzáférési pontot indítja el. A tartalék AP jelszavát is cseréld le.
 
@@ -54,3 +56,16 @@ A feltöltés előtt a sketch elején állítsd be a saját Wi-Fi SSID-t és jel
 **Mérési korlát:** a GPTimer pontos periódikus megszakítást állít elő, de a GPIO-leolvasás továbbra is egy szoftveres ISR-ben történik. Ha a CPU éppen hosszabb, megszakítást tiltó szakaszban van, a tényleges leolvasás késhet; ezt az új időbélyegek kimutatják, de nem állítják vissza az elmulasztott pillanat GPIO-állapotát. A nagyon pontos, jittermentes felvételhez később DMA/perifériás mintavétel vagy külső logikai analizátor lehet a következő lépés.
 
 A GPTimer az Espressif dokumentációja szerint hardveres periódikus riasztást és ISR callbacket biztosít; az `esp_timer_get_time()` ISR-ből is hívható, mikroszekundumos időalappal. Lásd az [ESP32-C3 GPTimer leírását](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/timer.html) és az [ESP Timer időbélyegzési dokumentációját](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/esp_timer.html).
+
+
+A repó két új ESP32-C3 mérését is tartalmazza (19,5 °C és 19,7 °C). Ezek közvetlen összehasonlítása különösen fontos: a 0,2 °C különbség mellett a CH4, CH6 és CH7 aktivitása jelentősen változik. A pontos értelmezéshez a Cool/Heat/Set jelzők állapotát is fel kell jegyezni; részletek a visszafejtési jegyzetekben.
+
+
+A két felvétel teljes, 128 állapotból álló fáziseloszlásának és a 40/80/160/320 rekeszes érzékenységnek a vizsgálata:
+
+```bash
+python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_7.csv
+```
+
+
+Új 19,4–20,0 °C-os felvételek, valamint 25 µs-os mintavételi sorozat is bekerült. A részletes keresztösszehasonlítást, jitter-elemzést és a képernyőállapotokra vonatkozó hipotéziseket a visszafejtési jegyzetek tartalmazzák.
