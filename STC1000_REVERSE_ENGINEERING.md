@@ -135,3 +135,29 @@ python -m unittest discover -s tests -v
 ```
 
 A tesztek ellenőrzik a körbeforduló fáziscsoportokat, a fáziseltolás-invariáns összehasonlítást, a CSV bit-sorrendjét és a hibás bemenetek kezelését.
+
+
+## A címkézett felvételek teljes páronkénti összehasonlítása
+
+A `stc1000_pairwise.py` minden kalibrációs profilt egyszer számol ki, majd alapértelmezésben minden olyan párt összevet, amelynek a fájlnév szerinti egész Celsius-értéke azonos. Ez csökkenti a kiválasztott összehasonlításoktól való függést. A `--all` kapcsoló az eltérő egész hőmérsékletű párokat is bekapcsolja. A program CSV-t ír ki, benne a hullámforma-hasonlósággal, pontos állapategyezéssel, eltérő fázisrekeszek számával és a konfidenciasúlyozott csatornakülönbségekkel.
+
+A jelenlegi 21.x és 22.x felvételek automatikusan számolt, azonos egész hőmérsékletű összehasonlításai:
+
+| Pár | Hasonlóság | Pontos egyezés | Eltérő rekeszek | Eltérő csatornák |
+|---|---:|---:|---:|---|
+| 21.3 / 21.4 | 95,27% | 85,51% | 14 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.3 / 21.8 | 95,85% | 82,29% | 16 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.3 / 21.9 | 96,22% | 84,92% | 14 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 21.4 / 21.8 | 98,28% | 91,20% | 7 | CH3, CH4, CH6, CH7 |
+| 21.4 / 21.9 | 98,68% | 94,05% | 5 | CH3, CH6, CH7 |
+| 21.8 / 21.9 | 99,61% | 97,24% | 2 | CH4 |
+| 22.0 / 22.1 | 95,35% | 80,78% | 18 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.0 / 22.2 | 98,74% | 93,25% | 6 | CH1, CH2, CH3, CH4, CH6 |
+| 22.0 / 22.4 | 94,58% | 79,27% | 20 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.1 / 22.2 | 95,17% | 80,52% | 19 | CH1, CH2, CH3, CH4, CH6, CH7 |
+| 22.1 / 22.4 | 99,06% | 93,41% | 5 | CH4 |
+| 22.2 / 22.4 | 95,45% | 81,90% | 18 | CH1, CH2, CH3, CH4, CH6, CH7 |
+
+A vizsgált 12 párból **két párban kizárólag a CH4 tér el**: 21.8/21.9 és 22.1/22.4. Ez érdekes, ismétlődő jel, de önmagában még nem bizonyítja, hogy a CH4 egy meghatározott szegmenst vezérel. A 22.0/22.2 párban is a CH4 a domináns eltérés, de ott több másik csatornán is kis súlyú eltérés mérhető. A 21.4/21.9 párban a CH4 nem változik; ott a CH3, CH6 és CH7 hordozza a mért különbséget. Ezért a korábbi CH4-hipotézist csak a fenti két párra szabad szűkíteni, nem általánosítani minden tizedesjegy-változásra.
+
+A csatornaarány a két fázisrekesz-konfidencia minimumával súlyozott: azt mutatja, hogy az összehasonlítás teljes súlyozott fázisán belül az adott csatorna milyen arányban tér el. Ez nem LED-aktivitási idő vagy kitöltési tényező.
