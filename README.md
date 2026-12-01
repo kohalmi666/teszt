@@ -46,11 +46,13 @@ A feltöltés előtt a sketch elején állítsd be a saját Wi-Fi SSID-t és jel
 
 ### Módosítások a korábbi rögzítőhöz képest
 
-- A mintavételt a GPTimer hardveres időzítő indítja 50 µs-onként; nem a FreeRTOS-ban futó `esp_timer` task callback végzi.
+- A mintavételt a GPTimer hardveres időzítő indítja; az alapérték 25 µs, és a `SAMPLE_INTERVAL_US` 50 µs-ra állítható.
+- A rögzítés időtartama automatikusan állandó, kb. 1 228 800 µs: 25 µs esetén 49 152 minta, 50 µs esetén 24 576 minta készül. Így a két mintavételi mód ugyanannyi kijelzőciklust fed le.
 - A hét bemenet egyetlen GPIO-bemeneti regiszterolvasásból készül, így ugyanahhoz a pillanathoz tartoznak.
-- Minden mintához külön időbélyeg készül az `esp_timer_get_time()` ISR-biztos órájából. A CSV `Time_us` oszlopa ezért már nem a `mintaindex × 50` becsült értéke.
-- A weboldal kijelzi a mért mintaköz minimumát, átlagát és maximumát, valamint az 50 µs ±5 µs tartományon kívüli intervallumok számát.
-- A diagram és a CSV az eltárolt időbélyegeket használja; a letöltött CSV továbbra is kompatibilis a Python elemzőprogrammal.
+- Az ISR minden minta tényleges időközét méri az `esp_timer_get_time()` órával. A memóriaigény csökkentésére a program 16 bites mintaközöket tárol, majd azokat a CSV `Time_us` oszlopának előállításakor visszaösszegzi.
+- A weboldal dinamikusan jelzi a célmintaszámot, a mért mintaköz minimumát, átlagát és maximumát, valamint a beállított mintaközhöz képesti ±5 µs tűrésen kívüli intervallumok számát.
+- A mintaköz 16 biten felüli kimaradása külön számlálót kap; ez megakadályozza, hogy egy nagy késés észrevétlenül hibás időbélyegként jelenjen meg.
+- A diagram és a CSV a visszaépített, tényleges időbélyegeket használja; a letöltött CSV továbbra is kompatibilis a Python elemzőprogrammal.
 - A mintavételi megszakítás nem végez hálózati műveletet, szövegformázást vagy dinamikus memóriafoglalást.
 
 **Mérési korlát:** a GPTimer pontos periódikus megszakítást állít elő, de a GPIO-leolvasás továbbra is egy szoftveres ISR-ben történik. Ha a CPU éppen hosszabb, megszakítást tiltó szakaszban van, a tényleges leolvasás késhet; ezt az új időbélyegek kimutatják, de nem állítják vissza az elmulasztott pillanat GPIO-állapotát. A nagyon pontos, jittermentes felvételhez később DMA/perifériás mintavétel vagy külső logikai analizátor lehet a következő lépés.
