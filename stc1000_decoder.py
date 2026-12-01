@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import math
 import re
 import statistics
 import sys
@@ -190,6 +189,57 @@ def compare_profiles(profile_a, profile_b):
     return best or {"similarity": 0.0, "exact": 0.0, "shift": 0}
 
 
+def print_profile_diff(profile_a, profile_b, label_a, label_b):
+    """Print phase bins that differ after the best circular phase alignment."""
+    states_a, conf_a = profile_a
+    states_b, conf_b = profile_b
+    match = compare_profiles(profile_a, profile_b)
+    shift = match["shift"]
+    bins = min(len(states_a), len(states_b))
+
+    differences = []
+    for phase in range(bins):
+        other_phase = (phase + shift) % bins
+        a = states_a[phase]
+        b = states_b[other_phase]
+        if a != b:
+            differences.append({
+                "phase": phase,
+                "a": a,
+                "b": b,
+                "confidence": min(conf_a[phase], conf_b[other_phase]),
+            })
+
+    print(f"Fazisprofil-osszehasonlitas: {label_a} <-> {label_b}")
+    print(f"  faziseltolas: {shift}/{bins} fazisrekesz")
+    print(f"  bitmintazat-hasonlosag: {match['similarity'] * 100:.1f}%")
+    print(f"  pontos allapot-egyezes: {match['exact'] * 100:.1f}%")
+    if not differences:
+        print("  Nincs eltero fazisrekesz.")
+        return
+
+    # Group adjacent differing bins so a changed pulse is easier to inspect.
+    groups = []
+    current = [differences[0]]
+    for item in differences[1:]:
+        if item["phase"] == current[-1]["phase"] + 1:
+            current.append(item)
+        else:
+            groups.append(current)
+            current = [item]
+    groups.append(current)
+
+    print(f"  eltero fazisrekeszek: {len(differences)}/{bins}")
+    for group in groups:
+        start = group[0]["phase"]
+        end = group[-1]["phase"]
+        detail = ", ".join(
+            f"{item['phase']}:{item['a']:02X}->{item['b']:02X}"
+            f"({item['confidence'] * 100:.0f}%)"
+            for item in group
+        )
+        print(f"    {start}-{end}: {detail}")
+
 def label_from_filename(path: Path):
     match = LABEL_RE.match(path.stem)
     if not match:
@@ -214,10 +264,27 @@ def compress_profile(states):
     return " ".join(groups)
 
 
-def analyze(path: Path, calibration_dir: Path | None, do_match: bool):
+def analyze(path: Path, calibration_dir: Path | None, do_match: bool, compare_path: Path | None = None):
     timestamps, masks, sample_us = load_capture(path)
     summary = estimate_scan_period(timestamps, masks, sample_us)
     profile = make_profile(timestamps, masks, summary["period_us"])
+
+    if compare_path is not None:
+        compare_timestamps, compare_masks, compare_sample_us = load_capture(compare_path)
+        compare_summary = estimate_scan_period(compare_timestamps, compare_masks, compare_sample_us)
+        compare_profile = make_profile(
+            compare_timestamps, compare_masks, compare_summary["period_us"]
+        )
+        print_profile_diff(
+            profile,
+            compare_profile,
+            path.name,
+            compare_path.name,
+        )
+        print(
+            f"  masik meres ciklusideje: {compare_summary['period_us']:.1f} µs "
+            f"({compare_summary['frequency_hz']:.2f} Hz)"
+        )
 
     counts = Counter(masks)
     channel_high = [sum(1 for mask in masks if mask & (1 << bit)) for bit in range(7)]
@@ -309,6 +376,12 @@ def main():
         help="A stc1000_capture_<egész>_<tizedes>.csv kalibrációs fájlok mappája",
     )
     parser.add_argument(
+        "--compare",
+        type=Path,
+        default=None,
+        help="Egy masik CSV fazisprofiljaval is hasonlitsa ossze a felvetelt",
+    )
+    parser.add_argument(
         "--no-match",
         action="store_true",
         help="Csak a jelet elemezze, ne hasonlítsa a kalibrációs fájlokhoz",
@@ -316,7 +389,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        analyze(args.file, args.calibration_dir, not args.no_match)
+        analyze(args.file, args.calibration_dir, not args.no_match, args.compare)
     except (OSError, ValueError) as exc:
         print(f"Hiba: {exc}", file=sys.stderr)
         return 2
