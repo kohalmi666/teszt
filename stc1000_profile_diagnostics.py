@@ -162,11 +162,9 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
             if abs(item["similarity"] - best_distribution["similarity"]) <= 1e-12
         ]
         print(
-            f"  Teljes 128-allapotos faziseloszlas hasonlosaga: "
-            f"{best_distribution['similarity'] * 100:.3f}% "
-            f"(TVD={best_distribution['distance']:.5f}), "
-            f"shift={best_distribution['shift']}, "
-            f"holtverseny={len(ties_distribution)}"
+            f"  80-bin teljes eloszlas: {best_distribution["similarity"] * 100:.3f}% "
+            f"(TVD={best_distribution["distance"]:.5f}), "
+            f"shift={best_distribution["shift"]}, holtverseny={len(ties_distribution)}"
         )
 
     print("  Felbontas-erzekenyseg (40/80/160/320 rekesz):")
@@ -174,18 +172,33 @@ def report_profile_pair(label: str, a: Capture, b: Capture) -> None:
         pa = decoder.make_profile(a.timestamps, a.masks, a.period_us, bins=bins)
         pb = decoder.make_profile(b.timestamps, b.masks, b.period_us, bins=bins)
         candidates = profile_alignments(pa, pb)
+        counts_a, totals_a = decoder.phase_counts(
+            a.timestamps, a.masks, a.period_us, bins
+        )
+        counts_b, totals_b = decoder.phase_counts(
+            b.timestamps, b.masks, b.period_us, bins
+        )
+        shared_bins = sum(
+            ta > 0 and tb > 0 for ta, tb in zip(totals_a, totals_b)
+        )
+        avg_samples_a = statistics.mean(totals_a)
+        avg_samples_b = statistics.mean(totals_b)
+        distribution = phase_distribution_alignments(a, b, bins=bins)
         if candidates:
             top = candidates[0]
-            aligned_b = [
-                pb[0][(i + top['shift']) % bins] for i in range(bins)
-            ]
-            differing_modes = sum(
-                x != y for x, y in zip(pa[0], aligned_b)
+            aligned_b = [pb[0][(i + top["shift"]) % bins] for i in range(bins)]
+            differing_modes = sum(x != y for x, y in zip(pa[0], aligned_b))
+            distribution_text = (
+                f"{distribution[0]["similarity"] * 100:.3f}% "
+                f"(TVD={distribution[0]["distance"]:.5f}, shift={distribution[0]["shift"]})"
+                if distribution else "n/a"
             )
             print(
-                f"    {bins:3d} bin: similarity={top['similarity'] * 100:.3f}%, "
-                f"exact={top['exact'] * 100:.3f}%, shift={top['shift']}, "
-                f"eltérő_modusz_bin={differing_modes}"
+                f"    {bins:3d} bin: modal={top["similarity"] * 100:.3f}%, "
+                f"exact={top["exact"] * 100:.3f}%, shift={top["shift"]}, "
+                f"eltérő_modusz_bin={differing_modes}, közös_nemüres_bin={shared_bins}/{bins}, "
+                f"átlagmintaszám={avg_samples_a:.1f}/{avg_samples_b:.1f}, "
+                f"teljes_eloszlás={distribution_text}"
             )
 
 
@@ -268,7 +281,8 @@ def main() -> int:
         )
         report_capture_fingerprints(alternate)
 
-        report_profile_pair("REFERENCE vs ALTERNATE REPRESENTATIVE", reference, alternate[0])
+        report_profile_pair("REFERENCE vs ALTERNATE REPRESENTATIVE (2)", reference, alternate[0])
+        report_profile_pair("REFERENCE vs ALTERNATE REPEAT (7)", reference, alternate[2])
         report_profile_pair("SAME-CLASS REPEAT 2 vs 3", alternate[0], alternate[1])
         report_profile_pair("SAME-CLASS REPEAT 2 vs 7", alternate[0], alternate[2])
         report_extra_capture(captures, reference)
