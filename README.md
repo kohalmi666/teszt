@@ -22,6 +22,14 @@ Ket meres fazisprofiljanak kozvetlen osszehasonlitasa:
 python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
 ```
 
+Tíz új, 21,4 °C-os ismétlődő felvétel ZIP-elemzése:
+
+```bash
+python stc1000_repeatability.py Downloads.zip --include-substring "stc1000_capture (" --reference stc1000_capture_21_4.csv
+```
+
+A program a tíz számozott CSV-t fázisprofil szerint csoportosítja, kitöltési tényezőt és ciklusidőt mér, továbbá összehasonlítja a korábbi 21,4 °C-os referenciával. A ZIP-ben szereplő külön `stc1000_capture_0_0.csv` fájlt a tíz ismétlésből kizárja a megadott szűrő.
+
 ## Fontos korlát
 
 Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
