@@ -174,3 +174,38 @@ python stc1000_repeatability.py Downloads.zip \
 ```
 
 A `stc1000_repeatability.py` a ZIP-et közvetlenül olvassa, nem bontja ki a CSV-ket a repóba. A jelentés ismételhetőségi és referenciaprofil-összehasonlítást ad; **nem dekódol hőmérsékletet és nem azonosít fizikai LED-szegmenst**.
+
+ 
+## Korrekció és mélyebb vizsgálat a 21,4 °C-os ismétlésekhez
+
+A korábbi „két pontos csoport” megállapítás kizárólag a 80 rekeszes, fázisonkénti leggyakoribb (módusz) állapotot hasonlította össze. Ez hasznos első jelzés volt, de önmagában túl erős következtetés lenne belőle két külön kijelzőállapotra következtetni. A mostani diagnosztika minden körkörös fáziseltolást megvizsgál, a teljes 128 lehetséges 7 bites maszk fázisonkénti eloszlását is összehasonlítja, és 40/80/160/320 rekeszes felbontásban megismétli az illesztést.
+
+### Nyers ismétlések azonossága
+
+- A (2) és (3) felvétel 24 576 elemű, hétcsatornás maszksorozata bájtról bájtra azonos. A maszksorozat SHA-256 ujjlenyomatának első 16 hexadecimális karaktere mindkettőnél: f3b2b787f37775e6. Ezek ezért nem tekinthetők két független jelalak-megfigyelésnek.
+- A (7) felvétel maszksorozata eltér (ujjlenyomat-prefix: 0c2ce84395337d48), de a 80 rekeszes móduszprofilja a (2)-vel egy körkörös eltolás után pontosan egyezik.
+
+### A 21,4 °C-os referenciával való egyezés felbontás szerint
+
+| Felvétel | Rekesz | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás hasonlósága |
+|---|---:|---:|---:|---:|
+| (2) és azonos (3) | 40 | 95,331% | 92,381% | 83,891% |
+| (2) és azonos (3) | 80 | 97,102% | 89,729% | 88,069% |
+| (2) és azonos (3) | 160 | 99,081% | 97,498% | 93,557% |
+| (2) és azonos (3) | 320 | 99,858% | 99,691% | 92,695% |
+| (7) | 40 | 97,837% | 93,124% | 88,974% |
+| (7) | 80 | 97,168% | 89,957% | 86,890% |
+| (7) | 160 | 99,277% | 98,298% | 95,053% |
+| (7) | 320 | 99,857% | 99,680% | 92,917% |
+
+A „teljes eloszlás hasonlósága” a 128 lehetséges maszk fázisonkénti empirikus eloszlásainak súlyozott teljes variációs távolságából számolt komplementer: 100% × (1 − TVD). Ez nem ugyanaz a mutató, mint a leggyakoribb maszkok bitenkénti hasonlósága. A táblázat azt mutatja, hogy a 80 rekeszes móduszprofilban látszó 10/80 eltérés nagy része a nagyobb rekeszszámnál eltűnik: 320 rekesznél már csak 2/320 móduszrekesz tér el mindkét alternatív felvételnél. Ugyanakkor a teljes eloszlások 320 rekesznél is körülbelül 92,7%-os egyezést adnak, tehát a minták időbeli eloszlása nem teljesen azonos.
+
+A különbség oka nem dönthető el ebből az adathalmazból. Lehetséges magyarázat a fázishajtogatás és a véges mintavétel érzékenysége, a scan-periódus becslésének eltérése, illetve valódi időbeli jelingadozás. A legjobb körkörös illesztés mindegyik vizsgált összehasonlításban egyértelmű volt; a 80 rekeszes eltérés tehát nem több egyformán jó fáziseltolás közötti választás eredménye. A nagyobb felbontású módusz-egyezés **nem bizonyítja**, hogy a fizikai kijelzőállapot teljesen azonos, csak azt, hogy a domináns fázisállapot-sorrend nagyon közel áll egymáshoz.
+
+A külön stc1000_capture_0_0.csv ZIP-tag ettől is lényegesen eltér: a 21,4 °C-os referenciához 59,029%-os teljes eloszlás-hasonlóságot adott. Ezt külön mérésként kell kezelni; a fájlnév önmagában nem igazolja a tényleges kijelzett hőmérsékletet.
+
+### Reprodukálhatóság
+
+A diagnosztikai program és a teljes ellenőrző munkafolyamat sikeresen lefutott: Python 3.11 fordítás, **13 egységteszt**, ZIP-elemzés, a többfelbontású profilvizsgálat és a korábbi referencia-összehasonlítások mind sikeresek. GitHub Actions futás: https://github.com/kohalmi666/teszt/actions/runs/46712752714
+
+A jelenlegi következtetés: a (2) és (3) maszksorozata azonos, a (7) ugyanazt a domináns 80/320 rekeszes ciklusmintát adja, de eloszlásszinten maradnak eltérések. A három felvételt ezért nem szabad bizonyíték nélkül „másik hőmérsékletként” vagy külön fizikai LED-szegmensmintaként címkézni.
