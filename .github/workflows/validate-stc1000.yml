@@ -5,6 +5,7 @@ on:
     paths:
       - 'stc1000_decoder.py'
       - 'stc1000_repeatability.py'
+      - 'stc1000_capture_report.py'
       - 'Downloads.zip'
       - 'tests/**'
       - 'stc1000_capture_*.csv'
