@@ -189,8 +189,31 @@ def compare_profiles(profile_a, profile_b):
     return best or {"similarity": 0.0, "exact": 0.0, "shift": 0}
 
 
+def group_circular_differences(differences, bins=PHASE_BINS):
+    """Group adjacent phase differences across the cycle boundary."""
+    if not differences:
+        return []
+    by_phase = {item["phase"]: item for item in differences}
+    starts = [p for p in by_phase if (p - 1) % bins not in by_phase]
+    if not starts:
+        starts = [min(by_phase)]
+    groups = []
+    visited = set()
+    for start in sorted(starts):
+        if start in visited:
+            continue
+        group = []
+        phase = start
+        while phase in by_phase and phase not in visited:
+            group.append(by_phase[phase])
+            visited.add(phase)
+            phase = (phase + 1) % bins
+        groups.append(group)
+    return groups
+
+
 def print_profile_diff(profile_a, profile_b, label_a, label_b):
-    """Print phase bins that differ after the best circular phase alignment."""
+    """Print phase bins and channels that differ after circular alignment."""
     states_a, conf_a = profile_a
     states_b, conf_b = profile_b
     match = compare_profiles(profile_a, profile_b)
@@ -198,47 +221,61 @@ def print_profile_diff(profile_a, profile_b, label_a, label_b):
     bins = min(len(states_a), len(states_b))
 
     differences = []
+    changed_weight = [0.0] * 7
+    total_weight = 0.0
     for phase in range(bins):
         other_phase = (phase + shift) % bins
         a = states_a[phase]
         b = states_b[other_phase]
+        weight = min(conf_a[phase], conf_b[other_phase])
+        total_weight += weight
         if a != b:
             differences.append({
                 "phase": phase,
                 "a": a,
                 "b": b,
-                "confidence": min(conf_a[phase], conf_b[other_phase]),
+                "confidence": weight,
             })
+            changed = a ^ b
+            for bit in range(7):
+                if changed & (1 << bit):
+                    changed_weight[bit] += weight
 
-    print(f"Fazisprofil-osszehasonlitas: {label_a} <-> {label_b}")
-    print(f"  faziseltolas: {shift}/{bins} fazisrekesz")
-    print(f"  bitmintazat-hasonlosag: {match['similarity'] * 100:.1f}%")
-    print(f"  pontos allapot-egyezes: {match['exact'] * 100:.1f}%")
+    print(f"Fázisprofil-összehasonlítás: {label_a} <-> {label_b}")
+    print(f"  fáziseltolás: {shift}/{bins} fázisrekesz")
+    print(f"  bitmintázat-hasonlóság: {match['similarity'] * 100:.1f}%")
+    print(f"  pontos állapot-egyezés: {match['exact'] * 100:.1f}%")
+
+    changed_channels = [
+        f"CH{bit + 1}: {changed_weight[bit] / total_weight * 100:.1f}%"
+        for bit in range(7)
+        if changed_weight[bit] > 0 and total_weight > 0
+    ]
+    if changed_channels:
+        print("  eltérő csatornák (konfidenciasúlyozott fázisarány): " + ", ".join(changed_channels))
+    else:
+        print("  eltérő csatornák: nincs")
+
     if not differences:
-        print("  Nincs eltero fazisrekesz.")
+        print("  Nincs eltérő fázisrekesz.")
         return
 
-    # Group adjacent differing bins so a changed pulse is easier to inspect.
-    groups = []
-    current = [differences[0]]
-    for item in differences[1:]:
-        if item["phase"] == current[-1]["phase"] + 1:
-            current.append(item)
-        else:
-            groups.append(current)
-            current = [item]
-    groups.append(current)
-
-    print(f"  eltero fazisrekeszek: {len(differences)}/{bins}")
-    for group in groups:
+    print(f"  eltérő fázisrekeszek: {len(differences)}/{bins}")
+    for group in group_circular_differences(differences, bins):
         start = group[0]["phase"]
         end = group[-1]["phase"]
+        if len(group) == 1:
+            phase_range = str(start)
+        elif end < start:
+            phase_range = f"{start}->{end} (körbefordul)"
+        else:
+            phase_range = f"{start}-{end}"
         detail = ", ".join(
-            f"{item['phase']}:{item['a']:02X}->{item['b']:02X}"
+            f"{item['phase']}:0x{item['a']:02X}->0x{item['b']:02X}"
             f"({item['confidence'] * 100:.0f}%)"
             for item in group
         )
-        print(f"    {start}-{end}: {detail}")
+        print(f"    {phase_range}: {detail}")
 
 def label_from_filename(path: Path):
     match = LABEL_RE.match(path.stem)
