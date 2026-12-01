@@ -16,6 +16,12 @@ python stc1000_decoder.py stc1000_capture_22_2.csv
 python stc1000_decoder.py uj_felvetel.csv --calibration-dir .
 ```
 
+Ket meres fazisprofiljanak kozvetlen osszehasonlitasa:
+
+```bash
+python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
+```
+
 ## Fontos korlát
 
 Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
