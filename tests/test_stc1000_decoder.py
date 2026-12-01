@@ -154,7 +154,7 @@ class PairwiseMetricsTests(unittest.TestCase):
         self.assertIsNone(pairwise.pearson_correlation([1, 1, 1], [2, 3, 4]))
         self.assertIsNone(pairwise.pearson_correlation([1], [2]))
 
-    def test_pairwise_report_includes_segment_distance_columns(self):
+    def test_pairwise_report_includes_segment_distance_columns_without_single_pair_correlation(self):
         profile_a, profile_b = self.make_ch4_pair()
         profiles = [
             (21.8, "stc1000_capture_21_8.csv", profile_a),
@@ -171,7 +171,7 @@ class PairwiseMetricsTests(unittest.TestCase):
         rows = list(csv.reader(StringIO(output.getvalue())))
         self.assertEqual(count, 1)
         self.assertEqual(rows[1][9:12], ["8", "9", "1"])
-        self.assertIn("Pearson r=", summary.getvalue())
+        self.assertEqual(summary.getvalue(), "")
 
 
 
