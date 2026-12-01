@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import stc1000_decoder as decoder
 import stc1000_pairwise as pairwise
+import stc1000_validate as validation
 
 
 class CircularDifferenceTests(unittest.TestCase):
@@ -172,6 +173,42 @@ class PairwiseMetricsTests(unittest.TestCase):
         self.assertEqual(count, 1)
         self.assertEqual(rows[1][9:12], ["8", "9", "1"])
         self.assertEqual(summary.getvalue(), "")
+
+
+
+class LeaveOneOutValidationTests(unittest.TestCase):
+    def test_leave_one_out_never_uses_held_out_capture_as_its_own_reference(self):
+        confidence = [1.0] * 80
+        profile_a = ([0] * 80, confidence)
+        profile_b = ([0] * 79 + [1], confidence)
+        profile_c = ([1] * 80, confidence)
+        profiles = [
+            (21.1, "a.csv", profile_a),
+            (21.2, "b.csv", profile_b),
+            (22.1, "c.csv", profile_c),
+        ]
+        rows = validation.leave_one_out_rows(profiles)
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertNotEqual(row["held_name"], row["reference_name"])
+        self.assertEqual(rows[0]["reference_name"], "b.csv")
+        self.assertEqual(rows[1]["reference_name"], "a.csv")
+        self.assertEqual(rows[2]["reference_name"], "b.csv")
+
+    def test_validation_report_warns_that_reference_gap_is_not_decoded_error(self):
+        confidence = [1.0] * 80
+        profiles = [
+            (21.1, "a.csv", ([0] * 80, confidence)),
+            (21.2, "b.csv", ([1] * 80, confidence)),
+        ]
+        output = StringIO()
+        summary = StringIO()
+        rows = validation.write_report(
+            profiles, output=output, summary_output=summary
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertIn("absolute_reference_gap_c", output.getvalue())
+        self.assertIn("not a predicted temperature error", summary.getvalue())
 
 
 
