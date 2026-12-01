@@ -463,3 +463,29 @@ python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000
 python stc1000_profile_diagnostics.py --compare stc1000_capture_19_7_25us.csv stc1000_capture_20_0_25us.csv
 python stc1000_profile_diagnostics.py --compare stc1000_capture_19_7.csv stc1000_capture_19_7_25us.csv
 ```
+
+
+### Többfelbontású ellenőrzés az új 25 µs-os felvételekkel
+
+A 80 fázisrekeszes alapmutató mellett a móduszprofil és a teljes 128 állapotú eloszlás 40/80/160/320 rekeszes összehasonlítását is elvégeztem. A következő táblázat a teljes eloszlások hasonlóságát mutatja:
+
+| Összehasonlítás | 40 rekesz | 80 rekesz | 160 rekesz | 320 rekesz |
+|---|---:|---:|---:|---:|
+| 19,5 / 19,9 °C (25 µs) | 76,96% | 91,19% | 89,81% | 91,52% |
+| 19,7 °C (50 / 25 µs) | 90,22% | 88,36% | 95,22% | 93,35% |
+| 19,7 / 19,9 °C (25 µs) | 68,60% | 83,18% | 81,93% | 81,82% |
+| 19,9 / 20,0 °C (25 µs) | 64,01% | 68,15% | 68,75% | 71,17% |
+
+A 19,7 °C-os azonos címkéjű 50/25 µs mérés 160 rekesznél 99,70% módusz bit-hasonlóságot és 99,02% pontos móduszállapot-egyezést ad; a teljes eloszlás hasonlósága 95,22%. Ez a mintavételi módok közötti jó reprodukálhatóság legerősebb bizonyítéka a jelenlegi adatok között.
+
+A 19,5/19,9 °C-os pár 80–320 rekesznél stabilan nagyon hasonló (a módusz bit-hasonlóság 98,90–99,45%, a pontos állapategyezés 97,20–98,70%). A 19,7/19,9 pár viszont minden felbontásnál kevésbé hasonló. A 19,9/20,0 pár teljes eloszlásának hasonlósága minden vizsgált felbontásban csak 64–71%, és a módusz bit-hasonlóság is 91–93% körül marad. Ez jól elkülöníti a 20,0 °C-os profilt a 19,9 °C-ostól.
+
+A 25 µs-os mérés rövidsége miatt a 320 rekeszes profil átlagosan csak 38 mintát tartalmaz rekeszenként; ezért a 320-as eredményt érzékenységi ellenőrzésként, nem elsődleges pontszámként kell értelmezni. A 80 és 160 rekesz közötti egyezés a 19,7 °C-os azonos mérési értékű párnál különösen informatív.
+
+### Fontos pontosítás az STC-1000 jelzőiről és riasztásairól
+
+A klasszikus Elitech STC-1000 dokumentációja három tényleges paneljelzőt nevez meg: **Cool**, **Heat** és **Set**. A Cool folyamatos fénye a hűtőkimenetet, villogása a kompresszorvédelmi késleltetést jelzi; a Heat a fűtőkimenetet, a Set a beállítási módot jelzi. A hiba-/riasztási funkciók külön képernyőállapotként jelenhetnek meg (pl. `EE`, `HH`, egyes változatokban `Er`), és hangjelzést is adhatnak. A termékoldalakon látható Alarm/Sensor/Delay piktogramok jellemzően funkciómagyarázó ikonok, nem feltétlenül további, külön fizikai kijelző-LED-ek. A pontos kódtábla és menüviselkedés készülékváltozattól és firmware-től függhet.
+
+A magyar nyelvű Elitech kézikönyv a három paneljelzőt, az F1 célhőmérséklet/F2 különbség gyors lekérdezést, az F1–F4 paramétermenüt, valamint az EE/HH hibaképernyőket írja le: https://www.szivattyualkatresz.hu/custom/celsiustrade/image/data/Leirasok/H%C5%91m%C3%A9rs%C3%A9klet_p%C3%A1ra/STC-1000%20Termoszt%C3%A1t%20Haszn%C3%A1lati%20%C3%BAtmutat%C3%B3.pdf. Az Elitech UK termékoldala szintén külön nevezi meg a hőmérsékletmérést/-kijelzést, a sensor fault alarmot, az over-temperature alarmot és a compressor protection delay funkciót: https://elitech.uk.com/products/stc-1000.
+
+Ez alapján a további dekódernek legalább három réteget kell külön kezelnie: (1) numerikus kijelzés és tizedespont/°C, (2) Cool/Heat/Set jelzőállapot, (3) külön hibakód- és paramétermód-képernyők.
