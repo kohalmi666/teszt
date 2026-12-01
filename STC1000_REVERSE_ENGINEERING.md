@@ -2,7 +2,7 @@
 
 ## Jelenlegi allapot
 
-A repoban levo 11 CSV-felvetel sikeresen beolvashato. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
+A repóban lévő 17 címkézett CSV-felvétel sikeresen beolvasható. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
 
 Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat keresi meg; a hasonlosagi szazalekbol onmagaban nem szabad uj homerseklet-erteket allitani.
 
@@ -174,3 +174,292 @@ python stc1000_repeatability.py Downloads.zip \
 ```
 
 A `stc1000_repeatability.py` a ZIP-et közvetlenül olvassa, nem bontja ki a CSV-ket a repóba. A jelentés ismételhetőségi és referenciaprofil-összehasonlítást ad; **nem dekódol hőmérsékletet és nem azonosít fizikai LED-szegmenst**.
+
+
+## Új mérés az ESP32-C3 GPTimeres rögzítővel: 15,8 °C
+
+A `stc1000_capture_15_8.csv` fájl az új ESP32-C3 rögzítőből származik. A mérés 24 576 mintát tartalmaz, az első és utolsó időbélyeg közötti idő 1 228 750 µs. A medián mintaköz 50 µs, a becsült kijelzőciklus **4 011,8 µs (249,265 Hz)**, a 80 fázisrekeszre számított átlagos módusz-stabilitás 89,73%.
+
+### Időbélyegek és mintavételi jitter
+
+A 24 575 szomszédos időbélyeg-különbség eloszlása:
+
+| Mért mintaköz | Darab |
+|---:|---:|
+| 43–46 µs összesen | 20 |
+| 47 µs | 582 |
+| 48 µs | 46 |
+| 49 µs | 192 |
+| 50 µs | 22 895 |
+| 51 µs | 196 |
+| 52 µs | 40 |
+| 53 µs | 583 |
+| 54–57 µs összesen | 21 |
+
+A mintaköz minimuma 43 µs, maximuma 57 µs. Összesen 1 680 intervallum nem pontosan 50 µs; ugyanakkor csak 10 esik az 50 ± 5 µs tartományon kívül. A 47 és 53 µs-os értékek nagyjából szimmetrikusak, ezért ez a minta inkább néhány mikroszekundumos ISR-időzítési ingadozással egyeztethető össze, nem tartós mintavételi frekvenciahibával.
+
+Fontos különbség: a GPTimer riasztása hardveresen periodikus, de a GPIO-regiszter olvasása a callbackben történik. Az eltárolt `Time_us` az ISR-ben mért időpontot jelzi, tehát a jitter a tényleges GPIO-olvasás időzítését is befolyásolhatja. Az időbélyeg nem teszi utólag egyenletessé a mintavételt.
+
+### Csatornaaktivitás
+
+| Csatorna | Magas szint aránya |
+|---|---:|
+| CH1 | 12,736% |
+| CH2 | 17,896% |
+| CH3 | 13,900% |
+| CH4 | 20,203% |
+| CH5 | 0,000% |
+| CH6 | 24,361% |
+| CH7 | 5,806% |
+
+### Kalibrációs összehasonlítás
+
+A jelenlegi 80 rekeszes, fáziseltolást megengedő referenciaillesztésben a legközelebbi felvétel a **10,0 °C-os** referencia: a bitmintázat-hasonlóság kb. **98,6%**, a pontos állapategyezés kb. **90,3%**. A következő legközelebbi referenciák már érezhetően gyengébbek (35,4 °C: kb. 93,8%; 20,9 °C: kb. 92,5%).
+
+Ez kizárólag hullámforma-hasonlóság. **Nem jelenti azt, hogy a kijelző 10,0 °C-ot mutat**, és nem bizonyítja, hogy a 15,8 °C-os címke hibás. A csatorna-kitöltések közül CH1, CH2 és CH7 közel állnak a 10,0 °C-os referenciához, CH3, CH4 és CH6 viszont eltér; ezért a dekódoláshoz a fázishelyes, teljes állapotsorozatot kell vizsgálni, nem csak a kitöltési tényezőket.
+
+A reprodukálható elemzés:
+
+```bash
+python stc1000_decoder.py stc1000_capture_15_8.csv
+python stc1000_decoder.py stc1000_capture_15_8.csv --compare stc1000_capture_10_0.csv --no-match
+```
+
+
+
+## A kijelző nem csak hőmérsékletet jelez
+
+A keresés során talált STC-1000 használati útmutatók alapján a klasszikus, három számjegyes LED-es változatnál legalább három külön információréteget kell szétválasztani:
+
+| Kijelzőelem / állapot | Jelentés |
+|---|---|
+| Normál számkijelzés | Az NTC-érzékelő által mért aktuális hőmérséklet |
+| `Cool` jelző | Hűtőrelé működik; villogásnál kompresszorvédelmi késleltetés |
+| `Heat` jelző | Fűtőrelé működik |
+| `Set` jelző | Paraméterbeállítási mód |
+| Rövid `▲` gombnyomás | F1, beállított célhőmérséklet megjelenítése (jellemzően kb. 2 másodpercig) |
+| Rövid `▼` gombnyomás | F2, hiszterézis / visszakapcsolási különbség megjelenítése (jellemzően kb. 2 másodpercig) |
+| `S` gomb kb. 3 másodpercig | Paramétermenü: F1, F2, F3, F4; a `Set` jelző világít |
+| `EE` | NTC-érzékelő szakadás vagy rövidzár |
+| `HH` | Méréstartomány feletti hőmérséklet |
+| `E1` / `Er` | Memória-/mentési vagy önteszt-hiba; a pontos kód firmware-változattól függhet |
+
+A gyártói Haswill kézikönyv a három paneljelzőt külön állapotként írja le: a `Cool` világít, ha a hűtés működik, villoghat a kompresszor késleltetése alatt; a `Heat` a fűtést jelzi; a `Set` a beállítási módot. Ugyanez a kézikönyv írja le az F1–F4 paramétermenüt, az `EE` érzékelőhibát és a `HH` tartományhibát. A különböző gyártók és firmware-verziók hibakódjai eltérhetnek.
+
+Források:
+- [Haswill: User Manual of STC-1000 Thermostat, 4–6. fejezet](https://storage.googleapis.com/aquarays/f8769d73-user-manual-stc-1000.pdf)
+- [Hestore: STC-1000 Operation Instruction](https://www.hestore.hu/prod_getfile.php?id=11997)
+- [Magyar nyelvű STC-1000 használati útmutató](https://www.scribd.com/document/715069938/STC-1000-Termosztat-Hasznalati-utmutato)
+
+**Következmény a visszafejtésre:** a hétcsatornás CSV nem tekinthető pusztán hőmérséklet-szegmensmintának. A fizikai kijelzőn legalább a számjegyeket, a mínuszjelet/tizedespontot, a °C jelzést és a Cool/Heat/Set állapotjelzőket külön kell azonosítani. Emellett a normál mérési képernyő, a gyors F1/F2 lekérdezés, a paramétermód és a hibaképernyő külön logikai képernyőállapot.
+
+A jelenlegi hétbites mintákból még nem tudjuk megmondani, melyik CH-vonal melyik fizikai szegmenst vagy visszajelző LED-et kapcsolja. Ehhez időben szinkronizált, jól látható előlapfotó és ugyanabban az állapotban rögzített CSV szükséges. A panelváltozatok között lehetnek eltérések, ezért a felhasználó konkrét készülékének előlapja és firmware-e az irányadó.
+
+## 15,8 °C és 10,0 °C: mely csatornák változnak?
+
+A dekóder 80 fázisrekeszes profilját külön-külön becsült ciklusidővel illesztve a 15,8 °C-os felvétel legközelebbi referenciája továbbra is a 10,0 °C-os fájl:
+
+- ciklusidő: 4 011,8 µs a 15,8 °C-os felvételben és 4 011,7 µs a 10,0 °C-os referenciában;
+- fázisprofil-eltolás: 68/80 rekesz;
+- súlyozott bitmintázat-hasonlóság: **98,61%**;
+- súlyozott pontos állapategyezés: **90,30%**;
+- a móduszos fázisprofil 8/80 rekeszben tér el az illesztés után.
+
+A nyolc eltérő rekesz nem szóródik szét az összes vezetéken, hanem három csatornára koncentrálódik:
+
+| Illesztett fázisrekesz | 15,8 °C | 10,0 °C | Eltérés |
+|---:|---:|---:|---|
+| 45–46 | 0x00 | 0x04 | CH3 aktív a 10,0 °C-os referenciában |
+| 57–59 | 0x20 | 0x00 | CH6 aktív a 15,8 °C-os felvételben |
+| 77–79 | 0x08 | 0x00 | CH4 aktív a 15,8 °C-os felvételben |
+
+A csatorna-kitöltési tényezők különbsége is ugyanebbe az irányba mutat: CH3 **−3,104 százalékpont**, CH4 **+2,869 százalékpont**, CH6 **+2,873 százalékpont** a 10,0 °C-os referenciához képest. A többi négy csatorna kitöltése közel azonos.
+
+Ez a koncentrált változás összeegyeztethető azzal, hogy a két eltérő számsor más szegmenskombinációt igényel. De mivel a Cool/Heat/Set LED-ek is ugyanannak a multiplexelt kijelzőnek a részei lehetnek, a három csatornát még nem nevezhetjük konkrét számjegy-szegmensnek. A képernyőfotó és az üzemállapot egyidejű rögzítése nélkül a számjegy- és státuszjelzés hatását nem lehet teljes bizonyossággal szétválasztani.
+
+## Következő mérési protokoll
+
+A következő felvételeknél azonos hőmérsékleten és azonos működési állapotban legalább három ismétlés szükséges. A CSV mellé minden felvételhez érdemes megadni:
+
+1. a kijelzőn látható teljes értéket és a °C jelzést;
+2. a Cool és Heat lámpa állapotát (ki/be/villog), valamint a Set lámpa állapotát;
+3. normál képernyő, F1/F2 gyors lekérdezés vagy F1–F4 paramétermód volt-e;
+4. a fotó készítésének időpontját vagy a felvétel sorszámát, hogy a kép és a CSV párosítható legyen.
+
+Első körben a normál mérési képernyőt, a Cool aktív, a Heat aktív és a kompresszorkésleltetés-villogás állapotát kell külön-külön rögzíteni. A paramétermód F1–F4 képernyői külön mérési sorozatot kapjanak. Hibát szándékosan előidézni nem szükséges; az `EE`/`HH` kódok értelmezéséhez a kézikönyv és egy biztonságos, dokumentált képernyőfotó elegendő.
+
+
+## Újabb ESP32-C3 felvételek: 19,5 és 19,7 °C
+
+A repóba utólag bekerült két új felvétel: `stc1000_capture_19_5.csv` és `stc1000_capture_19_7.csv`. Mindkettő 24 576 mintát tartalmaz, és a mérés első és utolsó időbélyege közötti idő 1 228 750 µs.
+
+| Mutató | 19,5 °C | 19,7 °C |
+|---|---:|---:|
+| Becsült kijelzőciklus | 4 012,1 µs | 4 012,6 µs |
+| Frekvencia | 249,246 Hz | 249,215 Hz |
+| 80 rekeszes módusz-stabilitás | 89,82% | 90,15% |
+| Mintaköz minimuma | 43 µs | 39 µs |
+| Mintaköz mediánja | 50 µs | 50 µs |
+| Mintaköz maximuma | 57 µs | 62 µs |
+| Nem pontosan 50 µs-os intervallumok | 794 | 725 |
+| 45–55 µs tartományon kívüli intervallumok | 13 | 14 |
+
+A mintavétel mediánja mindkét esetben 50 µs. A rögzítő által eltárolt időbélyegek néhány ritka szélső eltérést is mutatnak; a 19,7 °C-os felvételnél a megfigyelt tartomány szélesebb (39–62 µs). Ezt a dekódernek továbbra is időbélyeg-alapon kell kezelnie, nem szabad minden mintát mesterségesen egyenletes 50 µs-os rácsra visszaírni.
+
+### 19,5 °C és 19,7 °C közvetlen összehasonlítása
+
+A külön-külön becsült ciklusidővel készített, 80 rekeszes fázisprofilok a 0. eltolással illeszthetők:
+
+- súlyozott bitmintázat-hasonlóság: **95,45%**;
+- súlyozott pontos állapategyezés: **82,16%**;
+- eltérő móduszos fázisrekeszek: **16/80**.
+
+A csatornánkénti magas szintű kitöltés:
+
+| Csatorna | 19,5 °C | 19,7 °C | Változás |
+|---|---:|---:|---:|
+| CH1 | 12,756% | 12,634% | −0,122 százalékpont |
+| CH2 | 18,005% | 17,790% | −0,215 százalékpont |
+| CH3 | 16,866% | 16,878% | +0,012 százalékpont |
+| CH4 | 17,306% | 11,605% | **−5,701 százalékpont** |
+| CH5 | 0,000% | 0,000% | 0 |
+| CH6 | 24,361% | 18,840% | **−5,521 százalékpont** |
+| CH7 | 5,782% | 2,897% | **−2,885 százalékpont** |
+
+A fő kitöltésváltozás CH4, CH6 és CH7 vonalon jelentkezik. A stabil, magas biztonságú fázisrekeszek között a 19,5 °C-os mintában a CH6+CH7 együtt aktív a 51–53. rekesz körül, a CH4 pedig az 56–60. rekesz körül; ezek a részek a 19,7 °C-os felvételben jórészt eltűnnek.
+
+Ez két, egymással versengő magyarázatot hagy nyitva:
+
+1. a 19,5 → 19,7 változás miatt a kijelzett tizedesjegy más LED-szegmenseket igényel;
+2. a mérés közben a Cool/Heat/Set állapot vagy más működési feltétel is megváltozott, és ennek jelzője ugyanazon a multiplexelt vezetékhálózaton jelenik meg.
+
+A CSV önmagában nem választja szét a két magyarázatot. A közel azonos hőmérsékletértékek közötti különbség miatt ez most az egyik legfontosabb páros mérés, de a kijelző állapotáról készült fotó vagy kézzel feljegyzett Cool/Heat/Set állapot nélkül nem szabad a változó CH4/CH6/CH7 vonalakat kizárólag a tizedesjegyhez rendelni.
+
+### Hasonlóság a régebbi referenciákhoz
+
+A 19,5 °C-os felvétel legközelebbi profilja a 15,8 °C-os fájl (97,14% bitmintázat-hasonlóság; 89,58% pontos állapategyezés). Utána a 10,0 °C-os referencia következik (96,13%; 83,97%).
+
+A 19,7 °C-os felvétel legközelebbi profilja a 10,0 °C-os referencia (97,49%; 85,19%), majd a 15,8 °C-os fájl (97,04%; 82,04%). A 19,5 és 19,7 °C-os felvétel egymáshoz képest 95,45%-os bitmintázat-hasonlóságú.
+
+Ezek nem hőmérséklet-dekódolási eredmények. A nagy bitmintázat-hasonlóság azt mutatja, hogy a multiplexelési szerkezet közös, de a pontos állapategyezés jóval kisebb; a kijelző állapotát és a számjegyeket külön kell dekódolni.
+
+
+
+## A fázisprofil és a teljes állapoteloszlás nem ugyanaz
+
+A 80 rekeszes móduszprofil csak az egyes fázisrekeszek leggyakoribb 7 bites állapotát veti össze. Ez hasznos a stabil digitális mintázat megkereséséhez, de figyelmen kívül hagyja, hogy az adott rekeszben a többi állapot milyen gyakran fordult elő. A többállapotú viselkedés vizsgálatára a diagnosztikai eszköz a teljes 128 lehetséges maszk fázisonkénti eloszlását is összehasonlítja, súlyozott teljes variációs távolsággal (TVD). A 100% azonos eloszlást, a kisebb százalék nagyobb eloszláskülönbséget jelent.
+
+### 15,8 °C és 10,0 °C
+
+| Fázisrekesz | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás-hasonlóság |
+|---:|---:|---:|---:|
+| 40 | 98,72% | 91,06% | 86,76% |
+| 80 | 98,61% | 90,30% | 86,18% |
+| 160 | 98,68% | 90,75% | 85,53% |
+| 320 | 98,32% | 89,76% | 84,99% |
+
+A módusz bit-hasonlóság nagyon magas, de a teljes eloszlás minden vizsgált felbontásnál csak 85–87% körül van. Ez azt jelenti, hogy a két felvétel domináns szegmensmintázata közel áll egymáshoz, de a rekeszekben megfigyelt teljes állapoteloszlás nem azonos.
+
+### 19,5 °C és 19,7 °C
+
+| Fázisrekesz | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás-hasonlóság |
+|---:|---:|---:|---:|
+| 40 | 94,87% | 78,84% | 77,65% |
+| 80 | 95,45% | 82,16% | 76,02% |
+| 160 | 97,62% | 87,71% | 86,68% |
+| 320 | 97,84% | 87,93% | 86,18% |
+
+Itt a rekeszszám megválasztása erősebben befolyásolja az eredményt. A 40/80 rekeszes felbontás egyes átmeneti tartományokat összevon; 160/320 rekesznél jobban elkülönülnek a fázisrészek, de rekeszenként kevesebb minta jut (átlagosan 154, illetve 77 minta). Ezért a finomabb felbontás sem automatikusan jobb: a módusz- és teljes-eloszlás-pontszámot a rekeszszámmal és az átlagos rekeszenkénti mintaszámmal együtt kell megadni.
+
+**Gyakorlati szabály:** az összehasonlítás elsődleges, egységes mutatója maradjon a 80 rekeszes profil, de minden új páros mérésnél mellette kell közölni a teljes állapoteloszlást és a 40/80/160/320 felbontású érzékenységi táblát. Egyetlen hasonlósági százalék alapján nem szabad hőmérsékletet vagy fizikai LED-szegmenst azonosítani.
+
+Reprodukálható parancsok:
+
+```bash
+python stc1000_profile_diagnostics.py --compare stc1000_capture_15_8.csv stc1000_capture_10_0.csv
+python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_7.csv
+```
+
+
+## Korrekció: a 21,4 °C-os ismétlések nem bizonyítanak két külön kijelzőállapotot
+
+A korábbi „két pontos csoport” megállapítás kizárólag a 80 rekeszes, fázisonkénti leggyakoribb (módusz) állapotot hasonlította össze. Ebből önmagában túl erős lenne két külön fizikai kijelzőállapotra következtetni. A mélyebb diagnosztika most minden körkörös fáziseltolást megvizsgál, a teljes 128 lehetséges 7 bites maszk fázisonkénti eloszlását is összehasonlítja, és 40/80/160/320 rekeszes felbontásban megismétli az illesztést.
+
+### Nyers ismétlések azonossága
+
+- A (2) és (3) felvétel 24 576 elemű, hétcsatornás maszksorozata bájtról bájtra azonos. A maszksorozat SHA-256 ujjlenyomatának első 16 hexadecimális karaktere mindkettőnél: `f3b2b787f37775e6`. Ezek ezért nem tekinthetők két független jelalak-megfigyelésnek.
+- A (7) felvétel maszksorozata eltér (ujjlenyomat-prefix: `0c2ce84395337d48`), de a 80 rekeszes móduszprofilja a (2)-vel egy körkörös eltolás után pontosan egyezik.
+
+### A 21,4 °C-os referenciával való egyezés felbontás szerint
+
+| Felvétel | Rekesz | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás hasonlósága |
+|---|---:|---:|---:|---:|
+| (2) és azonos (3) | 40 | 95,331% | 92,381% | 83,891% |
+| (2) és azonos (3) | 80 | 97,102% | 89,729% | 88,069% |
+| (2) és azonos (3) | 160 | 99,081% | 97,498% | 93,557% |
+| (2) és azonos (3) | 320 | 99,858% | 99,691% | 92,695% |
+| (7) | 40 | 97,837% | 93,124% | 88,974% |
+| (7) | 80 | 97,168% | 89,957% | 86,890% |
+| (7) | 160 | 99,277% | 98,298% | 95,053% |
+| (7) | 320 | 99,857% | 99,680% | 92,917% |
+
+A „teljes eloszlás hasonlósága” a 128 lehetséges maszk fázisonkénti empirikus eloszlásainak súlyozott teljes variációs távolságából számolt komplementer: 100% × (1 − TVD). Ez nem ugyanaz a mutató, mint a leggyakoribb maszkok bitenkénti hasonlósága. A táblázat azt mutatja, hogy a 80 rekeszes móduszprofilban látszó 10/80 eltérés nagy része a nagyobb rekeszszámnál eltűnik: 320 rekesznél már csak 2/320 móduszrekesz tér el mindkét alternatív felvételnél. Ugyanakkor a teljes eloszlások 320 rekesznél is körülbelül 92,7%-os egyezést adnak, tehát a minták időbeli eloszlása nem teljesen azonos.
+
+A különbség oka nem dönthető el ebből az adathalmazból. Lehetséges magyarázat a fázishajtogatás és a véges mintavétel érzékenysége, a scan-periódus becslésének eltérése, illetve valódi időbeli jelingadozás. A legjobb körkörös illesztés mindegyik vizsgált összehasonlításban egyértelmű volt; a 80 rekeszes eltérés tehát nem több egyformán jó fáziseltolás közötti választás eredménye. A nagyobb felbontású módusz-egyezés **nem bizonyítja**, hogy a fizikai kijelzőállapot teljesen azonos, csak azt, hogy a domináns fázisállapot-sorrend nagyon közel áll egymáshoz.
+
+A külön `stc1000_capture_0_0.csv` ZIP-tag ettől is lényegesen eltér: a 21,4 °C-os referenciához 59,029%-os teljes eloszlás-hasonlóságot adott. Ezt külön mérésként kell kezelni; a fájlnév önmagában nem igazolja a tényleges kijelzett hőmérsékletet.
+
+A jelenlegi következtetés: a (2) és (3) maszksorozata azonos, a (7) ugyanazt a domináns 80/320 rekeszes ciklusmintát adja, de eloszlásszinten maradnak eltérések. A három felvételt ezért nem szabad bizonyíték nélkül „másik hőmérsékletként” vagy külön fizikai LED-szegmensmintaként címkézni.
+
+
+## Új 19,4–20,0 °C-os felvételek és a 25 µs-os mintavétel
+
+A repó újabb mérései közé bekerült a 19,4 °C-os 50 µs-os felvétel, valamint három rövidebb, 25 µs-os mintaközre készült felvétel: 19,7 °C, 19,9 °C és 20,0 °C. Ezekkel ellenőrizhető, hogy az 50 µs-os mérésből ismert jelalak 25 µs-os mintavételnél is visszatér-e.
+
+### Mintavételi és ciklusidő-adatok
+
+| Fájl | Minták | Medián mintaköz | Megfigyelt tartomány | Időtartam | Scan-ciklus |
+|---|---:|---:|---:|---:|---:|
+| 19,4 °C | 24 576 | 50 µs | 43–58 µs | 1 228 755 µs | 4 012,7 µs |
+| 19,5 °C | 24 576 | 50 µs | 43–57 µs | 1 228 750 µs | 4 012,1 µs |
+| 19,7 °C (50 µs) | 24 576 | 50 µs | 39–62 µs | 1 228 750 µs | 4 012,6 µs |
+| 19,7 °C (25 µs) | 12 288 | 25 µs | 18–31 µs | 307 175 µs | 4 012,0 µs |
+| 19,9 °C (25 µs) | 12 288 | 25 µs | 18–33 µs | 307 175 µs | 4 012,5 µs |
+| 20,0 °C (25 µs) | 12 288 | 25 µs | 18–32 µs | 307 175 µs | 4 012,3 µs |
+
+A scan-ciklus mindegyik felvételben kb. 4,012 ms (249,2 Hz). A 25 µs-os felvételek 12 288 mintája a 50 µs-os felvételek 24 576 mintájának csak a fele, és az időtartamuk is negyedakkora: kb. 0,307 s az 1,229 s helyett. Ezért a 25 µs-os mérés kétszeres időbeli mintavételi felbontást ad, de kevesebb kijelzőciklust fed le (kb. 76-ot a kb. 306 helyett).
+
+A 19,4 °C-os fájlban feltűnően nagyobb a timestamp-jitter: a 24 575 mintaközből 3 380 nem pontosan 50 µs, ebből 1 130 darab 45 µs és 1 144 darab 55 µs. A többi 50 µs-os felvételnél ez jóval ritkább. Ez rögzítő-időzítési sajátosság, nem a kijelzett jelalak bizonyított változása. A 25 µs-os fájloknál a medián mintaköz pontosan 25 µs; a 19,9 °C-os fájlban az időbélyegek ingadozása nagyobb, mint a 19,7 és 20,0 °C-os 25 µs-os felvételben.
+
+### Keresztellenőrzés azonos hőmérséklet-címkénél
+
+A 19,7 °C-os hőmérséklethez két külön mintavételi beállításból is van felvétel:
+
+- a 80 rekeszes móduszprofil bit-hasonlósága: **98,16%**;
+- pontos móduszállapot-egyezés: **95,33%**;
+- teljes 128 állapotú fáziseloszlás hasonlósága: **88,36%**.
+
+Ez jó bizonyíték arra, hogy a 25 µs-os rögzítő a 50 µs-os felvétel domináns mintázatát reprodukálja. A teljes állapoteloszlás még nem teljesen azonos, ami részben a rövidebb mérési időből és a ritkább fázisrekeszekből adódhat.
+
+### Közel azonos hőmérsékletű felvételek
+
+| Pár | Módusz bit-hasonlóság | Pontos módusz-egyezés | Teljes eloszlás |
+|---|---:|---:|---:|
+| 19,4 / 19,5 °C | 98,69% | 94,07% | 92,31% |
+| 19,5 / 19,9 °C (25 µs) | 98,90% | 97,20% | 91,19% |
+| 19,7 °C (50 / 25 µs) | 98,16% | 95,33% | 88,36% |
+| 19,7 / 19,9 °C (25 µs) | 96,86% | 85,32% | 83,18% |
+| 19,9 / 20,0 °C (mindkettő 25 µs) | 91,09% | 71,10% | 68,15% |
+
+A 19,5 °C-os 50 µs-os és a 19,9 °C-os 25 µs-os felvétel közel áll egymáshoz: csatorna-kitöltési tényezőik különbsége minden csatornán 0,6 százalékpont alatti. Ezzel szemben a 19,7 °C-os és 19,9 °C-os 25 µs-os profil érdemben eltér, és a 19,9 → 20,0 °C átmenetnél az összes aktív csatorna aktivitása megváltozik. Ez utóbbi összhangban van azzal, hogy a kijelzőn nem csak a tizedesjegy, hanem az egész számjegyek is változnak.
+
+**Értelmezési hipotézis, nem bizonyított megfejtés:** a 19,5/19,9 pár közel azonos profilja, a 19,7 felvétel külön mintázata és a 19,9/20,0 nagyobb eltérése összeegyeztethető a számjegyek hétszegmenses mintázatának változásával. Ugyanakkor a Cool/Heat/Set állapotjelzők is ugyanabban a multiplexelt kijelzőmezőben lehetnek, ezért a reléállapot hatását fénykép vagy külön állapotnapló nélkül továbbra sem lehet kizárni. A következő fizikai megfejtéshez ezeknek a jelzőknek a mérés pillanatában látható állapotát kell a CSV-hez párosítani.
+
+### Reprodukálható parancsok
+
+```bash
+python stc1000_decoder.py stc1000_capture_19_4.csv
+python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_9_25us.csv
+python stc1000_profile_diagnostics.py --compare stc1000_capture_19_7_25us.csv stc1000_capture_20_0_25us.csv
+python stc1000_profile_diagnostics.py --compare stc1000_capture_19_7.csv stc1000_capture_19_7_25us.csv
+```
