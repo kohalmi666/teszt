@@ -75,7 +75,7 @@ A direkt paros vizsgalat parancsa:
 python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
 ```
 
-A 21.x es 22.x felvetelekben a tizedesjegy szerint parositott osszehasonlitasoknal a fazisra illesztett, sulyozott 7 bites hullamforma-tavolsag es a szabvanyos 7-szegmenses szamjegyek LED-Hamming-tavolsaga kozott kb. 0,61 Pearson-korrelacio adodik (12 par alapjan). Ez mersekelt pozitiv kapcsolat: osszhangban van azzal, hogy a kijelzett szamjegy szegmensmintazata megjelenik az IO-jelekben, de a kis mintaszam es a fazisprofilok valtozasa miatt ez meg nem dekoderbizonyitek.
+A `stc1000_pairwise.py` most mar reproducibilisen kiszamolja a tizedesjegy szabvanyos 7-szegmenses Hamming-tavolsagat es a fazisra illesztett, konfidenciasulyozott vezetek-Hamming-tavolsagot minden azonos egesz homersekletu parra. A 12 jelenlegi parra a ket mennyiseg kozotti Pearson-korrelacio **r = 0,614**. Ez mersekelt pozitiv kapcsolat: osszhangban van azzal, hogy a kijelzett szamjegy szegmensmintazata megjelenik az IO-jelekben, de a kis mintaszam es a fazisprofilok valtozasa miatt ez meg nem dekoderbizonyitek. A program a reszletes tavolsagokat a CSV `seven_segment_hamming` es `weighted_wire_hamming` oszlopaiban adja meg; a Pearson-osszefoglalot a standard error streamre irja, hogy a CSV tiszta maradjon.
 
 ## Charlieplex hipotézis
 
@@ -161,3 +161,10 @@ A jelenlegi 21.x és 22.x felvételek automatikusan számolt, azonos egész hőm
 A vizsgált 12 párból **két párban kizárólag a CH4 tér el**: 21.8/21.9 és 22.1/22.4. Ez érdekes, ismétlődő jel, de önmagában még nem bizonyítja, hogy a CH4 egy meghatározott szegmenst vezérel. A 22.0/22.2 párban is a CH4 a domináns eltérés, de ott több másik csatornán is kis súlyú eltérés mérhető. A 21.4/21.9 párban a CH4 nem változik; ott a CH3, CH6 és CH7 hordozza a mért különbséget. Ezért a korábbi CH4-hipotézist csak a fenti két párra szabad szűkíteni, nem általánosítani minden tizedesjegy-változásra.
 
 A csatornaarány a két fázisrekesz-konfidencia minimumával súlyozott: azt mutatja, hogy az összehasonlítás teljes súlyozott fázisán belül az adott csatorna milyen arányban tér el. Ez nem LED-aktivitási idő vagy kitöltési tényező.
+
+
+## A tizedesjegy 7-szegmenses távolságának automatikus riportja
+
+A páronkénti riport a fájlnév tizedesjegyét egy szabványos 7-szegmenses mintatábla szerint hasonlítja össze. Csak azonos egész Celsius-értékű párok kapnak ilyen szegmenstávolságot; az eltérő egész értékű pároknál ezek a CSV-mezők üresek. A `weighted_wire_hamming` az egyes CH-vonalak konfidenciasúlyozott különbségarányainak összege, vagyis egy fázisrekeszben megváltozott vezetékbitek súlyozott átlagos száma.
+
+A 12 elérhető 21.x/22.x párból számolt Pearson-érték r=0,614. A minta kicsi, a párok egymástól nem függetlenek, és a standard 7-szegmenses minta csak összehasonlító hipotézis: a tényleges kijelzőpanel és a vezetékek fizikai bekötése még nincs igazolva. Az eredmény ezért kutatási irányt ad, nem hőmérséklet-dekóder validációt.
