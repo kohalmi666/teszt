@@ -189,7 +189,8 @@ def print_reference_comparison(
             f"  {capture.name}: similarity={metrics['similarity_pct']:.2f}%, "
             f"exact={metrics['exact_pct']:.2f}%, "
             f"changed_bins={metrics['differing_bins']}/{PHASE_BINS}, "
-            f"changed={changed}",
+            f"changed={changed}, "
+            f"phase_changes={';'.join(metrics['phase_differences']) or 'none'}",
             file=output,
         )
     print(
@@ -244,12 +245,22 @@ def compare_capture_profiles(a: Capture, b: Capture) -> dict:
         100.0 * value / total_weight if total_weight else 0.0
         for value in channel_weight
     ]
+    phase_differences = []
+    for phase in range(bins):
+        other = (phase + match["shift"]) % bins
+        before = states_a[phase]
+        after = states_b[other]
+        if before != after:
+            phase_differences.append(
+                f"{phase}:0x{before:02X}->0x{after:02X}"
+            )
     return {
         "similarity_pct": 100.0 * match["similarity"],
         "exact_pct": 100.0 * match["exact"],
         "shift": match["shift"],
         "differing_bins": differing_bins,
         "channel_change_pct": percentages,
+        "phase_differences": phase_differences,
     }
 
 
