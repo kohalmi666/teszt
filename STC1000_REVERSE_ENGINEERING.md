@@ -23,6 +23,7 @@ A mintak autokorrelacioja es a ciklusfazis szerinti hajtogatas alapjan kozos, kb
 | 10.0 | 4011.7 | 249.27 | 88.1% |
 | 20.9 | 4011.6 | 249.28 | 84.8% |
 | 21.3 | 4011.3 | 249.30 | 88.0% |
+| 21.4 | 4011.8 | 249.26 | 88.4% |
 | 21.8 | 4011.4 | 249.29 | 88.3% |
 | 21.9 | 4011.0 | 249.31 | 87.1% |
 | 22.0 | 4011.7 | 249.27 | 86.9% |
@@ -31,7 +32,7 @@ A mintak autokorrelacioja es a ciklusfazis szerinti hajtogatas alapjan kozos, kb
 | 22.4 | 4010.9 | 249.32 | 87.7% |
 | 35.4 | 4011.7 | 249.27 | 88.5% |
 
-A felvetelek faziskezdete elterhet. Ezert a referencia-illesztes korbeforgatott faziseltolast is enged.
+A felvetelek faziskezdete elterhet. Ezert a referencia-illesztes korbeforgatott faziseltolast is enged. A kesobb felkerult 21.4-es felvetel is illeszkedik a kozos mintahoz: 4 011,8 us periodust es 88,4%-os fazisprofil-stabilitast ad. A legkozelebbi teljes hullamforma a 21.9-es referencia (98,7%-os bitmintazat-hasonlosag, faziseltolas utan); ez hasonlosagi eredmeny, nem onallo homerseklet-dekodolasi bizonyitek.
 
 ## Gyakori allapotmaszkok
 
