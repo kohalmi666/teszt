@@ -1,23 +1,23 @@
-# STC1000 kijelzo-visszafejtes
+# STC1000 kijelző-visszafejtés
 
-A repo az STC1000 het kijelzovezeterol keszult logikai analizatoros CSV-dumpokat es azok elemzoeszkozet tartalmazza.
+A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 11 címkézett felvétel van benne.
 
-## Eszkoz
+## Eszköz
 
-A stc1000_decoder.py Python 3-mal, kulso csomagok nelkul fut. Elemzi a het csatorna allapotait, becsuli az ismetlodo kijelzociklust, majd az ismert homersekletu felvetelekhez hasonlitja a hullamformat.
+A stc1000_decoder.py Python 3.10+ verzióval, külső csomagok nélkül fut. Elemzi a hét csatorna állapotait, becsüli az ismétlődő kijelzőciklust, majd az ismert hőmérsékletű felvételekhez hasonlítja a hullámformát.
 
 ```bash
 python stc1000_decoder.py stc1000_capture_22_2.csv
 ```
 
-Uj meres osszehasonlitasa a repoban levo kalibracios felvetelekhez:
+Új mérés összehasonlítása a repóban lévő kalibrációs felvételekkel:
 
 ```bash
 python stc1000_decoder.py uj_felvetel.csv --calibration-dir .
 ```
 
-## Fontos korlat
+## Fontos korlát
 
-Ez jelenleg jelanalizalo es referencia-illeszto prototipus, nem teljes szamjegdekoder. A CSV-k csak a vezetékek logikai szintjet tartalmazzak, a kontroller I/O-labainak iranyat es Hi-Z allapotat nem. Ezert a Charlieplexeles meg hipotézis, es a program meg nem garantalja az uj felvetelekbol a homerseklet pontos kiolvasasat.
+Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
 
-A meresi eredmenyeket, a ciklusidoket es a kovetkezo szukseges lepeseket a [STC1000 visszafejtesi jegyzetek](STC1000_REVERSE_ENGINEERING.md) dokumentaljak.
+A mérési eredményeket, a ciklusidőket és a következő szükséges lépéseket a [STC1000 visszafejtési jegyzetek](STC1000_REVERSE_ENGINEERING.md) dokumentálják.
