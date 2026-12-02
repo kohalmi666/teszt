@@ -1592,3 +1592,21 @@ A korábbi „Charlieplexing-szerű” megállapítást pontosítani kell:
 4. Az eredeti hullámformák időbeli maszkjait a 20 pár modelljével vessük össze. Mivel a CSV nem tartalmaz GPIO-irányt, a következő lépés a fázisok és a lehetséges kimeneti állapotok óvatos értelmezése, nem újabb statikus párteszt.
 5. Új aktív hardveres tesztet ne futtassunk addig, amíg az eredeti kontroller kimeneteinek elektromos leválasztása vagy bizonyított nagyimpedanciás állapota nincs megoldva.
 
+
+
+## Munkafolytatási döntés – 2026-12-02 15:27
+
+A felhasználó egyelőre bizonytalan a következő lépésben. A jelenlegi elemzés alapján nem indokolt újabb nagy kombinációs hardveres mérés vagy újabb aktív meghajtású firmware.
+
+### Javasolt következő sorrend
+
+1. A meglévő eredeti kontroller-hullámformák időbeli maszkjait kell fázisonként elemezni, és összevetni a jelenlegi 20 irányított LED-párból álló modellel. A kontroller kb. 4,01 ms-os, ~249 Hz-es scan-ciklusa és a többvonalas maszkjai legyenek a kiindulópont.
+2. A 20 párból készült logikai modellt kell formalizálni: minden időpillanatban a lehetséges HIGH és LOW csoportokból számítsuk ki az aktív irányított párokat, majd a hozzájuk tartozó teljes kijelzőképet (D1, D2, D3, pontok és AUX jelzők együtt).
+3. Külön kell választani a bizonyított megfigyeléseket, a valószínű értelmezéseket és a nyitott kérdéseket. Különösen a régi 30-as teszt 9 nem reprodukált pozitív címkéje nem kerülhet a fő modellbe bizonyíték nélkül.
+4. A következő mérés csak akkor legyen tervezve, ha az elemzés konkrét, megkülönböztethető hipotézist ad, és a hardveres kockázatot az eredeti vezérlő kimeneteinek csatlakoztatottsága miatt előzetesen tisztáztuk.
+
+### Jelenlegi munkahipotézis
+
+A legjobban alátámasztott modell egy irányított GPIO-párkapcsolatokból álló LED-hálózat, amelyet az eredeti kontroller többvonalas, időben multiplexelt maszkokkal hajt meg. Ez nem azonos azzal az egyszerűsítéssel, hogy a kontroller egyszerre csak egy HIGH→LOW párt kapcsol. A meglévő 20 pár a több-GPIO-s mérések jelentős részét megmagyarázza, de a teljes kijelző pinout és az eredeti meghajtás minden részlete még nincs bizonyítva.
+
+**Következő konkrét feladat:** új firmware írása előtt a hullámforma-CSV-k fázisprofiljának és a 20 pármodellnek a közös, időalapú elemzése.
