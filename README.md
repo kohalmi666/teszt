@@ -66,6 +66,20 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 4. A kijelzőszegmensek és státuszjelzők kísérleti azonosítása.
 5. Csak a fenti lépések után külön számjegy- és állapotdekóder kialakítása.
 
+## LED mapper – második mérési kör
+
+A mapper első verziója 7 GPIO-vonal összes irányított párját próbálta: 7 × 6 = 42. Ez matematikailag teljes a kétvezetékes, irányított LED-meghajtási párokra, de nem bizonyítja, hogy a fizikai kijelző minden szegmense ebben a modellben, a korábbi időzítéssel láthatóvá válik.
+
+A 2026-12-02-i új verzió módosításai:
+- A meghajtás 1 ms / 10 ms helyett 5 ms / 10 ms (50% kitöltés), hogy a gyengén világító elemek is könnyebben észrevehetők legyenek.
+- A Hi-Z állapotban a GPIO bemeneti módba kerül, és a belső felhúzó kikapcsolását is explicit módon kérjük.
+- A meghajtásnál előbb Hi-Z állapotból állítjuk be a kimeneteket, majd kapcsoljuk a forrás lábat HIGH-ra és a nyelőt LOW-ra.
+- A duplikált GPIO STOP gomb eltávolítva.
+
+Az első mérés 18 különböző elemet azonosított, de 22 lépés üres maradt. Az üres lépések nem bizonyítják, hogy az adott párhoz nem tartozik szegmens: az alacsony, 10%-os korábbi kitöltés, a Hi-Z/pull-up kezelés, a fizikai megfigyelés vagy a kétvezetékes modell korlátja is okozhatott kihagyást.
+
+A 42 pár csak akkor teljes, ha minden LED pontosan egyetlen irányított GPIO-pár között van bekötve. Ha a kijelző közös pontot, további meghajtási állapotot, eltérő GPIO-kiosztást vagy időben váltott kombinációt használ, más tesztmódra is szükség lehet. A következő mérésben a már azonosított elemeket is érdemes újra ellenőrizni, nem csak a korábban üres lépéseket.
+
 ## Kijelzőszegmensek azonosításának állapota – 2026-12-02
 
 A `stc1000-led-map.csv` fájl a repó gyökerében található; a mapper sketch a `esp32c3_led_mapper/esp32c3_led_mapper.ino` útvonalon van.
