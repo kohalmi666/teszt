@@ -130,3 +130,8 @@ A kijelzőfotó pontosítása alapján az első nagy számjegy után nem egy, ha
 - `D1_dp` – alsó tizedespont az első nagy számjegy után.
 
 A második nagy számjegy utáni alsó pont `D2_dp`, a harmadik kis számjegy utáni alsó pont `D3_dp`. Így négy számjegyhez tartozó pont és a külön Celsius-fokpont szerepel a rajzon; a teljes fizikai elemkészlet 31 elem. A felső és alsó pontot a GPIO-mérésben külön kell azonosítani.
+
+
+## Wi-Fi konfiguráció külön fájlban – 2026-12-02
+
+A LED mapper fő sketch-e a Wi-Fi SSID és jelszó helyi deklarációit kikommentezi, és a konfigurációt a `#include "p.ino"` soron keresztül várja. A `p.ino` fájlnak az Arduino sketch mappájában, az `esp32c3_led_mapper/` könyvtárban kell lennie, hogy a relatív include feloldható legyen. A repó ellenőrzésekor a fájl még nem volt jelen a GitHub `main` ágán; ezért a módosított sketch csak akkor fordítható, ha a `p.ino` ténylegesen bekerül ebbe a mappába. A fájl tartalmát nem módosítottuk.
