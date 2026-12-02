@@ -759,3 +759,12 @@ A felhasználó jelezte, hogy feszültség-/árammérést nem tud végezni, ezé
 **Javasolt következő vizsgálat:** kizárólag a két reprodukálható pozitív párt teszteljük: CH5→CH3 és CH5→CH4. Mindkettőnél induljunk 100 us-ról, majd külön-külön 125, 150, 175 és 200 us értékekkel próbáljuk, és minden lépésnél jegyezzük fel, hogy a halvány D1_c / D1_g fény erősödik-e, változatlan marad-e, vagy más szegmensek is megjelennek. Egy mérési lépésben csak az impulzusszélesség változzon. 200 us fölé egyelőre ne menjünk; az eredeti vezérlő és a kijelző elektromos leválasztásának feltétele továbbra is érvényes.
 
 Ez a firmware-módosítás lehetővé teszi a vizuális összehasonlítást műszeres mérés nélkül, de önmagában nem korlátozza az áramot és nem igazolja a kijelző áramkorlátozását. Ha a fény hirtelen erősödik, nem kívánt elemek gyulladnak ki, vagy bármi melegedést észlelsz, azonnal állítsd le.
+
+
+## Kitöltési tényező növelésének vizuális hatása – 2026-12-02
+
+A felhasználó a frissített firmware állítható impulzusszélességével megfigyelte, hogy **a kitöltési tényező növelésével a CH5→CH3 és CH5→CH4 tesztek során a kijelző fénye fokozatosan erősödik**. A visszajelzés szerint a fényerő növekedése egyenletesen követi a kitöltés emelését.
+
+Ez összhangban van azzal, hogy a korábban reprodukálhatóan megfigyelt D1_c (CH5→CH3) és D1_g (CH5→CH4) LED-ek impulzusszerű meghajtást kapnak, és a nagyobb bekapcsolási idő növeli az átlagos fénykibocsátást. Ez erősíti a két pozitív vonalpár valódi LED-meghajtásként való értelmezését, de önmagában nem bizonyítja a teljes mátrix topológiáját, a LED-áramot vagy az áramkorlátozás megfelelőségét.
+
+**Biztonsági korlát:** műszeres árammérés hiányában ne emeljük tovább automatikusan a kitöltést. A korábban kijelölt 200 us / 5% felső vizsgálati pont fölé ne menjünk. Rögzítsük külön a CH5→CH3 és CH5→CH4 fényerőváltozását, és figyeljük, hogy megjelenik-e bármilyen további szegmens vagy rendellenes melegedés. Rendellenességnél azonnali leállítás szükséges.
