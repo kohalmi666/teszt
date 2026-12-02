@@ -682,3 +682,66 @@ A felvételekben nincs egyértelműen felismerhető, szabályos, állandó peri�
 Ez azonban nem bizonyítja, hogy nincs kommunikációs protokoll vagy kijelzővezérlő IC. A 50 µs-os mintavétel 20 kS/s-nak felel meg, ezért a néhány µs-os, ns-os vagy más gyors impulzusok, illetve egy ennél gyorsabb alréteg nem vizsgálható ezekből a CSV-kből. A csatornák logikai szintje látható, de a GPIO-kimeneti iránya és a Hi-Z állapot nem.
 
 **Jelenlegi következtetés:** a rendelkezésre álló adatok alapján a legjobb magyarázat egy kb. 249,3 Hz-es, ismétlődő fázisciklus, amelyben a vezérlő több vezetéken, időben rendezett állapotblokkokat hoz létre. A busz/IC lehetősége nyitva marad, de a meglévő felvételek nem szolgáltatnak közvetlen bizonyítékot soros adatátvitelre.
+
+
+## A teljes GitHub-repó és mind a 9 ág átvizsgálása – 2026-12-02
+
+A felhasználó engedélyével a `kohalmi666/teszt` repository mind a 9 ágának rekurzív fájlfáját áttekintettük, majd a mérési ágak releváns CSV-it, elemzőit, recorder firmware-eit és visszafejtési jegyzeteit is megvizsgáltuk. Az ágak:
+
+- `main`
+- `analysis/phase-diff-diagnostics`
+- `analysis/alternate-profile-diagnostics`
+- `analysis/v3-capture-series`
+- `analysis/15-8-c3-capture`
+- `analysis/21-4-repeatability`
+- `compat/arduino-esp32-3.3.1`
+- `improve/constant-duration-25us-capture`
+- `improve/esp32c3-recorder`
+
+### Újonnan feltárt mérési anyag
+
+A korábban vizsgált 11 alapfelvételen túl az elemzési ágakban egy 25 címkézett CSV-ből álló bővített sorozat található. Ennek része a 15,8 °C-os felvétel, a 19,4–20,0 °C közötti sorozat, valamint négy teljes hosszúságú V3-felvétel 22,4; 22,5; 22,7 és 23,3 °C címkével. A V3 fájlok 49 152 mintásak, 25 µs medián mintaközűek és kb. 1,229 s hosszúak. A rövid 25 µs-os 19,7/19,9/20,0 felvételek 12 288 mintásak, kb. 0,307 s hosszúak; ezek kb. 76 scan-ciklust fednek le, szemben a teljes felvételek kb. 306 ciklusával.
+
+A 25 µs-os mintavétel kétszeres időbeli felbontás az 50 µs-hoz képest, de továbbra sem képes a néhány µs-os vagy ns-os impulzusok megbízható feltárására. A recorder GPTimer hardveres riasztást használ, de a GPIO-regiszter olvasása ISR-ben történik; a mentett időbélyegek ezért ISR-jittert tartalmaznak. Mind a hét logikai szintet egyetlen GPIO bemeneti regiszterolvasásból mintavételezi, de a GPIO-kimeneti irányt és a Hi-Z állapotot nem rögzíti.
+
+### Az új sorozatból származó keresztellenőrzések
+
+- A 19,7 °C-os 50 µs-os és 25 µs-os felvétel domináns fázisprofilja 80 rekesznél 98,16% bit-hasonlóságot és 95,33% pontos módusz-egyezést ad. Ez igazolja, hogy a 25 µs-os recorder ugyanazt az alapmintázatot képes rögzíteni, mint a korábbi 50 µs-os rendszer.
+- A 22,4 °C-os régi 50 µs-os és az új V3 25 µs-os felvétel móduszprofilja 80 és 160 rekesznél 100%-osan egyezik; 320 rekesznél is 99,846% bit-hasonlóságot ad. Ez erős keresztellenőrzés a két recorder-verzió között.
+- A 19,9 → 20,0 °C-os rövid 25 µs-os felvételek között a teljes fáziseloszlás hasonlósága csak kb. 68%; ez összhangban van a kijelzett számjegyek változásával, de a kijelző státuszjelzőinek változása sem zárható ki.
+- A 22,5 és 23,3 °C-os V3 felvétel ezzel szemben 99,14% módusz bit-hasonlóságot mutat, miközben a 22,5/22,7 pár jóval kevésbé hasonló. A címkézett hőmérséklet tehát önmagában nem magyarázza meg a teljes hétvezetékes mintázatot. Az üzemállapot, Cool/Heat jelzés, kompresszorkésleltetés vagy más képernyőállapot is befolyásolhatja.
+- A tíz ZIP-ben archivált 21,4 °C-os ismétlés között a (2) és (3) nyers hétbites maszksorozata bájtról bájtra azonos; a (7) domináns profilja is pontosan egyezik a (2)-ével fáziseltolás után. A korábban 80 rekeszes módusz alapján elkülönített három fájl ezért nem bizonyít három külön fizikai kijelzőállapotot. A teljes állapoteloszlásban maradnak kisebb eltérések.
+
+A részletes számszerű eredmények és többfelbontású táblázatok az `analysis/v3-capture-series/STC1000_REVERSE_ENGINEERING.md` fájlban találhatók; az ismételhetőségi kód a `stc1000_repeatability.py` és `stc1000_profile_diagnostics.py` fájlokban.
+
+### Különösen erős új bizonyíték: a Cool jelzőhöz kapcsolódó 0x22 impulzus
+
+A main ág két teljes hosszúságú, 35,6 °C-os, egyébként azonos címkéjű felvételt tartalmaz:
+- `stc1000_capture_35_6.csv`: COOL mód, COOL_LED=ON, HEAT_LED=OFF, SET_LED=OFF.
+- `stc1000_capture_35_6_v2.csv`: COOL mód, COOL_LED=BLINK, HEAT_LED=OFF, SET_LED=OFF.
+
+Mindkettő 49 152 mintás, 25 µs medián mintaközű, kb. 1,229 s hosszú. A `0x22` maszk CH2+CH6 HIGH állapotot jelent (a többi öt csatorna LOW).
+
+- COOL_LED=ON esetén 306 darab pontos `0x22` impulzusesemény található; a kezdőpontok jellemző távolsága kb. 4 000 µs, hosszú megszakítás nincs.
+- COOL_LED=BLINK esetén 172 esemény található; a normál impulzusok továbbra is kb. 4 ms-onként ismétlődnek, de két hosszú megszakítás 252 850 és 256 875 µs.
+- Az impulzusok jellemző szélessége kb. 100–150 µs.
+
+Ez erős, közvetlen időbeli korreláció a Cool jelző állapota és egy adott, scan-ciklusonként megjelenő elektromos mintázat között. A legjobb magyarázat az, hogy a `0x22` egy multiplexelt kijelző- vagy státusz-LED-meghajtási fázis része, amely a Cool jelző villogási állapotával együtt szünetel. Ez sokkal inkább LED-scan jellegű viselkedés, mint egy hagyományos folyamatos soros adatbusz.
+
+Fontos korlát: a `0x22` csak a hét bemeneten mért logikai szinteket írja le. Nem tudjuk, melyik GPIO volt kimenet HIGH, kimenet LOW vagy Hi-Z állapotban. Ezért a `0x22` nem azonosítja önmagában a fizikai LED két elektródáját, és a Cool LED-hez való kapcsolat erős korreláció, nem teljesen rekonstruált áramút.
+
+### A legvalószínűbb topológia frissített rangsora
+
+1. **Multiplexelt, többvonalas LED-hálózat – jelenleg a legerősebb hipotézis.** A kb. 4,011 ms-os ismétlődő fázisciklus, a különböző fázisokban megjelenő állapotmaszkok, a 0x22 Cool-állapotfüggő impulzusvonata és a 7 vezetékes, fix VCC/GND nélküli csatlakozás mind ezzel egyeztethető össze.
+2. **Charlieplexelt vagy ahhoz hasonló irányított LED-mátrix – valószínű részmodell.** A CH5/GPIO10 mind a 25 címkézett felvételben LOW; a korábbi hat aktív vonallal végzett páronkénti vizsgálat 30 irányított HIGH/LOW kombinációt használt. Hat vonal elméletileg 6×5=30 irányított LED-kapcsolatot tesz lehetővé. Ez közel van a kijelzőn leltározott kb. 31 fizikai elemhez, de a pontos megfeleltetés és a GPIO-irányok hiánya miatt a Charlieplex topológia nem bizonyított.
+3. **Dedikált kijelzővezérlő IC és soros busz – továbbra sem kizárt, de nincs rá közvetlen jelalak-bizonyíték.** A meglévő 50/25 µs-os mintavételezésben nem látszik egyértelmű bitórajel, start/stop keret vagy szabályos soros bitfolyam. Egy ennél gyorsabb kommunikációs réteg azonban a felvételek felbontásával nem zárható ki.
+
+A korábbi pairwise és több-GPIO-s tesztek fontos kiegészítő adatok, de az eredeti vezérlő GPIO-irányát nem rögzítették. A hat aktív vonalból számolt 30 lehetséges irányított pár nem bizonyítja, hogy a fizikai kijelző ténylegesen 30 darab különálló LED-párt használ.
+
+### Összegzett következtetés
+
+A teljes repo alapján most már erősebb a bizonyíték a kb. 249,3 Hz-es, fázisokra bontott LED-meghajtás mellett, mint amikor csak a korai 11 felvétel állt rendelkezésre. A Cool ON/BLINK kontrollpár különösen fontos: ugyanazon hőmérséklet és üzemmód mellett a 0x22 impulzusvonat kb. 4 ms-os ismétlődése a villogó állapotban kb. 253 ms-os szünetekkel megszakad. Ez jól illik egy multiplexelt státusz-LED meghajtásához.
+
+A jelenlegi adatokból a legjobb munkamodell: az eredeti kontroller egy kb. 4 ms-os scan-ciklusban több vezeték kombinációját állítja, és a ciklus egyes fázisai a számjegyeket, tizedespontokat és státuszjelzőket hajtják. A 7 vezetékből legalább 6 aktívnak látszik a mért üzemállapotokban; a CH5/GPIO10 fix LOW szerepe továbbra sem tisztázott. A kijelzővezérlő IC/busz hipotézis nem zárható ki, de jelenleg másodlagos magyarázat.
+
+A meglévő CSV-k nem rögzítik a GPIO irányát/Hi-Z állapotát, és a 25 µs-os V3 recorder sem hardveres DMA/logic-analyzer mintavétel. Ezért a pontos LED-áramutak, a fizikai szegmens-pinout és egy esetleges gyors kommunikációs alréteg nem rekonstruálható teljes bizonyossággal ezekből a fájlokból. További következtetéseknél a címkézett hőmérsékleteket és a státuszállapotokat külön változóként kell kezelni; a hullámforma-hasonlóság önmagában nem hőmérséklet-dekóder.
