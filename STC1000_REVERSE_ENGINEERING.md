@@ -768,3 +768,18 @@ A felhasználó a frissített firmware állítható impulzusszélességével meg
 Ez összhangban van azzal, hogy a korábban reprodukálhatóan megfigyelt D1_c (CH5→CH3) és D1_g (CH5→CH4) LED-ek impulzusszerű meghajtást kapnak, és a nagyobb bekapcsolási idő növeli az átlagos fénykibocsátást. Ez erősíti a két pozitív vonalpár valódi LED-meghajtásként való értelmezését, de önmagában nem bizonyítja a teljes mátrix topológiáját, a LED-áramot vagy az áramkorlátozás megfelelőségét.
 
 **Biztonsági korlát:** műszeres árammérés hiányában ne emeljük tovább automatikusan a kitöltést. A korábban kijelölt 200 us / 5% felső vizsgálati pont fölé ne menjünk. Rögzítsük külön a CH5→CH3 és CH5→CH4 fényerőváltozását, és figyeljük, hogy megjelenik-e bármilyen további szegmens vagy rendellenes melegedés. Rendellenességnél azonnali leállítás szükséges.
+
+## 400 us impulzusszélességű vizuális próba – 2026-12-02
+
+A felhasználó a kitöltést a firmware által engedélyezett felső értékig, **400 us-ig** emelte (4000 us periódus mellett ez **10% duty**). A visszajelzése szerint:
+
+- csak az első nagy számjegy középső vízszintes szegmense világított (D1_g);
+- más szegmens nem gyulladt ki;
+- a D1_g fényereje ekkor már megfelelően erős / jól látható volt.
+
+A felhasználó ebben a visszajelzésben nem nevezte meg külön a kiválasztott forrás–nyelő párt, ezért ezt a megfigyelést egyelőre nem rendeljük automatikusan sem a CH5→CH3, sem a CH5→CH4 irányhoz. A fizikai pozíció alapján az észlelt elem D1_g, de a konkrét meghajtó párt a mérési naplóban még pontosítani kell.
+
+**Értelmezés:** a 400 us-os próbában nem jelent meg látható mellékvilágítás; a kitöltés növelése a megfigyelt szegmens fényerejét növelte. Ez hasznos vizuális eredmény, de nem bizonyítja az áramkorlátozás meglétét vagy megfelelőségét, és nem ad információt a LED-en átfolyó csúcs-/átlagáramról.
+
+**Biztonsági megjegyzés:** a 400 us / 10% érték meghaladja a korábban javasolt, műszeres árammérés nélküli 200 us / 5% vizsgálati korlátot. A további tesztelést egyelőre legfeljebb 200 us-on folytassuk; 400 us-on ne hagyjuk tartósan működni a meghajtást. Ha bármilyen melegedés, szokatlan fényerő-változás vagy nem kívánt szegmens jelenik meg, azonnal állítsuk le.
+
