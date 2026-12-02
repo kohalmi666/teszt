@@ -335,3 +335,61 @@ A 20 paros modell azonban tobb LED-jeloltet rendelhet egy maszkhoz, es a LOW/Hi-
 ### Kovetkeztetes es kovetkezo elemzesi irany
 
 A ket par egymastol fuggetlenul ugyanazt a CH4-es mintat adja, ami erosebb bizonyitek, mint egyetlen felvetelpar. Ugyanakkor a CH4 -> konkret fizikai LED megfeleltetes tovabbra sem egyertelmu. A kovetkezo hasznos, mar adatbol elvegezheto lepes a 20 paros modell teljes idobeli sorozatanak vizsgalata: a CH4-es fazisablak elotti es utani maszkvaltasok sorrendjet kell osszevetni a harom karakter ismert szegmenskombinacioival, es megnezni, hogy a negy jelolt kozul melyik marad konzisztens mindket parban. Nem kerunk GPIO-irany/Hi-Z merest, mert az a jelenlegi lehallgatasbol nem hozzaferheto.
+
+
+## A négy CH4-hez köthető LED-jelölt célzott szétválasztása
+
+A célzott vizsgálat a 21.8/21.9 és 22.1/22.4 felvételpárokban kizárólag a CH4-et, valamint a korábbi fizikai párscan négy CH4-forrású jelöltjét vizsgálta: **D1_b, D2_a, D3_e, D3_f**. A teljes háromjegyű kijelzést vettem figyelembe, nem különálló karaktereket hibáztató szabályt.
+
+### A fizikai párscan szerinti négy jelölt
+
+A hat scan GPIO sorrendje CH1..CH7 = GPIO {6, 7, 0, 1, 10, 20, 21}; CH5/GPIO10 fix LOW volt. A 30-as két-GPIO-s mérésben a négy releváns irányított pár:
+
+| Fizikai LED-jelölt | HIGH → LOW GPIO | CH-megfelelés |
+|---|---|---|
+| D3_e | GPIO1 → GPIO7 | CH4 → CH2 |
+| D3_f | GPIO1 → GPIO0 | CH4 → CH3 |
+| D2_a | GPIO1 → GPIO20 | CH4 → CH6 |
+| D1_b | GPIO1 → GPIO21 | CH4 → CH7 |
+
+Tehát a négy jelölt közös pontja a CH4 mint HIGH/forrás vonal; a lehetséges visszavezető (LOW/nyelő) vonal különbözik. A 30-as párscanban ezek a LED-ek különálló, egyedi eredményként szerepelnek. A 42-es párscan CSV-jében is előfordul mind a négy LED-címke, de az itt használt, részletes irányított pin-hozzárendelést a 30-as teszt sorrendje és firmware-je támasztja alá.
+
+### A számjegyek tényleges szegmenskülönbsége
+
+Szabványos 7-szegmenses jelöléssel (a=felül, b=jobb felső, c=jobb alsó, d=alul, e=bal alsó, f=bal felső, g=középső):
+
+| Felvételpár | D1 | D2 | D3 | A változó számjegy szegmenskülönbsége |
+|---|---|---|---|---|
+| 21.8 → 21.9 | 2 → 2 | 1 → 1 | 8 → 9 | csak **e** változik (az e kialszik) |
+| 22.1 → 22.4 | 2 → 2 | 2 → 2 | 1 → 4 | **f és g** bekapcsol |
+
+Ebből a négy jelölt rangsora:
+
+- **D3_e: nagyon erős egyezés a 21.8/21.9 párra.** A harmadik számjegy 8→9 változásának pontosan az e szegmens az egyetlen különbsége. D1_b és D2_a nem illeszkedik, mert az első két számjegy nem változik. D3_f sem illeszkedik ehhez a párhoz, mert a 8 és 9 f szegmense egyaránt világít.
+- **D3_f: jó egyezés a 22.1/22.4 pár egyik változó szegmensére.** A harmadik számjegy 1→4 váltásakor az f és a g is bekapcsol; D3_f tehát az egyik ténylegesen változó szegmens. D3_e nem illeszkedik, mert az e egyik számjegyben sem világít. D1_b és D2_a itt sem illeszkedik, mert D1 és D2 változatlanul 2.
+- **D1_b és D2_a: a két célzott pár egyikét sem magyarázza** a szokásos számjegy-szegmens logika szerint.
+- A 22.1/22.4 párban a **D3_g** is szükséges lenne a teljes 1→4 szegmensváltozás leírásához. D3_g nem szerepel egyedi találatként a 30-as párscanban, és a 42-es scan CSV-jében sem látszik D3_g címke. Ez hiányzó fizikai pár vagy mérési/megfigyelési korlát lehet; nem szabad a g változását figyelmen kívül hagyni.
+
+### A nyers hullámformák ellenőrzése
+
+A négy CSV újra beolvasásával, a korábban meghatározott periódusokkal (21.8: 4011.4 µs; 21.9: 4011.0 µs; 22.1: 4011.8 µs; 22.4: 4010.9 µs), 80 fázisrekeszre hajtogatva és körbeforgatott fázisillesztést keresve:
+
+| Pár | Legjobb körbeforgatás | Eltérő fázisrekesz | Eltérő bit |
+|---|---:|---:|---|
+| 21.8 / 21.9 | 52 / 80 | 2 | kizárólag CH4 |
+| 22.1 / 22.4 | 48 / 80 | 5 | kizárólag CH4 |
+
+A 21.8/21.9 párban a 68–69. fázisrekeszben a 21.8-as profil stabilan 0x08, a hozzá illesztett 21.9-es profil 0x00. A két rekesz konfidenciája 0.97 és 0.94. A 22.1/22.4 párban az illesztett 66–70. rekeszekben a 22.1-es profil 0x00, a 22.4-es 0x08; a konfidenciák rendre 0.73, 0.99, 0.79, 0.96 és 0.96. A különbség mindkét esetben kizárólag a CH4 biten van.
+
+### Következtetés – mit választottunk szét, és mit nem?
+
+A kijelzett számjegyek logikai mintázata alapján a négy jelölt közül:
+1. **21.8/21.9 esetén D3_e a megfelelő szegmensjelölt.**
+2. **22.1/22.4 esetén D3_f a megfelelő jelölt a két változó szegmens közül az egyikre; a másik a D3_g.**
+3. **D1_b és D2_a egyik célzott eltérést sem magyarázza.**
+
+Ez erős, két egymástól független kijelzettérték-változással alátámasztott logikai szűkítés. Ugyanakkor nem bizonyítja, hogy a CH4 egyetlen, kizárólagos fizikai LED-et hajt. A párscan alapján a CH4 (GPIO1) több különböző visszavezető vonallal is adhatott egyedi LED-találatot: CH2→D3_e, CH3→D3_f, CH6→D2_a, CH7→D1_b. A hullámformák csak a hét logikai szintet rögzítik, nem azt, hogy az alacsony szintű vonal OUTPUT LOW vagy Hi-Z volt-e. Emiatt a 0x08 állapotból nem lehet megállapítani, hogy a négy lehetséges áramút közül az adott pillanatban melyik zárult ténylegesen.
+
+A legjobb jelenlegi modell tehát: **a CH4 egy közös meghajtó/forrásvonal, amelynek az adott időrésben érvényes LED-kapcsolata a többi vonal kimeneti irányától vagy multiplexelési állapotától függhet.** A 21.8/21.9 CH4-változása D3_e-vel, a 22.1/22.4 CH4-változása D3_f-fel egyezik; a D3_g további, külön magyarázandó eltérés. Ez a modell összhangban van a háromkarakteres teljes kijelzőkép együttes vizsgálatának követelményével, de a GPIO-irány/Hi-Z információ hiánya miatt még nem tekinthető végleges elektromos dekódolásnak.
+
+A következő elemzési cél nem újabb általános GPIO-hipotézis, hanem a D3_f-hez tartozó GPIO1→GPIO0 és a D3_e-hez tartozó GPIO1→GPIO7 fizikai pár időbeli szerepének elkülönítése a már meglévő teljes maszk-sorozatokban, különös tekintettel a CH2, CH3, CH6 és CH7 alacsony szintű szakaszaira.
