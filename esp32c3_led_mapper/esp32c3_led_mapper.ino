@@ -115,7 +115,8 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <polygon class="segment" data-key="D3_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/>
 </g>
 <!-- A három tizedespont a fotón látható tényleges pozícióban -->
-<circle class="segment" data-key="D1_dp" cx="355" cy="94" r="13"/>
+<circle class="segment" data-key="D1_topdot" cx="355" cy="94" r="13"/>
+<circle class="segment" data-key="D1_dp" cx="355" cy="374" r="13"/>
 <circle class="segment" data-key="D2_dp" cx="603" cy="374" r="13"/>
 <circle class="segment" data-key="D3_dp" cx="879" cy="369" r="11"/>
 <!-- A Celsius fokjel külön fizikai szegmens, nem része a C betűnek -->
