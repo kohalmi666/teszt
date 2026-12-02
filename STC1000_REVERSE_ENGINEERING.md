@@ -926,3 +926,25 @@ A mérés értelmezése:
 - Ha mind a hat fordított irány sötét, az a CH4 nyelő irányában megfigyelt jelenség erős polaritásfüggését támogatja, de a halvány fény elektromos okát még nem dönti el.
 - Ha egy vagy több fordított irány is világít, rögzíteni kell a pontos teljes kijelzőképet; ez tovább gyengítené az egyszerű, kizárólagos irányított LED-pár modellt.
 - Az eredményeket addig nem emeljük be bizonyított `KNOWN_PAIRS` elemként, amíg az ismételhetőség és a teljes kijelzőkép nincs tisztázva.
+
+
+## CH4 HIGH forrású fordított polaritású mérés eredménye – 2026-12-02
+
+A felhasználó elvégezte a korábban javasolt fordított irányú vizsgálatot: CH4 volt a HIGH forrás, a többi csatorna pedig egyenként LOW nyelő. Az eredmény:
+
+| Forrás (HIGH) | Nyelő (LOW) | Teljes kijelzőn megfigyelt eredmény |
+|---|---|---|
+| CH4 | CH1 | teljesen sötét |
+| CH4 | CH2 | teljesen sötét |
+| CH4 | CH3 | halvány D1_c és halvány D3_f |
+| CH4 | CH5 | teljesen sötét |
+| CH4 | CH6 | teljesen sötét |
+| CH4 | CH7 | teljesen sötét |
+
+A CH4→CH3 esetben a felhasználó az első nagy számjegy jobb alsó függőleges szegmensét (D1_c), valamint a harmadik, jobb oldali kis számjegy bal felső függőleges szegmensét (D3_f) látta halványan. A másik öt fordított irány teljesen sötét volt.
+
+**Értelmezés:** a CH4→CH3 irányú halvány kettős felvillanás nem azonos a korábban igazolt CH5→CH3 = D1_c kapcsolattal: itt más a forrás/nyelő irány, és egy második kijelzőelem (D3_f) is megjelenik. Ez arra utal, hogy a panel tényleges viselkedése nem írható le egyszerűen egyetlen LED-hez rendelt, kizárólagos irányított GPIO-párokkal. A halvány D1_c és D3_f megfigyelés egyelőre nem kerül be a bizonyított `KNOWN_PAIRS` modellbe.
+
+A fordított irányú próba öt sötét eredménye összhangban van azzal, hogy a CH4 nyelővel korábban tapasztalt D1_g halvány jelenség polaritásfüggő. A CH4→CH3 kivétel viszont külön, több szegmenst érintő jelenség, amelynek okát a jelenlegi vizuális adatok nem döntik el. A következő elemzésben a teljes három karakteres kijelzőképet kell együtt kezelni, a halvány elemeket is beleértve.
+
+A mérési impulzusszélességet és ismétlésszámot a felhasználó ebben a visszajelzésben nem pontosította; ezért ezekről nem teszünk feltevést. A korábbi biztonsági korlát változatlan: műszeres árammérés nélkül legfeljebb 200 us impulzusszélességgel folytatható a teszt, a 400 us / 10% beállítást nem szabad tartósan használni.
