@@ -831,3 +831,16 @@ Következő adatfelvételkor minden hasonló párnál külön rögzítendő:
 A következő összehasonlítás előtt tisztázni kell, hogy a „6-ról 4-re” és „5-ről 1-re” számozás CH-csatornákat vagy ESP32 GPIO-számokat jelöl-e. Addig a két újonnan említett próba csak minőségi, előzetes megfigyelésként szerepel, nem bizonyított modellkapcsolatként.
 
 A korábbi biztonsági korlát változatlan: árammérés nélkül a további tesztek legfeljebb 200 us impulzusszélességgel történjenek.
+
+
+## A „6→4” és „5→1” CH-jelölés pontosítása – 2026-12-02
+
+A felhasználó megerősítette, hogy a számok CH-csatornákat jelentenek, nem GPIO-számokat. Ennek megfelelően:
+- CH6→CH4 = GPIO20 HIGH → GPIO1 LOW
+- CH5→CH1 = GPIO10 HIGH → GPIO6 LOW
+
+A felhasználó szerint a CH6→CH4 ugyanazt a látható eredményt adta, mint a CH5→CH1, és több más kombináció is hasonló eredményt adott. Ez az új visszajelzés ellentmond a korábbi naplóbejegyzésnek, amely szerint a CH5→CH1 próba teljesen sötét volt. A két megfigyelést külön, időrendben kell megőrizni; a korábbi eredményt nem töröljük, de a CH5→CH1 állapotát mostantól ellentmondásosnak / újraellenőrzendőnek tekintjük.
+
+A két párt és a „több más kombinációt” nem vesszük fel automatikusan a KNOWN_PAIRS modellbe. A jelenlegi információból még nem derül ki, hogy pontosan melyik LED vagy LED-kombináció világított, ezért a „ugyanazt csinálta” megfigyelés egyelőre csak a két próba közötti hasonlóságot rögzíti, nem konkrét szegmens-hozzárendelést.
+
+Következő tisztázandó adat: melyik konkrét szegmens(ek) vagy kijelzőelemek világítottak a CH6→CH4 és CH5→CH1 próbánál? A teljes kijelzőképet kell figyelembe venni, a halvány elemekkel együtt. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us maradjon.
