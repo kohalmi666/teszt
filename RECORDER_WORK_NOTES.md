@@ -4,7 +4,7 @@
 - Kizárólag a kohalmi666/teszt repository main ágát használd.
 - Más branch-et, forkot vagy másik repositoryt ne vizsgálj és ne használj alapul.
 - A recorder elsődleges forrása: esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino.
-- A felhasználó által pontosított mérési feltétel: az eddigi felvételek COOL módban készültek, a COOL LED folyamatosan világított.
+- A korábbi alapfelvételek COOL módban, folyamatos COOL LED mellett készültek; a 2026-12-01/02-i kontrollpárok már külön ON és BLINK állapotot is tartalmaznak. Ne általánosítsd az ON állapotot minden felvételre.
 
 ## CSV-séma
 A CSV első oszlopai változatlanul:
@@ -38,3 +38,16 @@ A COOL LED és a többi LED állapota lehet ON/OFF/BLINK/UNKNOWN; az ismeretlen 
 - A CSV metadata mezőinek sorrendjét és nevét dokumentáld, ha változik.
 - Ne állítsd, hogy a digitális logikai mintavétel megmutatja a külső eszköz pinirányát vagy Hi-Z állapotát.
 - A kódváltozás után ellenőrizd a fordíthatóságot és az elemzők CSV-kompatibilitását, ha a környezet ezt lehetővé teszi.
+
+
+## Cool LED ON/BLINK kontrollpárok – állapot 2026-12-02
+
+A korábbi alapmérések COOL módban, folyamatos COOL LED mellett készültek, de ez már nem általánosítható minden felvételre: két címkézett ON/BLINK pár áll rendelkezésre.
+
+- Történeti pár a main előzményében, a2e28c2: stc1000_capture (10).csv (35,4 °C, COOL_LED=ON, 2026-12-01T20:24:39.957Z) és stc1000_capture (15).csv (35,4 °C, COOL_LED=BLINK, 2026-12-01T20:23:11.767Z). Mindkettő 49 152 minta, 25 µs medián mintaköz, kb. 1,229 s időtartam. A két CSV a jelenlegi main-fából később törlésre került, de a main történetében az a2e28c2 commitból visszaolvasható.
+- Jelenlegi main pár: stc1000_capture_35_6.csv (35,6 °C, ON, 2026-12-02T05:19:58.589Z) és stc1000_capture_35_6_v2.csv (35,6 °C, BLINK, 2026-12-02T05:20:44.612Z). Mindkettő 49 152 minta, 25 µs medián mintaköz, kb. 1,229 s időtartam.
+- Mindkét párban a pontos 0x22 maszk (CH2+CH6 magas) kb. 100 µs szélességű impulzusai ON alatt kb. 4 ms-onként ismétlődnek. BLINK alatt 252,7–256,9 ms-os hosszú szünetek láthatók. Ez csak jelölt korreláció: a logger nem tárolja a GPIO-kimeneti irányt vagy a Hi-Z állapotot.
+- A 35,6-os pár 80 rekeszes móduszprofilja 99,73% bit-hasonlóságot, 99,05% pontos móduszegyezést és egyetlen eltérő rekeszt ad (0x22 → 0x00). A 35,4-es történeti pár 97,27% / 90,48%, tíz eltérő móduszrekesszel; ott nem állítható, hogy a teljes hullámforma-különbség kizárólag a Cool LED villogása.
+- A 35,4-es CSV-k mellett lévő 14:21 és 14:46 nevű fotók 21,1 és 21,4 értéket mutatnak, nem 35,4-et, és időben sem illeszkednek a 20:23Z/20:24Z CSV-időkhöz. A jelenlegi main 07:39-es fotója sem szinkron a 06:19–06:20 helyi idejű 35,6-os felvételekkel. Egyik képpárt sem használjuk a Cool LED állapotának igazolására.
+
+A részletes számok és a 40/80/160/320 rekeszes összehasonlítás a COOL_LED_ANALYSIS.md és a STC1000_REVERSE_ENGINEERING.md fájlban szerepel. Ismeretlen LED-állapot továbbra sem értelmezhető OFF-ként.
