@@ -1781,3 +1781,59 @@ A jelenlegi legjobb modell ezért továbbra is:
 - a célzott CH3/CH4 nyelőtesztek eredményei külön, kétvonalas optikai megfigyelésként maradnak nyilvántartva, és nem kerülnek automatikusan a `KNOWN_PAIRS` táblába.
 
 A célzott mérések elektromos okának eldöntéséhez az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota szükséges lenne. Amíg ez nem oldható meg, nem indokolt újabb aktív hardveres tesztet futtatni. Műszeres árammérés nélkül a korábbi legfeljebb 200 us impulzushatár változatlan.
+
+
+## Matematikai szűkítés: a 42 irányított GPIO-pár és a hiányzó szegmensek – 2026-12-02
+
+A hét csatorna hét GPIO-jából összesen 7×6 = 42 különböző irányított HIGH-forrás → LOW-nyelő pár képezhető. A jelenlegi `KNOWN_PAIRS` modell 22 kapcsolatot tartalmaz: 20 korábbi több-GPIO-s adatokból származó kapcsolatot és két későbbi célzott optikai megfigyelést (GPIO10→GPIO0 = D1_c, GPIO10→GPIO1 = D1_g). Így 20 irányított pár nem szerepel a jelenlegi modellben.
+
+### A modellben nem szereplő 20 irány
+
+| Forrás GPIO | Nyelő GPIO | Csatornák |
+|---:|---:|---|
+| 6 | 0 | CH1→CH3 |
+| 6 | 1 | CH1→CH4 |
+| 6 | 10 | CH1→CH5 |
+| 6 | 20 | CH1→CH6 |
+| 6 | 21 | CH1→CH7 |
+| 7 | 10 | CH2→CH5 |
+| 7 | 21 | CH2→CH7 |
+| 0 | 6 | CH3→CH1 |
+| 0 | 10 | CH3→CH5 |
+| 1 | 6 | CH4→CH1 |
+| 1 | 10 | CH4→CH5 |
+| 10 | 6 | CH5→CH1 |
+| 10 | 7 | CH5→CH2 |
+| 10 | 20 | CH5→CH6 |
+| 10 | 21 | CH5→CH7 |
+| 20 | 6 | CH6→CH1 |
+| 20 | 7 | CH6→CH2 |
+| 20 | 10 | CH6→CH5 |
+| 21 | 6 | CH7→CH1 |
+| 21 | 10 | CH7→CH5 |
+
+A „nem szerepel a KNOWN_PAIRS-ban” nem azonos azzal, hogy „soha nem volt megmérve”. A régi 30-as párteszt a CH5/GPIO10 nélküli hat GPIO mind a 30 irányított párját végigvizsgálta. A fenti listából tíz, GPIO10-et nem érintő párhoz ezért van régi optikai eredmény, de azok más címkét adtak, illetve egyes esetekben eltértek a 42-es teszttől. Ezeket nem szabad hiányzó szegmenshez tartozó jelöltként átértelmezni.
+
+A fennmaradó, GPIO10-et érintő irányokat a 30-as teszt nem vizsgálta. A 42-es hétcsatornás párteszt ugyanakkor a hét vonal páronkénti kombinációit is tartalmazta; a rendelkezésre álló dokumentáció szerint annak eredményei több helyen eltértek a 30-as teszttől. Emiatt ezek sem minősíthetők automatikusan szabad, még nem tesztelt jelölteknek.
+
+### A négy közös hiányzó szegmens
+
+A korábbi mérések összesített hiánylistája:
+- D1_d – az első nagy számjegy alsó vízszintes szegmense;
+- D2_c – a második nagy számjegy jobb alsó függőleges szegmense;
+- D3_a – a jobb oldali kis számjegy felső vízszintes szegmense;
+- D3_g – a jobb oldali kis számjegy középső vízszintes szegmense.
+
+A 30-as célzott pártesztben egyik címke sem jelent meg. A dokumentált 180-as és 210-es több-GPIO-s eredményekben sem szerepeltek. A 22 elemű jelenlegi `KNOWN_PAIRS` táblában sincs egyikhez sem hozzárendelt pár.
+
+**Matematikailag jelenleg nem lehet felelősen egyetlen GPIO-párt sem kijelölni e négy hiányzó szegmens jelöltjeként.** A kombinatorika csak a lehetséges irányokat sorolja fel; nem tartalmaz olyan információt, amely a hiányzó LED-eket valamelyik irányhoz kötné. A régi hullámformákban CH5 végig LOW, ezért azokból a GPIO10→másik GPIO forrásirányú párok aktiválódási gyakorisága sem becsülhető. A logikai LOW/HIGH értékek ráadásul nem bizonyítják, hogy az adott láb ténylegesen OUTPUT LOW vagy OUTPUT HIGH állapotban volt.
+
+### Következtetés és modellkezelés
+
+1. A négy hiányzó szegmenshez jelenleg nincs adatvezérelt, egyedi GPIO-pár-jelölt.
+2. A 20, modellben nem szereplő irány nem tekinthető húsz új mérési feladatnak: egy részük korábbi pártesztben már szerepelt, másoknál a korábbi 42-es mérés körülményei/eredményei nem teszik lehetővé az egyértelmű besorolást.
+3. A `KNOWN_PAIRS` táblát nem módosítjuk.
+4. A CH3/CH4 közös nyelőkkel kapott, több forrásból azonos szegmenst mutató célzott megfigyeléseket továbbra is külön optikai megfigyeléscsoportként kezeljük, nem egyedi LED-párokként.
+5. Új fizikai tesztet nem tervezünk addig, amíg az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota nem megoldott. Műszeres árammérés nélkül a tesztimpulzus felső határa 200 us.
+
+A további matematikai elemzésnek akkor van értelme, ha a nyers 42-es párteszt és az eredeti hullámformák lépés-/időbeli adatai közös táblába rendezhetők, és a mérési körülmények külön jelölve vannak. A jelenlegi adatokból a négy hiányzó szegmens GPIO-párja nem azonosítható egyértelműen.
