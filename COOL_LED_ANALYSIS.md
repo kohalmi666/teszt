@@ -100,3 +100,21 @@ on that assumption. Before enabling C3 drive, check the panel's per-LED
 current-limiting path and verify the original controller is electrically
 isolated so its unpowered GPIOs cannot clamp or be back-powered. Begin with
 all C3 pins high-impedance and use short, current-limited test pulses.
+
+
+## Kattintható kijelzőtérkép – pontosított specifikáció
+
+A felhasználó megerősítette, hogy nem szükséges fénykép vagy 100%-os előlap-egyezés. A webes kalibráló UI egy egyszerű, STC-1000-szerű sematikus kijelzőt mutasson:
+
+- három nagy, hét szegmenses számjegy;
+- mindhárom számjegyen külön kattintható `a`–`g` szegmens és tizedespont;
+- külön kattintható `°C`, `°F`, `COOL`, `HEAT`, `SET` jelzések;
+- egy mérési lépésben több elem is kijelölhető;
+- legyen külön „semmi nem világít” és „több LED világít” lehetőség;
+- következő/előző lépés, felismert elemek vizuális jelölése, CSV/JSON export.
+
+A nyilvános STC-1000 kézikönyvek és termékábrák alapján a háromjegyű piros LED-kijelző, a °C jelzés, valamint a Cool/Heat/Set státuszjelzők jellemzőek. A megjelenés változatonként eltérhet; a cél a könnyű LED-azonosítás, nem a pontos előlapmásolat. Hivatkozások:
+- https://www.olimex.com/Products/Tools/Temperature-Controllers/STC-1000-220V/resources/STC-1000-220V.pdf
+- https://m.media-amazon.com/images/I/91GQpPIjeWL.pdf
+
+A felhasználó kifejezetten elengedte a fénykép bekérését és a teljes vizuális azonosságot. A következő fejlesztési lépés a sematikus, kattintható SVG/HTML előlap és a kijelölések lépésenkénti mentése. Ez a UI-specifikáció nem változtat az elektromos biztonsági korlátozásokon: GPIO-teszt csak az eredeti kontroller leválasztásának és az áramkorlátozásnak az ellenőrzése után.
