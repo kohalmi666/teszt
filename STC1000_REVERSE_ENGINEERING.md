@@ -586,3 +586,18 @@ A riport minden más CSV-fájllal összehasonlítja a célmérést, külön rang
 A 22,5 / 23,3 °C-os V3 pár 160 és 320 rekeszes összehasonlítása is ugyanazt a két változó csatornát emeli ki. 320 rekesznél a módusz bit-hasonlóság 99,126%, a pontos állapategyezés 93,884%, a teljes eloszlás hasonlósága 91,660%; a 20 eltérő móduszrekeszben kizárólag CH4 és CH6 változik (10-10 rekeszben). A 80 rekeszes profil ugyanezt mutatja kisebb felbontásban: három fázisrekeszben CH6, két rekeszben CH4 tér el, magas konfidenciával. Ez erősebb jelölt egy kis számjegy-/állapotjelző-különbségre, mint egy globális jelszint-eltolódás, de az előlapfotó hiánya miatt a konkrét fizikai LED-funkció továbbra sem azonosítható.
 
 Fontos, hogy a V3 sorozat címkéi között a profilhasonlóság nem monoton: a 22,5 / 23,3 pár sokkal közelebb áll egymáshoz, mint a 22,5 / 22,7 pár. Ezért a címkézett hőmérséklet önmagában nem magyarázza meg a hét vezeték teljes mintázatát. A kijelzett számjegyek mellett az üzemállapot (Cool/Heat), a kompresszorkésleltetés és a Set mód is lehetséges magyarázó változó.
+
+
+## ESP32-C3 kijelző-GPIO tesztfirmware
+
+A 2026-12-02-i tesztfirmware a `esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino` útvonalon található.
+
+- Célhardver: ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
+- Kijelzővezetékek sorrendje: CH1..CH7 = GPIO {6, 7, 0, 1, 10, 20, 21}.
+- Nincs Serial/UART debug vagy soros port inicializálás.
+- Bootkor minden kijelző-GPIO lebegő bemenet (Hi-Z), belső felhúzás/lehúzás nélkül.
+- A webes AP felület egyenként teszteli a 42 irányított GPIO-párt. Egyszerre csak egy forrás HIGH és egy nyelő LOW; a többi öt vonal Hi-Z.
+- Impulzus: 100 µs minden 4000 µs-os periódusban (2,5% névleges kitöltés).
+- A teszt kézzel indítható és azonnal leállítható; leállításkor mind a hét GPIO Hi-Z.
+- Fontos: a VCC/GND felé mért megaohmos ellenállás önmagában nem bizonyítja a LED-ek soros áramkorlátozását. A kijelzővonalakat az eredeti vezérlő kimeneteiről elektromosan le kell választani / garantáltan Hi-Z állapotba kell hozni, különben kimeneti ütközés lehetséges.
+- Ez diagnosztikai GPIO-párteszt, nem végleges szegmens-hozzárendelés és nem hőmérséklet-dekóder.
