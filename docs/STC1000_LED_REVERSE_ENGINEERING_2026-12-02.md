@@ -107,7 +107,7 @@ A lépésenkénti eredmények külön CSV-fájlokban is el vannak mentve. A fáj
 - [Négy-GPIO-s teszt – 210 lépés](measurements/2026-12-02_four_gpio_210.csv)
 - [Öt-GPIO-s teszt – 180 lépés](measurements/2026-12-02_five_gpio_180.csv)
 
-A 180 lépéses, öt aktív GPIO-s teszt firmware-e elkészült, de ennek mérési eredménye még nincs.
+A 180 lépéses, öt aktív GPIO-s teszt firmware-e elkészült; a mérési eredményeket és elemzésüket az alábbi fejezet tartalmazza.
 
 
 ## Öt aktív GPIO + egy Hi-Z – 180 lépéses mérés (2026-12-02)
@@ -129,3 +129,46 @@ Az öt aktív GPIO-s mérés megerősíti, hogy a jelenlegi bekötési környeze
 ### 180 lépéses nyers adatok
 
 A felhasználó által megadott teljes 180 soros CSV-eredmény archiválva: [öt aktív GPIO-s teszt – 180 lépés](measurements/2026-12-02_five_gpio_180.csv). A CSV 180 adatsort tartalmaz; a 31. és 60. lépés üres selected_elements mezője változatlanul megmaradt.
+
+
+## Az 180 lépéses mérés részletes statisztikai elemzése
+
+A nyers CSV gépi feldolgozásával:
+- 180 rekordból 170 több kijelzőelemet felsoroló eredmény, 8 egyetlen elemet felsoroló eredmény és 2 üres mező (31. és 60. lépés) adódik.
+- A 170 több elemes rekord az összes lépés 94,4%-a. Ez a mérés nem adott tiszta, egy GPIO-állapothoz egyetlen LED-et rendelő megfeleltetést.
+- A 180 lépésben összesen 20 különböző címke fordult elő.
+- Előfordulások: D1_g 35, D2_f 35, D1_c 34, D3_f 34, AUX2 33, D1_dp 32, unit_degree 32, D2_dp 32, D1_a 32, D2_g 32, D1_f 32, D1_b 31, D3_d 31, D2_d 30, D1_e 30, D3_e 30, D2_b 29, AUX3 29. (A teljes címkelista a nyers CSV-ben ellenőrizhető; a fenti összesítés az előfordulások számát tartalmazza.)
+- Nem fordult elő: D1_topdot, D1_d, D2_c, D2_e, D3_a, D3_b, D3_c, D3_g, D3_dp, AUX4, unit_C.
+
+### Blokkonkénti eredmény
+
+A firmware 6 blokkot futtatott, blokkonként egy-egy scan GPIO-t hagyott Hi-Z állapotban. A blokkok: 1–30 (GPIO6 kimarad), 31–60 (GPIO7), 61–90 (GPIO0), 91–120 (GPIO1), 121–150 (GPIO20), 151–180 (GPIO21).
+
+| Lépések | Hi-Z GPIO | Több elemes rekord | Egy elemes rekord | Üres |
+|---|---:|---:|---:|---:|
+| 1–30 | 6 | 30 | 0 | 0 |
+| 31–60 | 7 | 28 | 0 | 2 |
+| 61–90 | 0 | 28 | 2 | 0 |
+| 91–120 | 1 | 28 | 2 | 0 |
+| 121–150 | 20 | 28 | 2 | 0 |
+| 151–180 | 21 | 28 | 2 | 0 |
+
+A 31–60. blokkban a 32–33, 34–35, 36–37, 38–39, 40–41, 42–43, 44–45, 46–47, 48–49, 50–51, 52–53, 54–55, 56–57 és 58–59 párok pontosan azonos címkelistát tartalmaznak. Ez a Hi-Z vezeték váltására vonatkozó ismétlődő megfigyelés, de nem bizonyítja az adott vezeték fölöslegességét.
+
+### Összevetés a korábbi mérésekkel
+
+| Teszt | Rekord | Több elemes | Egy elemes | Üres / none |
+|---|---:|---:|---:|---:|
+| 42-es párteszt | 42 | 2 többes jelölés | 30 | 10 none |
+| 30-as párteszt | 30 | 0 | 28 | 2 none |
+| 60-as hármas teszt | 60 | 27 | 27 | 6 none |
+| 210-es négyes teszt | 210 | 180 | 24 | 6 üres |
+| 180-as ötös teszt | 180 | 170 | 8 | 2 üres |
+
+A 30 lépéses párteszt adta a legtöbb egyedi, egyetlen elemként rögzített eredményt (28/30), ezért jelenleg ez a legjobb kiindulási adat az elemek és a GPIO-párok összerendeléséhez. A 42-es korábbi párteszt két többes/ambivalens rögzítést is tartalmaz; a 60-as, 210-es és 180-as tesztekben a többes eredmények dominálnak.
+
+### Előzetes következtetés a mátrixról
+
+Az öt aktív GPIO-s teszt hat blokkja azt vizsgálta, hogy a hat scan vonal közül egyenként melyik maradhat Hi-Z mellett. Mivel a legtöbb állapotban egyszerre több LED-elem világított, a 180 rekord nem alkalmas arra, hogy egyedül belőle végleges, közvetlen szegmens–GPIO táblázatot állítsunk össze.
+
+A 30 lépéses párteszt egyedi eredményeit kell elsődleges támpontként használni; a 180/210/60 lépéses eredményeket ellenőrző és topológiai kiegészítő adatként. A pontos GPIO-pár megfeleltetéshez a páronkénti firmware-lépéssorrendet is össze kell kapcsolni a CSV sorokkal. Az eredeti STC1000 mind a hét vezetéke csatlakoztatva maradt, ezért még ez az összevetés sem tekinthető a kijelző leválasztott, belső hálózata bizonyításának.
