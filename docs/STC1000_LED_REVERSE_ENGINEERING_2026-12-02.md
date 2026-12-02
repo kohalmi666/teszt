@@ -431,3 +431,18 @@ A két jelölt a teljes háromjegyű LED-halmazra számított eredmény: a kivá
 **Kritikus bizonytalanság:** mindkét kombinációhoz szükséges a GPIO6 → GPIO20 pár D2_e-ként való értelmezése. A 30-as párteszt ezt D2_e-ként, a 42-es teszt D3_e-ként rögzítette. Ha a D2_e hozzárendelés nem stabil, akkor jelenleg egyetlen teljes háromjegyű kombináció sem tekinthető igazoltnak.
 
 Ezért az aktuális válasz: **121 és 721 a két számított jelölt; más háromjegyű kombinációt a jelenlegi 30-as párteszt alapján nem találtunk.** Ezek még nem hardveren igazolt, gyorsan multiplexelt kijelzések. A következő döntő lépés a GPIO6 → GPIO20 pár célzott újramérése, majd a 121/721 rövid, biztonságosan áramkorlátozott kijelzési próbája.
+
+
+## Módszertani újragondolás – miért túl szűk a 121/721 eredmény? (2026-12-02)
+
+A felhasználó jogosan jelezte, hogy az eredeti STC1000-nek a teljes számtartományt kell kijeleznie, ezért a kizárólag két háromjegyű kombinációt adó jelenlegi elemzés valószínűleg nem írja le az eredeti meghajtási módszert. A felhasználó a mérési adatok rögzítésének körülbelül 90%-os megbízhatóságát becsüli; a szűk eredményt ezért nem szabad néhány elgépelésre vagy adatbeviteli hibára visszavezetni.
+
+A 121/721 eredmény korlátozott modellből származik: a 30 lépéses tesztben külön-külön meghajtott, egy HIGH és egy LOW GPIO-pár egyedi címkéit kezeli elemi LED-halmazként, majd ezek unióját keresi. Ez csak azt mutatja meg, hogy ezzel a kétvonalas, páronkénti modelllel milyen teljes célképek fedhetők le. **Nem bizonyítja, hogy az eredeti STC1000 is kizárólag ilyen kétvonalas állapotokat használ.**
+
+A több-GPIO-s mérésekben sok állapot egyszerre több LED-et kapcsolt be (a 180-as tesztben 170 több elemes rekord, a 210-esben 180 több elemes rekord). Ez arra utal, hogy a több vonal együttes meghajtásának külön viselkedése van. Az eredeti vezérlő használhat olyan egyidejű HIGH/LOW mintákat, amelyek egyetlen két-GPIO-s mérésből nem vezethetők le. A több-GPIO-s eredmények eddigi páronkénti unió-ellenőrzése is gyenge pontos egyezést adott, tehát a kétvonalas modell nem elegendő.
+
+Következő elemzésként nem szabad a 121/721 jelölteket a kijelző képességeinek felső határaként kezelni. A 60/210/180 állapotok teljes, egyidejű LED-listáit kell a hozzájuk tartozó GPIO-állapotokkal együtt vizsgálni, és meg kell keresni, hogy a teljes célkarakter-halmazok előállíthatók-e egy vagy több ilyen többvonalas állapot, illetve időbeli multiplexelés kombinációjából. Ehhez a CSV-k minden rekordjában a teljes LED-lista szükséges; a hiányos vagy üres rekordokat bizonytalanként kell kezelni, nem automatikusan none-ként.
+
+További lehetséges magyarázat, hogy az eredeti vezérlő időben váltogatja a meghajtási állapotokat, és a kijelzőn látott karakterek nem egyetlen statikus GPIO-állapothoz tartoznak. A korábbi, körülbelül 4,011 ms-os kijelzőciklus is összhangban lehet multiplexeléssel, de önmagában nem határozza meg a topológiát vagy a polaritást.
+
+**Aktuális következtetés:** a 121 és 721 kizárólag a 30-as pártesztből származó kétvonalas modell jelöltjei. Nem helyes ezekből arra következtetni, hogy a kijelző csak ezt a két számot képes megjeleníteni. A következő lépés a több-GPIO-s CSV-k újraelemzése az egyidejű LED-halmazok és a GPIO-állapotok teljes összerendelésével, nem pedig további kézi adatbeviteli hibák feltételezése.
