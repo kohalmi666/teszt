@@ -742,3 +742,20 @@ A korábban mért fordított irányok (CH3→CH5 és CH4→CH5) sötétek voltak
 **Frissített következtetés:** a CH5→CH3 / D1_c és CH5→CH4 / D1_g megfigyelés reprodukálható, nem egyszeri felvillanás. A két jelenség a vizsgált polaritásban jelentkezik, a fordított polaritásban nem. Ez megerősíti, hogy CH5/GPIO10 aktív forrásként részt vesz a kijelző meghajtásában, ezért nem hagyható ki és nem kezelhető automatikusan fix LOW vonalként.
 
 A halvány fényerő okát, az egyes vonalpárok kizárólagos szegmens-hozzárendelését és az eredeti vezérlő kimeneti állapotainak szerepét ez az ismétlés önmagában nem dönti el. A következő lépés ezért ne az impulzusidő növelése legyen: előbb a két pozitív eset elektromos viselkedését kell célzottan vizsgálni, változatlan meghajtási paraméterek mellett, az eredeti vezérlőtől elektromosan biztonságosan leválasztott kijelzőn.
+
+
+## Állítható kitöltési tényező a 42-páros tesztfirmware-ben – 2026-12-02
+
+A felhasználó jelezte, hogy feszültség-/árammérést nem tud végezni, ezért a következő vizsgálatot a firmware-ből, vizuális megfigyeléssel kell folytatni. A `main` ágon frissült a `esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino` firmware:
+
+- A webes kezelőfelületen állítható az impulzusszélesség 100–400 us között, 25 us-os lépésekben.
+- A periódus változatlanul 4000 us (250 Hz).
+- Ez 2,5–10% kitöltési tényezőnek felel meg; az alapérték továbbra is 100 us / 2,5%.
+- A státuszoldal a tényleges impulzusszélességet és kitöltést jelzi.
+- A szerveroldal ellenőrzi a 100–400 us tartományt; a firmware nem fogad el ezen kívüli értéket.
+- A 7 GPIO kiosztás, a forrás HIGH / nyelő LOW működés, a másik öt vonal Hi-Z állapota változatlan.
+- A Wi-Fi továbbra is kizárólag STA/CL mód; AP mód és Serial naplózás nincs.
+
+**Javasolt következő vizsgálat:** kizárólag a két reprodukálható pozitív párt teszteljük: CH5→CH3 és CH5→CH4. Mindkettőnél induljunk 100 us-ról, majd külön-külön 125, 150, 175 és 200 us értékekkel próbáljuk, és minden lépésnél jegyezzük fel, hogy a halvány D1_c / D1_g fény erősödik-e, változatlan marad-e, vagy más szegmensek is megjelennek. Egy mérési lépésben csak az impulzusszélesség változzon. 200 us fölé egyelőre ne menjünk; az eredeti vezérlő és a kijelző elektromos leválasztásának feltétele továbbra is érvényes.
+
+Ez a firmware-módosítás lehetővé teszi a vizuális összehasonlítást műszeres mérés nélkül, de önmagában nem korlátozza az áramot és nem igazolja a kijelző áramkorlátozását. Ha a fény hirtelen erősödik, nem kívánt elemek gyulladnak ki, vagy bármi melegedést észlelsz, azonnal állítsd le.
