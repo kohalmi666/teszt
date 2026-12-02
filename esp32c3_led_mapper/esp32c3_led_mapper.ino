@@ -1,8 +1,8 @@
 /*
   STC-1000 LED mapper with REAL GPIO pair drive.
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
-  Seven display lines: GPIO {6, 7, 0, 1, 10, 20, 21}.
-  Each of the 42 steps drives one directed pair: source HIGH, sink LOW.
+  Six scanned display lines: GPIO {6, 7, 0, 1, 20, 21}; GPIO10 (CH5) is held LOW as a possible enable line.
+  Each of the 30 steps drives one directed pair among six lines: source HIGH, sink LOW. GPIO10 (CH5) stays OUTPUT LOW.
   Static drive: one directed GPIO pair remains active until the next step or STOP.
 */
 #include <Arduino.h>
@@ -14,22 +14,26 @@
 static const char* AP_SSID = "STC1000-LED-Mapper";
 static const char* AP_PASSWORD = "stc1000test";
 static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
-static constexpr uint8_t LINE_COUNT = 7;
-static const uint8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 10, 20, 21};
+static constexpr uint8_t LINE_COUNT = 6;
+static constexpr uint8_t ENABLE_PIN = 10; // CH5: held LOW, excluded from pair scan
+static const uint8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 20, 21};
 WebServer server(80);
 static int activeStep = -1;
 static bool driveRunning = false;
 
 static void allLinesHiZ() {
+  // CH5 / GPIO10 is held LOW throughout the test; it is not part of the pair scan.
+  digitalWrite(ENABLE_PIN, LOW);
+  pinMode(ENABLE_PIN, OUTPUT);
   for (uint8_t i = 0; i < LINE_COUNT; ++i) {
     pinMode(DISPLAY_PINS[i], INPUT);
     digitalWrite(DISPLAY_PINS[i], LOW); // INPUT + LOW latch: internal pull-up disabled
   }
 }
 static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
-  if (step < 0 || step >= 42) return false;
-  source = step / 6;
-  const uint8_t offset = step % 6;
+  if (step < 0 || step >= 30) return false;
+  source = step / 5;
+  const uint8_t offset = step % 5;
   sink = offset >= source ? offset + 1 : offset;
   return true;
 }
@@ -85,7 +89,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
-<p class="status" id="driveInfo">A kiválasztott lépés egy GPIO-párt folyamatosan meghajt a következő lépésig vagy STOP-ig.</p>
+<p class="status" id="driveInfo">A kiválasztott GPIO-pár aktív; GPIO10 (CH5) folyamatosan LOW, a többi nem kiválasztott vonal Hi-Z.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -130,17 +134,17 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 42 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik öt vezeték Hi-Z (nagyimpedanciás bemenet). Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 30 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik négy vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
-const TOTAL_STEPS=42, STORAGE_KEY="stc1000-led-mapper-v1";
+const TOTAL_STEPS=30, STORAGE_KEY="stc1000-led-mapper-v1";
 const elements=[...document.querySelectorAll("[data-key]")];
 let step=0, selected=new Set(), special=null, records=loadRecords();
 function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch(e){return {}}}
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás";
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
