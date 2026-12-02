@@ -1982,3 +1982,26 @@ A két CSV 42 sorát ezzel a sorrenddel hasonlítottuk össze. Eredmény:
 **Korlát:** a lépéssorrend azonossága bizonyított a történeti firmware alapján; azt azonban a CSV-k önmagukban nem bizonyítják, hogy minden címkét ugyanabban a fizikai futásban jegyeztek-e fel. A gyökérbeli `updated_at` mező a böngészős mentés ideje. A docs CSV eredeti mérési időbélyeget és firmware-verziót nem tartalmaz.
 
 **Korrekció a korábbi jegyzethez:** nem két eltérő GPIO-sorrendű adatforrásról van szó. A két CSV ugyanazon 42-pár sorrendű teszt két különböző teljességű annotációja; a fizikai futások azonossága továbbra sem bizonyított. A `KNOWN_PAIRS` változatlan marad.
+
+
+## A mapper mentési logikája és az időbélyegek jelentése – 2026-12-02
+
+A 42 lépéses mapper firmware-kódját a gyökérbeli CSV-t létrehozó commit szülőverziójában ellenőriztük (`esp32c3_led_mapper/esp32c3_led_mapper.ino`). A webes JavaScriptben:
+
+- `saveCurrent()` minden mentéskor ezt hajtja végre: `records[String(step)]={step:step+1,items:labels(),special:special,updated_at:new Date().toISOString()}; persist()`.
+- A `nextStep()` először meghívja a `saveCurrent()`-et, majd a következő lépésre lép.
+- A `previousStep()` szintén menti az aktuális lépést, mielőtt visszalép.
+- A `loadStep()` a korábban elmentett címkéket tölti vissza, és elindítja az adott GPIO-pár meghajtását; önmagában nem hoz létre mérési rekordot.
+- A `markNothing()` külön `special="none"` állapotot állít be; a `markMultiple()` `special="multiple"` értéket állít be.
+- A CSV export a `special`, `items` és `updated_at` mezőket külön oszlopba írja.
+
+**Fontos következmények:**
+1. Az `updated_at` nem a LED-megfigyelés pillanatát vagy a GPIO-impulzus idejét méri. Azt mutatja, mikor mentette a kezelő az adott lépés állapotát (jellemzően a Tovább/Vissza navigáció során).
+2. A gyökérbeli CSV üres `special` és üres `selected_elements` mezői nem jelentik azt, hogy a felhasználó semmit nem látott. Azt jelentik, hogy az adott lépés elmentett rekordjában nem volt címke és nem volt explicit `none` jelölés.
+3. Az explicit `none` csak a külön `markNothing()` műveletből származhat; a gyökérbeli exportban egyik sorban sincs ilyen jelölés.
+4. A docs CSV 10 `none` értéke ezért érdemi, explicit negatív annotáció, nem az üres gyökérbeli mezők átnevezése.
+5. A docs CSV 32 pozitív/multiple annotációja magában foglalja a gyökérbeli CSV mind a 20 pozitív címkéjét; a 12 további címke a korábban üres rekordokhoz ad megfigyelést. A 7. és 19. lépésnél bővebb címkézés szerepel.
+
+**Legjobb jelenlegi rekonstrukció:** a gyökérbeli export a 42 lépés végigjárásakor elmentett, részlegesen kitöltött mapper-annotáció. A docs CSV ennek a 42 lépésnek egy később archivált, lényegesen teljesebb annotációja. A lépéssorrend és a 20 pozitív címke teljes részhalmaz-egyezése ezt támogatja. Mivel a docs fájlhoz nincs eredeti időbélyeg, és a Git-commit csak a későbbi archiválás idejét mutatja, nem állítható bizonyossággal, hogy a 32 címkét ugyanazon fizikai mérési futás alatt vagy későbbi újramérésből jegyezték fel.
+
+**Adatkezelési döntés:** a docs CSV-t használjuk a 42 pár legteljesebb jelenleg elérhető címkézett annotációjaként; a gyökérbeli CSV-t megőrizzük a korábbi részleges annotáció és a mentési időpontok bizonyítékaként. A két állományt nem olvasztjuk össze úgy, mintha mindkettő független mérési futás lenne. A `KNOWN_PAIRS` nem változik automatikusan: a címkék ismétlődése és a korábbi célzott tesztekkel való ellentmondások miatt minden új kapcsolatot külön kell értékelni.
