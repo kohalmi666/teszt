@@ -201,6 +201,8 @@ static void handleRoot() {
   server.send_P(200, "text/html; charset=utf-8", webpage);
 }
 void setup() {
+  Serial.begin(115200);
+  delay(200);
   allLinesHiZ();
   if (!connectNetwork()) {
     while (true) { allLinesHiZ(); delay(1000); }
@@ -225,6 +227,9 @@ void setup() {
     server.send(200,"text/plain","STOP: six scan GPIOs Hi-Z; CH5/GPIO10 LOW");
   });
   server.begin();
+  Serial.println(WiFi.getMode() == WIFI_STA ? "WiFi client mode" : "WiFi AP mode");
+  Serial.print("Open mapper at http://");
+  Serial.println(WiFi.getMode() == WIFI_STA ? WiFi.localIP() : WiFi.softAPIP());
 }
 void loop() {
   server.handleClient();
