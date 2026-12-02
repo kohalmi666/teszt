@@ -118,3 +118,24 @@ A nyilvános STC-1000 kézikönyvek és termékábrák alapján a háromjegyű p
 - https://m.media-amazon.com/images/I/91GQpPIjeWL.pdf
 
 A felhasználó kifejezetten elengedte a fénykép bekérését és a teljes vizuális azonosságot. A következő fejlesztési lépés a sematikus, kattintható SVG/HTML előlap és a kijelölések lépésenkénti mentése. Ez a UI-specifikáció nem változtat az elektromos biztonsági korlátozásokon: GPIO-teszt csak az eredeti kontroller leválasztásának és az áramkorlátozásnak az ellenőrzése után.
+
+
+## Első kattintható LED-mapper firmware elkészült
+
+Új különálló Arduino sketch:
+`esp32c3_led_mapper/esp32c3_led_mapper.ino`
+
+GitHub:
+https://github.com/kohalmi666/teszt/blob/main/esp32c3_led_mapper/esp32c3_led_mapper.ino
+
+Funkciók:
+- STC-1000-szerű háromjegyű SVG kijelző, minden számjegyen külön a–g szegmens és tizedespont;
+- külön kattintható °C, °F, COOL, HEAT és SET;
+- több elem egyidejű kijelölése, kijelölés törlése, „Semmi nem világít” és „Több LED világít” állapot;
+- 42 sorszámozott címkézési lépés, előző/következő, mentés, visszavonás;
+- böngésző localStorage mentés, JSON és CSV export;
+- Wi-Fi STA, ha a felhasználó kitölti a hitelesítő adatokat, egyébként saját AP: `STC1000-LED-Mapper`, alapértelmezett jelszó: `CHANGE-ME-1234` (feltöltés előtt cserélendő).
+
+Fontos implementációs határ: a 42 lépés ebben az első verzióban csak címkézési hely, nem 42 tényleges elektromos GPIO-minta. A sketch szándékosan nem állítja kimenetre és nem hajtja meg a kijelző GPIO-it. Így a webes felület tesztelhető anélkül, hogy ismeretlen LED-áramkorlátozás mellett elektromos kockázatot vállalnánk. A tényleges mintagenerátort csak a kijelző áramkorlátozásának és az eredeti vezérlő leválasztásának ellenőrzése után szabad megírni.
+
+Telepítés: Arduino IDE-ben nyisd meg az `esp32c3_led_mapper.ino` fájlt, válaszd ki az ESP32-C3 SuperMini lapot, töltsd fel. Alapértelmezésben csatlakozz a `STC1000-LED-Mapper` Wi-Fi hálózathoz a sketchben megadott jelszóval, majd nyisd meg a soros monitoron kiírt AP-címet (általában `http://192.168.4.1`). A Wi-Fi jelszót feltöltés előtt változtasd meg. A firmware Arduino-ESP32 core 3.x-re készült; ebben a környezetben fizikai boardon történő fordítás/feltöltés még nem volt ellenőrizhető.
