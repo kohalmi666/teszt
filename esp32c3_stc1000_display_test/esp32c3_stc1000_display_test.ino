@@ -121,7 +121,7 @@ const src=document.getElementById('src'),snk=document.getElementById('snk');
 pins.forEach((p,i)=>{src.add(new Option('CH'+(i+1)+' · GPIO'+p,i));snk.add(new Option('CH'+(i+1)+' · GPIO'+p,i));});
 src.value='0';snk.value='1';
 const pulse=document.getElementById('pulse');
-function showDuty(){const us=Number(pulse.value);document.getElementById('pulseValue').textContent=us+' µs';document.getElementById('dutyValue').textContent=(us/4000*100).toFixed(2).replace(/0+$/,'').replace(/\\.$/,'')+'%'}
+function showDuty(){const us=Number(pulse.value);document.getElementById('pulseValue').textContent=us+' µs';document.getElementById('dutyValue').textContent=(us/4000*100).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'%'}
 pulse.addEventListener('input',showDuty);showDuty();
 function updatePairGrid(){const box=document.getElementById('pairs');box.innerHTML='';pins.forEach((p,i)=>pins.forEach((q,j)=>{if(i===j)return;const d=document.createElement('div');d.className='cell';d.textContent=''+(i+1)+' → '+(j+1);box.appendChild(d)}))}
 async function startTest(){if(src.value===snk.value){alert('A forrás és a nyelő nem lehet ugyanaz.');return}
