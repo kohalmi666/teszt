@@ -879,3 +879,23 @@ Vagyis a CH4 LOW nyelő mellett **a CH1, CH2, CH3, CH5, CH6 és CH7 mind ugyanaz
 **Modellkezelés:** a hat párt most még nem emeljük be hat külön bizonyított D1_g kapcsolatként a KNOWN_PAIRS modellbe. A megfigyelések rögzítése nem azonos a topológia bizonyításával. A következő vizsgálatnál a forráspárokat egyenként, azonos beállításokkal és a teljes kijelzőkép figyelésével kell ellenőrizni; a halvány szegmenseket is fel kell jegyezni.
 
 **Biztonság:** műszeres árammérés és igazolt áramkorlátozás nélkül a további tesztimpulzus legfeljebb 200 us (5% duty, 4 ms periódus mellett) legyen. Az eredeti kontroller kimeneteit a további teszt előtt elektromosan le kell választani, vagy bizonyított Hi-Z állapotba kell hozni, hogy ne hajtsanak egymás ellen és ne torzítsák a mérést.
+
+
+## Pontosítás: a CH4 nyelővel végzett teljes hatforrásos próba – 2026-12-02
+
+A felhasználó megerősítette, hogy ezt a hat kombinációt ugyanabban a mérési körben, azonos szereposztással vizsgálta: a CH4 minden esetben nyelő (LOW), a másik kiválasztott csatorna pedig forrás (HIGH). Mind a hat kombináció ugyanazt a halvány szegmenst adta:
+
+| Forrás (HIGH) | Nyelő (LOW) | Teljes kijelzőn megfigyelt eredmény |
+|---|---|---|
+| CH1 | CH4 | D1_g halványan |
+| CH2 | CH4 | D1_g halványan |
+| CH3 | CH4 | D1_g halványan |
+| CH5 | CH4 | D1_g halványan |
+| CH6 | CH4 | D1_g halványan |
+| CH7 | CH4 | D1_g halványan |
+
+Ez tehát nem hét csatorna forrásként való próbája: **hat különböző forráscsatornát vizsgáltak egyetlen közös, CH4-es nyelővel**. A felhasználó egyértelmű pontosítása szerint mindegyik esetben az első nagy számjegy középső vízszintes szegmense (D1_g) világított halványan.
+
+Az eredmény erősíti, hogy a CH4 nyelővel és a jelenlegi mérési elrendezésben sokféle forráskombináció mellett is megjelenik D1_g. Mivel a fény minden esetben halvány, ebből még nem következik, hogy mind a hat forráscsatorna önálló, teljes értékű meghajtóútja ennek a LED-nek. A közös panelhálózat, parazita/kerülő áramút, Hi-Z viselkedés vagy az eredeti vezérlőhöz való csatlakozás hatása továbbra is lehetséges, de egyik sincs bizonyítva.
+
+A hat megfigyelést rögzítjük, de nem vesszük fel őket automatikusan hat külön, validált LED-párként a `KNOWN_PAIRS` modellbe. A további értelmezésnél a teljes kijelzőképet és a halvány fényeket is figyelembe kell venni. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us / 5% maradjon; a 400 us / 10% korábbi próba nem bizonyít biztonságos tartós áramot.
