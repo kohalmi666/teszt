@@ -1435,3 +1435,37 @@ Az egyes állapotok teljes kijelzőképét együtt rögzítsük (D1, D2, D3, pon
 2. A következő adatfelvételhez módosítsuk a felületet úgy, hogy ugyanaz az elem külön „erős” és „halvány” állapotban legyen jelölhető, vagy vezessünk be külön fényerő-osztályozó mezőt.
 3. A korábbi CSV-ket ne írjuk át emlékezetből; a régi címkéket őrizzük meg eredeti formájukban, és ezt a megfigyelési bizonytalanságot kapcsoljuk hozzájuk.
 4. A következő elemzésben a bright és dim címkéket külön vizsgáljuk. A teljes háromkarakteres kijelzővektor maradjon az értékelés alapja.
+
+
+## A Charlieplexing-hipotézis kritikus újraértékelése – 2026-12-02
+
+A felhasználó jogosan megkérdőjelezte, hogy az eredeti kontroller valóban egyszerű, egy HIGH és egy LOW vezetékkel meghajtott irányított LED-párokként működteti-e a kijelzőt. Az eddigi következtetés túl erősen támaszkodott a páronkénti megfeleltetésekre; a Charlieplexing-szerű viselkedés továbbra is lehetséges, de nem kezelhető igazolt fő modellként.
+
+### Miért nem elég a 30 pár eredménye?
+
+- Hat aktív vezeték mellett 6 × 5 = 30 irányított HIGH→LOW pár van. A célzott pártesztben 20 lépéshez került címke, 10 lépésben nem történt kijelölés. Mivel ezekben az üres sorokban a `special` mező is üres volt, a 10 pár nem tekinthető bizonyítottan negatívnak.
+- A felhasználó pontosítása szerint az utóbbi mérésekben többnyire csak az erős fényeket jelölte; a halvány fények száma azonban a felhasználó megítélése szerint nem volt olyan nagy, hogy önmagában megmagyarázza az összes hiányzó kombinációt. Ezt az ellenvetést nyitva kell hagyni, nem szabad minden eltérést a fényerő-küszöbre visszavezetni.
+- A célzott firmware mesterségesen egyetlen HIGH, egyetlen LOW és négy Hi-Z állapotot állított elő. Ez csak azt vizsgálta, hogy a kijelző és a továbbra is csatlakoztatott eredeti vezérlő ebben a mesterséges állapotban mit mutat. Nem bizonyítja, hogy az eredeti kontroller is így hajtja a kijelzőt.
+- A 62 állapotú mérésben a többi négy scan vezeték is aktív OUTPUT volt; a 30-as célzott pártesztben ezek Hi-Z állapotban voltak. A két mérés topológiája tehát eltér, és a két adatsor közötti egyezés nem bizonyítja azonos eredeti meghajtási elv használatát.
+
+### Nyitva tartandó alternatívák
+
+1. Egyszerű irányított pár-/Charlieplexing-hálózat, amelyben nem minden lehetséges párhoz tartozik külön LED.
+2. Többvonalas meghajtás: egyes LED-ek csak több HIGH és LOW vezeték együttes állapotában kapnak megfelelő áramot.
+3. Multiplexelt, időben váltakozó meghajtás, ahol a vonalak szerepe és kombinációja fázisonként változik.
+4. A kijelző saját hálózatának és a továbbra is csatlakoztatott eredeti kontroller kimeneti fokozatainak kölcsönhatása, amely az ESP32 mesterséges tesztállapotaiban is befolyásolja a megfigyelést.
+
+Ezek közül jelenleg egyik sem bizonyított teljes modell. A korábbi 62 állapotú adatokban látott 16 stabil HIGH→LOW címke-hozzárendelés valós mintázat, de önmagában nem elég a teljes meghajtási topológia azonosítására.
+
+### Módosított következtetés
+
+A jelenlegi adatokból nem állítható biztosan, hogy az eredeti kontroller egyszerű Charlieplexinggel hajtja a kijelzőt. A párteszt eredményeit részleges, adott tesztfeltételek mellett megfigyelt összefüggésként kell kezelni, nem végleges GPIO-pár → LED bekötési térképként. A több-GPIO-s mérések és a hullámformák együttes, fázishelyes elemzése fontosabbá válik, mint egy újabb, azonos logikájú párteszt.
+
+### Következő elemzési lépések – új firmware készítése előtt
+
+1. A meglévő 30, 62, 60, 180 és 210 állapotú eredményeket meghajtási topológia szerint külön kell tartani; ne olvasszuk össze őket egyetlen pártérképpé.
+2. A 62 állapotú mérésnél minden LED címkéjének előfordulását a teljes hatbites maszk függvényében kell vizsgálni, és meg kell nézni, hogy az adott LED valóban egyetlen HIGH→LOW pár feltételét követi-e, vagy további vonalak állapotától is függ.
+3. A több-GPIO-s adatoknál tesztelni kell, hogy a megfigyelt LED-halmaz előrejelezhető-e az egyedi párok uniójából. A korábbi 180/210 adatok már jelentős eltérést mutattak, ezért az egyszerű szuperpozíciós modell nem tekinthető megfelelőnek.
+4. A CH1–CH7 eredeti vezérlő és kijelző közötti elektromos kapcsolatának tisztázása nélkül ne készüljön újabb aktív, ellentétes kimeneteket használó mérőfirmware, és ne javasoljuk annak futtatását.
+5. A következő mérés tervezése előtt a meglévő hullámforma-CSV-ket és a 62 állapotú teljes címkézést kell újraelemezni; új hardveres teszt csak az elemzés után indokolt.
+
