@@ -118,12 +118,14 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <circle class="segment" data-key="D1_dp" cx="355" cy="94" r="13"/>
 <circle class="segment" data-key="D2_dp" cx="603" cy="374" r="13"/>
 <circle class="segment" data-key="D3_dp" cx="879" cy="369" r="11"/>
+<!-- A Celsius fokjel külön fizikai szegmens, nem része a C betűnek -->
+<circle class="segment" data-key="unit_degree" cx="868" cy="115" r="11"/>
 <!-- Bal oldali négy külön jelző: funkciójuk még nincs megfejtve -->
 <circle class="segment" data-key="AUX1" cx="35" cy="110" r="13"/>
 <circle class="segment" data-key="AUX2" cx="72" cy="110" r="13"/>
 <rect class="segment" data-key="AUX3" x="26" y="205" width="60" height="35" rx="1"/>
 <circle class="segment" data-key="AUX4" cx="40" cy="374" r="13"/>
-<text class="indicator-text" data-key="unit_C" x="1020" y="145" font-size="38">°C</text>
+<text class="indicator-text" data-key="unit_C" x="1020" y="145" font-size="38">C</text>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
 <div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
