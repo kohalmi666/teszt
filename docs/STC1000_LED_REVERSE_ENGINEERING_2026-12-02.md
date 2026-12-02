@@ -137,7 +137,7 @@ A nyers CSV gépi feldolgozásával:
 - 180 rekordból 170 több kijelzőelemet felsoroló eredmény, 8 egyetlen elemet felsoroló eredmény és 2 üres mező (31. és 60. lépés) adódik.
 - A 170 több elemes rekord az összes lépés 94,4%-a. Ez a mérés nem adott tiszta, egy GPIO-állapothoz egyetlen LED-et rendelő megfeleltetést.
 - A 180 lépésben összesen 20 különböző címke fordult elő.
-- Előfordulások: D1_g 35, D2_f 35, D1_c 34, D3_f 34, AUX2 33, D1_dp 32, unit_degree 32, D2_dp 32, D1_a 32, D2_g 32, D1_f 32, D1_b 31, D3_d 31, D2_d 30, D1_e 30, D3_e 30, D2_b 29, AUX3 29. (A teljes címkelista a nyers CSV-ben ellenőrizhető; a fenti összesítés az előfordulások számát tartalmazza.)
+- Előfordulások: D1_g 35, D2_f 35, D1_c 34, D3_f 34, AUX2 33, D1_dp 32, unit_degree 32, D2_dp 32, D1_a 32, D2_g 32, D1_f 32, D1_b 31, D3_d 31, AUX1 31, D2_d 30, D1_e 30, D3_e 30, D2_a 32, D2_b 29, AUX3 29. (Mind a 20 előforduló címke szerepel a felsorolásban.)
 - Nem fordult elő: D1_topdot, D1_d, D2_c, D2_e, D3_a, D3_b, D3_c, D3_g, D3_dp, AUX4, unit_C.
 
 ### Blokkonkénti eredmény
