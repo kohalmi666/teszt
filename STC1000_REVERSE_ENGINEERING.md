@@ -299,3 +299,39 @@ A parmodell a logikai HIGH biteket forrasnak, a LOW biteket nyelonek tekinti. A 
 - Az osszevetett 11 hullamforma: az aktualis `analysis/phase-diff-diagnostics` agon levo `stc1000_capture_*.csv` fajlok.
 
 A kovetkezo elemzesi lepes nem ujabb GPIO-elmelet vagy hardveres meres: a fazisprofilok kozotti konkret elteresekhez kell hozzarendelni a 20 parmodell jeloltjeit, es ellenorizni, hogy a teljes harom karakteres kijelzokepre vonatkozo valtozasok konzisztensek-e. A modell jeloltjeit nem szabad valos LED-allapotkent kezelni, amig nincs optikai/fizikai megerosites.
+
+
+## A 21.8/21.9 es 22.1/22.4 faziskulonbsegek LED-par jeloltjeinek konkret vizsgalata (2026-12-02)
+
+A ket azonos egesz homersekletu felvetelpar mind a negy CSV-jet ujra feldolgoztam. A fajlonkenti korabban becsult periodusokkal (21.8: 4011.4 us; 21.9: 4011.0 us; 22.1: 4011.8 us; 22.4: 4010.9 us) 80 fazisrekeszre hajtottam a mintakat. A ket profil kozotti legjobb korbeforgatott illesztest a teljes 7 bites maszk konfidenciasulyozott Hamming-tavolsaga alapjan valasztottam ki. Ezutan minden eltero fazisrekesz teljes maszkjat visszaforditottam a 20 ismert iranyitott LED-par modelljere.
+
+### Eredmeny
+
+| Felvetelpar | Legjobb faziseltolas | Elteto rekeszek | Elteto bit | Fazisprofil-hasonlosag |
+|---|---:|---:|---|---:|
+| 21.8 / 21.9 | 52 / 80 rekesz | 2 | csak CH4 | 99,61% |
+| 22.1 / 22.4 | 48 / 80 rekesz | 5 | csak CH4 | 99,06% |
+
+A 21.8/21.9 parban a 21.8-as profil 68-69. fazisrekeszeben stabilan `0x08` szerepel (konfidencia 0,99 es 0,98), mig az illesztett 21.9-es rekeszekben `0x00` (0,97 es 0,94). A 22.1/22.4 parban a 66-70. fazisrekeszben a 22.1-es oldalon `0x00`, a 22.4-es oldalon `0x08` szerepel. Az 5 eltero rekesz konfidenciaja a 22.4-es oldalon 0,73; 0,99; 0,79; 0,99; 0,96.
+
+### A fizikai LED-par modell mit mond a CH4-rol?
+
+A `0x08` teljes vezetekmaszkban csak CH4 HIGH, a tobbi csatorna LOW. A 20 ismert iranyitott par ezt a maszkot az alabbi negy fizikai LED-nevvel hozza kapcsolatba:
+
+- `D1_b` – elso karakter b szegmense;
+- `D2_a` – masodik karakter a szegmense;
+- `D3_e` es `D3_f` – harmadik karakter e es f szegmense.
+
+Ez a negy elem a korabbi fizikai parscanbol szarmazo modell szerinti jelolthalmaz, nem bizonyitott egyideju fenylista. A ket felvetelparban a teljes 7 bites allapotvektor egyetlen bitje, a CH4 valtozik, ezert a jelenlegi adatok **nem valasztjak szet ezt a negy jeloltet**. A CH4-es elteres tehat nem nevezheto egyszeruen egyetlen tizedespontnak vagy egyetlen karakter szegmensenek.
+
+A `0x00` maszkhoz nincs ismert par-jelolt, de ezt nem szabad ugy ertelmezni, hogy a kijelzo biztosan sotet: a logikai LOW nem mondja meg, hogy az adott MCU-lab aktiv LOW kimenet vagy Hi-Z, es a 20 paros tabla sem teljes.
+
+### A teljes kijelzokep szempontjabol
+
+A fazisprofilokban az eltero ket, illetve ot rekeszen kivul a teljes 7 bites maszkok egyeznek az illesztes utan. A szomszedos rekeszekben ugyanazok a maszkcsaladok jelennek meg mindket felvetelben, peldaul `0x60` (D1_c/D1_g/D2_f/D2_g/D3_d jeloltek), majd a CH4-es `0x08` szakasz, illetve mas fazisokban `0x2F` (D1_a/D1_b/D1_e jeloltek), `0x40` (D1_c/D1_f/D1_g/D3_d jeloltek), `0x04` (AUX3/D1_e/D2_b/D2_dp jeloltek) es `0x20` (D1_a/D2_f/D2_g jeloltek). Vagyis nem egy-egy karakter izolalt bitjet vizsgaltam: minden fazisban a teljes CH1..CH7 vektort hasonlitottam, es a jelolt LED-eket ehhez a teljes maszkhoz rendeltem.
+
+A 20 paros modell azonban tobb LED-jeloltet rendelhet egy maszkhoz, es a LOW/Hi-Z ketertelmu. Ezert a maszkok sorozata meg nem allitja elo bizonyosan a harom karakter optikai kepet. A legszigorubb kovetkeztetes: a tizedesjegyben eltero felvetelparokban egy rovid, stabil CH4-es fazisablak jelenik meg vagy tunik el; a korabbi fizikai parscan szerint ez az ablak a `D1_b`, `D2_a`, `D3_e`, `D3_f` jeloltek valamelyikehez vagy ezek multiplexelt kombinaciojahoz kotheto.
+
+### Kovetkeztetes es kovetkezo elemzesi irany
+
+A ket par egymastol fuggetlenul ugyanazt a CH4-es mintat adja, ami erosebb bizonyitek, mint egyetlen felvetelpar. Ugyanakkor a CH4 -> konkret fizikai LED megfeleltetes tovabbra sem egyertelmu. A kovetkezo hasznos, mar adatbol elvegezheto lepes a 20 paros modell teljes idobeli sorozatanak vizsgalata: a CH4-es fazisablak elotti es utani maszkvaltasok sorrendjet kell osszevetni a harom karakter ismert szegmenskombinacioival, es megnezni, hogy a negy jelolt kozul melyik marad konzisztens mindket parban. Nem kerunk GPIO-irany/Hi-Z merest, mert az a jelenlegi lehallgatasbol nem hozzaferheto.
