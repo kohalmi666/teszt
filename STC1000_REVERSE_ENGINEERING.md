@@ -577,3 +577,35 @@ A felhasználó külön jelezte, hogy ebben a projektben **nem szabad Serial kom
 - a Wi-Fi IP-címét sem Serial monitoron kell közölni. A CL/STA hálózati mód maradjon, AP módot nem szabad indítani.
 
 A legutóbbi 42-páros firmware-változatban bevezetett Serial-sorok ezért nem tekinthetők elfogadható megoldásnak; a felhasználó ezeket a saját példányában már kikommentelte. Ezt a korlátozást a következő kódmódosításoknál alapértelmezett projektkövetelményként kell kezelni.
+
+
+## CH4→CH5 célzott próba – nincs látható LED-fény (2026-12-02)
+
+A felhasználó a webes kezelőfelületen a **CH4 / GPIO1 forrás (HIGH) → CH5 / GPIO10 nyelő (LOW)** irányt választotta. A visszajelzett állapot:
+
+- `timer_ready=true`
+- `drive_enabled=true`
+- `source=CH4 GPIO1`
+- `sink=CH5 GPIO10`
+- `pulse_width_us=100`
+- `frame_period_us=4000`
+- `duty_percent=2.5`
+- `pulse_count=18144`
+- `all_other_lines=Hi-Z`
+- A felhasználó megfigyelése: **nem világít semmi**.
+
+A 18 144 impulzus 4 ms-os periódussal kb. 72,6 másodpercnyi folyamatos tesztnek felel meg. A státusz azt igazolja, hogy a firmware engedélyezett állapotban futtatja az időzített meghajtási ciklust; önmagában nem igazolja a GPIO-k fizikai feszültségszintjét vagy a panelen átfolyó LED-áramot.
+
+A korábbi 42-es mérésben a CH4→CH5 irány frissebb CSV-bejegyzése `multiple` volt, a régebbi feljegyzésben viszont üres eredmény szerepelt. Ezért a mostani sötét kijelző alapján a CH5 szerepe nem zárható ki, és a pár nem rendelhető hozzá LED-hez.
+
+### Következő izolált ellenőrzés
+
+Elsőként ugyanazzal a 100 µs / 4000 µs időzítéssel a **fordított irányt** kell kipróbálni:
+
+**CH5 / GPIO10 forrás (HIGH) → CH4 / GPIO1 nyelő (LOW).**
+
+A két próba között csak a forrás és a nyelő cserélődjön; így a polaritás hatása külön vizsgálható. Ha ez sem ad látható fényt, a következő lépés előtt a GPIO1 és GPIO10 tényleges HIGH/LOW feszültségét kell megmérni a panelhez képest, illetve ellenőrizni a közös GND-t és a vezetékazonosítást. A 100 µs-os impulzus láthatósága is lehet korlátozó tényező, de az impulzusszélességet ne növeljük addig, amíg az áramkorlátozás és az eredeti vezérlőtől való elektromos leválasztás nincs igazolva.
+
+### Firmware-korlátozás ellenőrzése
+
+A esp32c3_stc1000_display_test.ino fájlból eltávolítottam az összes Serial-alapú naplózást. A Wi-Fi mód továbbra is kizárólag kliens (STA/CL); AP mód nincs. A p.c include és a benne használt hálózati változók változatlanok.
