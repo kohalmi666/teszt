@@ -2,8 +2,8 @@
   STC-1000 LED mapper with REAL GPIO pair drive.
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
   Six scanned display lines: GPIO {6, 7, 0, 1, 20, 21}; GPIO10 (CH5) is held LOW as a possible enable line.
-  Each of the 60 steps drives one three-line combination among six lines: one source HIGH and two sinks LOW. GPIO10 (CH5) stays OUTPUT LOW.
-  Static drive: one directed GPIO pair remains active until the next step or STOP.
+  The 20 possible three-line groups are each tested in all three polarities: each selected line is HIGH once while the other two are LOW. GPIO10 (CH5) stays OUTPUT LOW.
+  Static drive: the selected three GPIO states remain active until the next step or STOP.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -32,16 +32,21 @@ static void allLinesHiZ() {
 }
 static bool tripleForStep(int step, uint8_t &source, uint8_t &sink1, uint8_t &sink2) {
   if (step < 0 || step >= 60) return false;
-  source = step / 10;
-  uint8_t pairIndex = step % 10;
-  for (uint8_t i = 0; i < 5; ++i) {
+  const uint8_t tripleIndex = step / 3;
+  const uint8_t highPosition = step % 3; // mindhárom kiválasztott GPIO egyszer HIGH is lesz
+  uint8_t triple[3] = {0, 0, 0};
+  uint8_t index = 0;
+  for (uint8_t i = 0; i < 4; ++i) {
     for (uint8_t j = i + 1; j < 5; ++j) {
-      if (pairIndex == 0) {
-        sink1 = i >= source ? i + 1 : i;
-        sink2 = j >= source ? j + 1 : j;
-        return true;
+      for (uint8_t k = j + 1; k < 6; ++k) {
+        if (index++ == tripleIndex) {
+          triple[0] = i; triple[1] = j; triple[2] = k;
+          source = triple[highPosition];
+          sink1 = triple[(highPosition + 1) % 3];
+          sink2 = triple[(highPosition + 2) % 3];
+          return true;
+        }
       }
-      --pairIndex;
     }
   }
   return false;
@@ -100,7 +105,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 60</div>
-<p class="status" id="driveInfo">Egy GPIO HIGH, két GPIO LOW; GPIO10 (CH5) fix LOW, a többi vonal Hi-Z.</p>
+<p class="status" id="driveInfo">Minden három-GPIO csoport mindhárom HIGH-helyzete sorra kerül; a másik két kiválasztott GPIO LOW, CH5 fix LOW.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -145,19 +150,20 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 30 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 60 lépés mindegyike tényleges GPIO-meghajtás: egy vonal HIGH, két vonal LOW, és ez az állapot a következő lépésig vagy STOP-ig fennmarad. A másik három vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 60 lépés a 6 GPIO-ból választható 20 háromvonalas csoport mindhárom polaritását teszteli: a csoport egyik vonala HIGH, a másik kettő LOW, és mindhárom HIGH-helyzet szerepel. A másik három vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
-const TOTAL_STEPS=60, STORAGE_KEY="stc1000-led-mapper-ch5low-triple-v1";
+const TOTAL_STEPS=60, STORAGE_KEY="stc1000-led-mapper-ch5low-triple-polarities-v2";
 const elements=[...document.querySelectorAll("[data-key]")];
 let step=0, selected=new Set(), special=null, records=loadRecords();
 function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch(e){return {}}}
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- const pins=[6,7,0,1,20,21], src=Math.floor(step/10), pair=step%10;
- let idx=0, lo1=0, lo2=1;
- outer: for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){if(idx++===pair){lo1=i>=src?i+1:i;lo2=j>=src?j+1:j;break outer}}
+ const pins=[6,7,0,1,20,21], tripleIndex=Math.floor(step/3), highPosition=step%3;
+ let idx=0, triple=[];
+ outer: for(let i=0;i<4;i++) for(let j=i+1;j<5;j++) for(let k=j+1;k<6;k++){if(idx++===tripleIndex){triple=[i,j,k];break outer}}
+ const src=triple[highPosition], lo1=triple[(highPosition+1)%3], lo2=triple[(highPosition+2)%3];
  document.getElementById("driveInfo").textContent="HIGH: GPIO"+pins[src]+" · LOW: GPIO"+pins[lo1]+" és GPIO"+pins[lo2]+" · CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
