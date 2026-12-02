@@ -1141,3 +1141,28 @@ Ez a 62 állapot új, nem redundáns tesztosztály a 180-as ötös méréshez k�
 3. Az új CSV minden sorához megőrizni a teljes kijelzőelem-halmazt, az üres és explicit none állapotokat külön kezelve.
 4. A 62 állapot eredményeit a 30-as párteszt és a 60/180/210 tesztek dokumentált eredményei mellé, külön mérési sorozatként illeszteni; a teljes háromkarakteres célvektor maradjon az értékelés alapja.
 5. A hat-GPIO-s tesztből csak ténylegesen megfigyelt kombinációkra szabad következtetni; a hiányzó nyers 60/180/210 CSV-k továbbra sem tekinthetők elérhetőnek.
+
+
+## 62 állapotú, hat aktív GPIO-s firmware elkészült – 2026-12-02
+
+A felhasználó kérésére elkészült és a `main` ágra került az új teljes hatvonalas kombinációs teszt:
+- Fájl: `esp32c3_led_mapper/esp32c3_led_mapper.ino`
+- Firmware commit: `5ab15968e57177b310a7bc9987c0a36f91e2ce4e` (`5ab1596`)
+- A hat aktív vonal sorrendje változatlan: GPIO `{6, 7, 0, 1, 20, 21}` = CH1–CH4, CH6–CH7.
+- GPIO10 / CH5 végig OUTPUT LOW; nincs benne a 6 bites maszkkombinációkban.
+- A 62 tesztlépés a 6 bit összes nem homogén maszkja: `highMask = step + 1`, azaz `1..62`. A `0b000000` (mind LOW) és `0b111111` (mind HIGH) állapot kimarad. Ez 62 állapot, mindegyikben legalább egy HIGH és legalább egy LOW.
+- Aktív lépésben mind a hat scan GPIO OUTPUT. A kód először beállítja a kimeneti latch-eket, majd OUTPUT módba teszi a hat vonalat. Következő lépéskor előbb mind a hat scan vonal Hi-Z állapotba kerül, CH5 pedig fix LOW marad.
+- A webes kezelőfelület 62 lépést mutat, a HIGH/LOW GPIO-listákat automatikusan jeleníti meg, és külön localStorage kulcsot használ: `stc1000-led-mapper-six-line-all-mixed-masks-v1`, így nem keveri össze a korábbi 180 lépéses adatokkal.
+- Az API a `step=0..61` tartományt fogadja; a STOP a hat scan vonalat Hi-Z-re teszi, CH5 LOW marad.
+
+### Ellenőrzés és korlátok
+A commit utáni GitHub-visszaolvasás megerősítette: 62-es lépéshatár, `step+1` maszkképzés, mind a hat GPIO OUTPUT módba állítása, 62 lépéses UI, és a régi `quintForStep` függvény eltávolítása. Ez forráskód-ellenőrzés, nem fordítás és nem hardveres validáció; a firmware-t ESP32-C3-on még le kell fordítani és óvatosan tesztelni.
+
+**Biztonsági megjegyzés:** a 62 állapot mind a hat scan vonalat egyszerre hajtja HIGH/LOW kimenetként. Ezt csak az eredeti vezérlő kimeneteiről leválasztott kijelzőn szabad kipróbálni. Első futtatáskor korlátozott táplálással/áramfelügyelettel és hőmérséklet-ellenőrzéssel induljon; a korábbi megaohmos VCC/GND mérés önmagában nem bizonyítja az egyidejű GPIO-meghajtás biztonságát.
+
+### Következő munkafolyamat
+1. A 62 állapotú firmware lefordítása ESP32-C3 SuperMini célra, a `p.c` Wi-Fi deklarációival.
+2. Ellenőrizni, hogy a web UI minden lépésnél a helyes HIGH/LOW pinlistát mutatja, és a STOP mind a hat scan GPIO-t Hi-Z-re teszi.
+3. Az eredeti STC1000 vezérlőt leválasztva, áramfelvételt figyelve futtatni a 62 lépést, majd a teljesen megvilágított elemlistákat exportálni.
+4. Az eredményeket három karakter, tizedespontok, fokjel, °C és AUX/Cool/Heat/Set jelzők együttes vektoraként elemezni; tilos az egyes számjegyeket izoláltan minősíteni.
+5. A hatvonalas eredményeket a korábbi 30/60/180/210 tesztek dokumentált adataival összevetni, és külön jelezni, ha valamely régi nyers CSV hiányzik.
