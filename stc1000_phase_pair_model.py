@@ -4,7 +4,9 @@
 The model is conditional: CH columns contain logic levels only, not GPIO direction
 or high-impedance state. A predicted LED label means that its known HIGH->LOW
 pair is present in the mask if HIGH/LOW levels correspond to source/sink roles.
-It is not a direct optical decode.
+Most pairs originate from earlier pair scans; the CH5->CH3 and CH5->CH4 pairs
+were added from later direct optical tests (repeated and duty-dependent).
+It is not a complete or universal optical decode.
 """
 from __future__ import annotations
 
@@ -36,8 +38,13 @@ KNOWN_PAIRS = {
     (0, 7): "AUX3",
     (1, 7): "D3_e",
     (21, 7): "D3_d",
+    # Direct optical confirmation, 2026-12-02:
+    # CH5/GPIO10 HIGH -> CH3/GPIO0 LOW lights D1_c.
+    # CH5/GPIO10 HIGH -> CH4/GPIO1 LOW lights D1_g.
+    (10, 0): "D1_c",
+    (10, 1): "D1_g",
 }
-SCAN_CHANNELS = (0, 1, 2, 3, 5, 6)  # CH5/GPIO10 is not in the 20-pair map.
+SCAN_CHANNELS = tuple(range(7))  # CH1..CH7, including CH5/GPIO10.
 
 
 def load_masks(path: Path) -> tuple[list[float], list[int]]:
