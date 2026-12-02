@@ -860,3 +860,22 @@ Ez azt jelenti, hogy a D1_g megvilágítása a jelenlegi kísérletben nem egyet
 A CH5→CH4 eredmény korábbi ismételt és fényerő-változtatásos megfigyelései ettől függetlenül megmaradnak. A CH6→CH4 és CH7→CH4 új eredményét még nem tekintjük ismétlésekkel validáltnak. A három párt külön soron kell nyilvántartani, és nem szabad a további forráspárokat automatikusan ugyanilyen viselkedésűnek feltételezni.
 
 A modellben egyelőre nem bővítjük a bizonyított LED-párokat: a több forráscsatorna miatt előbb kontrollált ismétlés szükséges azonos impulzusbeállítással. Minden esetben a teljes kijelzőképet kell figyelni, a halvány elemeket is beleértve. Műszeres árammérés nélkül a további vizsgálat impulzusszélessége legfeljebb 200 us legyen.
+
+
+## CH4 LOW mellett mind a hat másik csatorna ugyanazt a D1_g szegmenst gyújtja – 2026-12-02
+
+A felhasználó újabb pontosítása szerint a korábban rögzített CH5→CH4, CH6→CH4 és CH7→CH4 megfigyelés mellett **CH1→CH4, CH2→CH4 és CH3→CH4 is ugyanazt a halvány elemet, az első nagy számjegy középső vízszintes szegmensét (D1_g) gyújtja**.
+
+A jelenlegi teljes megfigyelési lista tehát:
+- CH1 / GPIO6 HIGH → CH4 / GPIO1 LOW: halvány D1_g
+- CH2 / GPIO7 HIGH → CH4 / GPIO1 LOW: halvány D1_g
+- CH3 / GPIO0 HIGH → CH4 / GPIO1 LOW: halvány D1_g
+- CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW: D1_g (korábban 3/3 ismétléssel is megfigyelt)
+- CH6 / GPIO20 HIGH → CH4 / GPIO1 LOW: halvány D1_g
+- CH7 / GPIO21 HIGH → CH4 / GPIO1 LOW: halvány D1_g
+
+Vagyis a CH4 LOW nyelő mellett **a CH1, CH2, CH3, CH5, CH6 és CH7 mind ugyanazt a D1_g szegmenst eredményezi**. Ez erősen megkérdőjelezi az egyszerű, kizárólagos egy-LED–egy-irányított-GPIO-pár modellt. A megfigyelés önmagában nem dönti el, hogy a háttérben közös panelhálózat, több áramút, lebegő/Hi-Z állapot, az eredeti vezérlőhöz való csatlakozás vagy más mérési kölcsönhatás áll-e.
+
+**Modellkezelés:** a hat párt most még nem emeljük be hat külön bizonyított D1_g kapcsolatként a KNOWN_PAIRS modellbe. A megfigyelések rögzítése nem azonos a topológia bizonyításával. A következő vizsgálatnál a forráspárokat egyenként, azonos beállításokkal és a teljes kijelzőkép figyelésével kell ellenőrizni; a halvány szegmenseket is fel kell jegyezni.
+
+**Biztonság:** műszeres árammérés és igazolt áramkorlátozás nélkül a további tesztimpulzus legfeljebb 200 us (5% duty, 4 ms periódus mellett) legyen. Az eredeti kontroller kimeneteit a további teszt előtt elektromosan le kell választani, vagy bizonyított Hi-Z állapotba kell hozni, hogy ne hajtsanak egymás ellen és ne torzítsák a mérést.
