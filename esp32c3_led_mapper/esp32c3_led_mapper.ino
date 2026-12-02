@@ -3,7 +3,7 @@
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
   Seven display lines: GPIO {6, 7, 0, 1, 10, 20, 21}.
   Each of the 42 steps drives one directed pair: source HIGH, sink LOW.
-  5 ms pulse every 10 ms (50% duty); all other lines are true high impedance.
+  Static drive: one directed GPIO pair remains active until the next step or STOP.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -15,13 +15,10 @@ static const char* AP_SSID = "STC1000-LED-Mapper";
 static const char* AP_PASSWORD = "stc1000test";
 static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
 static constexpr uint8_t LINE_COUNT = 7;
-static constexpr uint32_t PULSE_PERIOD_US = 10000;
-static constexpr uint32_t PULSE_ON_US = 5000;
 static const uint8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 10, 20, 21};
 WebServer server(80);
 static int activeStep = -1;
 static bool driveRunning = false;
-static uint32_t pulseCycleStart = 0;
 
 static void allLinesHiZ() {
   for (uint8_t i = 0; i < LINE_COUNT; ++i) {
@@ -36,13 +33,10 @@ static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
   sink = offset >= source ? offset + 1 : offset;
   return true;
 }
-static void applyPair(bool on) {
+static void applyPair() {
   uint8_t source, sink;
-  if (!driveRunning || !pairForStep(activeStep, source, sink) || !on) {
-    allLinesHiZ();
-    return;
-  }
   allLinesHiZ();
+  if (!driveRunning || !pairForStep(activeStep, source, sink)) return;
   pinMode(DISPLAY_PINS[source], OUTPUT);
   digitalWrite(DISPLAY_PINS[source], HIGH);
   pinMode(DISPLAY_PINS[sink], OUTPUT);
@@ -58,8 +52,7 @@ static void selectDriveStep(int step) {
   }
   activeStep = step;
   driveRunning = true;
-  pulseCycleStart = micros();
-  applyPair(true);
+  applyPair();
 }
 
 const char webpage[] PROGMEM = R"rawliteral(
@@ -92,7 +85,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
-<p class="status" id="driveInfo">A kiválasztott lépés ténylegesen meghajt egy GPIO-párt.</p>
+<p class="status" id="driveInfo">A kiválasztott lépés egy GPIO-párt folyamatosan meghajt a következő lépésig vagy STOP-ig.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -137,7 +130,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 42 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, 5 ms impulzus 10 ms-onként (50% kitöltés). A másik öt vezeték Hi-Z. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik öt vezeték Hi-Z. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
 const TOTAL_STEPS=42, STORAGE_KEY="stc1000-led-mapper-v1";
@@ -147,7 +140,7 @@ function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · 5 ms / 10 ms";
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
@@ -234,12 +227,5 @@ void setup() {
 }
 void loop() {
   server.handleClient();
-  if (driveRunning) {
-    const uint32_t elapsed = micros() - pulseCycleStart;
-    const bool pulseOn = (elapsed % PULSE_PERIOD_US) < PULSE_ON_US;
-    applyPair(pulseOn);
-  } else {
-    allLinesHiZ();
-  }
-  delayMicroseconds(100);
+
 }
