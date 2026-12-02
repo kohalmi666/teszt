@@ -671,3 +671,20 @@ A felhasználó újabb fizikai megfigyelése a 42-páros tesztfirmware-rel:
 Ez a CH5-öt érintő második fizikai pár, amelyhez a felhasználó kijelzőelemet társított: a korábban rögzített CH5→CH4 irányban halvány D1_g volt megfigyelhető, most CH5→CH3 irányban halvány D1_c. Mindkét megfigyelés halvány fényre vonatkozik.
 
 **Következtetés:** a CH5/GPIO10 nem tekinthető kihagyható vagy biztosan fix LOW vonalnak; a fizikai tesztben aktív forrásként LED-szegmenst tud meghajtani. A jelenlegi megfigyelések nem bizonyítják, hogy az egyes párok minden körülmény között kizárólag a megnevezett szegmenst kapcsolják. A további jegyzőkönyvezésben a halvány felvillanásokat is rögzíteni kell, és az eredményeket a teljes háromjegyű kijelzőkép alapján kell értékelni.
+
+
+## Következő mérési terv – CH5 forrású halvány szegmensek célzott térképezése (2026-12-02)
+
+A CH5/GPIO10 HIGH → másik GPIO LOW irányban eddig két halvány, felhasználó által megfigyelt szegmens szerepel:
+- CH5→CH4: D1_g
+- CH5→CH3: D1_c
+
+### Következő lépések
+
+1. A meghajtási paramétereket egyelőre ne változtassuk: 100 us impulzusszélesség, 4000 us periódus, 2,5% duty, a kiválasztott pár kivételével minden vonal Hi-Z.
+2. Teszteljük végig a CH5 forrásirány fennmaradó nyelőit: CH5→CH1, CH5→CH2, CH5→CH6 és CH5→CH7. A CH5→CH3 és CH5→CH4 eredményeket már rögzítettük.
+3. Minden párt legalább háromszor, azonos körülmények között ellenőrizzünk. Jegyezzük fel a teljes háromjegyű kijelzőképet, a halványan felvillanó elemeket és azt is, ha teljesen sötét.
+4. Csak a CH5-forrású hat irány felmérése után vizsgáljuk a fordított polaritásokat (CH1/CH2/CH3/CH4/CH6/CH7 HIGH → CH5 LOW). Így a forrás/nyelő szerep hatása elkülöníthető.
+5. A következő mérési körben ne növeljük az impulzusidőt, és ne változtassunk egyszerre több paramétert. Az eredményeket ne kizárólag egyetlen szegmens alapján, hanem a teljes kijelzőképpel együtt értékeljük.
+
+A jelenlegi két halvány megfigyelés még nem ad teljes LED-mátrixot, de indokolja a CH5 körüli célzott vizsgálatot. A halvány fény lehet valódi LED-áram, de a pontos elektromos ok és az adott pár kizárólagos szegmens-hozzárendelése még nincs igazolva.
