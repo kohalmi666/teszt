@@ -137,7 +137,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 30 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik négy vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
-const TOTAL_STEPS=30, STORAGE_KEY="stc1000-led-mapper-v1";
+const TOTAL_STEPS=30, STORAGE_KEY="stc1000-led-mapper-ch5low-v1";
 const elements=[...document.querySelectorAll("[data-key]")];
 let step=0, selected=new Set(), special=null, records=loadRecords();
 function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch(e){return {}}}
