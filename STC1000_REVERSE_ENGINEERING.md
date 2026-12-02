@@ -567,3 +567,13 @@ A firmware frissítve a `main` ágon:
 https://github.com/kohalmi666/teszt/blob/main/esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino
 
 Firmware commit: `6e23c3f855ae9841adedc3a8bd368b9fa2c46698`.
+
+
+## Projektkötöttség – a Serial használata tilos
+
+A felhasználó külön jelezte, hogy ebben a projektben **nem szabad Serial kommunikációt használni**. Ezt minden további firmware-módosításnál kötelező betartani:
+- ne kerüljön a kódba `Serial.begin()`, `Serial.print()`, `Serial.println()` vagy más Serial-alapú naplózás;
+- hibajelzést és állapotinformációt a meglévő kezelőfelületen / más, a projekthez illő módon kell megoldani;
+- a Wi-Fi IP-címét sem Serial monitoron kell közölni. A CL/STA hálózati mód maradjon, AP módot nem szabad indítani.
+
+A legutóbbi 42-páros firmware-változatban bevezetett Serial-sorok ezért nem tekinthetők elfogadható megoldásnak; a felhasználó ezeket a saját példányában már kikommentelte. Ezt a korlátozást a következő kódmódosításoknál alapértelmezett projektkövetelményként kell kezelni.
