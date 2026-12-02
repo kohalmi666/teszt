@@ -17,7 +17,9 @@
 
 static constexpr uint8_t LINE_COUNT = 7;
 static constexpr uint32_t FRAME_PERIOD_US = 4000;
-static constexpr uint32_t PULSE_WIDTH_US = 100;
+static constexpr uint32_t DEFAULT_PULSE_WIDTH_US = 100;
+static constexpr uint32_t MIN_PULSE_WIDTH_US = 100;
+static constexpr uint32_t MAX_PULSE_WIDTH_US = 400; // 10% duty at 4 ms
 
 static const int8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 10, 20, 21};
 
@@ -30,6 +32,7 @@ static esp_timer_handle_t pulseOffTimer = nullptr;
 static volatile bool driveEnabled = false;
 static volatile uint8_t sourceLine = 0;
 static volatile uint8_t sinkLine = 1;
+static volatile uint32_t pulseWidthUs = DEFAULT_PULSE_WIDTH_US;
 static bool timerReady = false;
 static volatile uint32_t pulseCount = 0;
 
@@ -67,7 +70,7 @@ static void pulseFrame(void*) {
   gpio_set_direction(snk, GPIO_MODE_OUTPUT);
 
   ++pulseCount;
-  esp_timer_start_once(pulseOffTimer, PULSE_WIDTH_US);
+  esp_timer_start_once(pulseOffTimer, pulseWidthUs);
 }
 
 static void stopDrive() {
@@ -97,9 +100,11 @@ button.stop{background:#b91c1c}button:disabled{opacity:.45}
 <b>Vezetékpár kiválasztása</b>
 <label for="src">Forrás (HIGH, GPIO)</label><select id="src"></select>
 <label for="snk">Nyelő (LOW, GPIO)</label><select id="snk"></select>
+<label for="pulse">Kitöltés: <span id="dutyValue">2.5%</span> · impulzus: <span id="pulseValue">100 µs</span></label>
+<input id="pulse" type="range" min="100" max="400" step="25" value="100" style="width:100%;accent-color:#3b82f6">
 <div><button id="start" onclick="startTest()">Kiválasztott pár indítása</button>
 <button class="stop" onclick="stopTest()">AZONNALI LEÁLLÍTÁS</button></div>
-<p class="muted">A kiválasztott pár 100 µs-ig aktív minden 4 ms-os ciklusban. A másik öt vezeték bemenet / Hi-Z.</p>
+<p class="muted">A kiválasztott pár a beállított ideig aktív minden 4 ms-os ciklusban. Állítható tartomány: 100–400 µs (2,5–10%). A másik öt vezeték bemenet / Hi-Z. Kezdés mindig 100 µs-ról; csak kis lépésekben emeld.</p>
 <div class="grid" id="pairs"></div>
 </section>
 <section>
@@ -115,9 +120,12 @@ const pins=[6,7,0,1,10,20,21];
 const src=document.getElementById('src'),snk=document.getElementById('snk');
 pins.forEach((p,i)=>{src.add(new Option('CH'+(i+1)+' · GPIO'+p,i));snk.add(new Option('CH'+(i+1)+' · GPIO'+p,i));});
 src.value='0';snk.value='1';
+const pulse=document.getElementById('pulse');
+function showDuty(){const us=Number(pulse.value);document.getElementById('pulseValue').textContent=us+' µs';document.getElementById('dutyValue').textContent=(us/4000*100).toFixed(2).replace(/0+$/,'').replace(/\\.$/,'')+'%'}
+pulse.addEventListener('input',showDuty);showDuty();
 function updatePairGrid(){const box=document.getElementById('pairs');box.innerHTML='';pins.forEach((p,i)=>pins.forEach((q,j)=>{if(i===j)return;const d=document.createElement('div');d.className='cell';d.textContent=''+(i+1)+' → '+(j+1);box.appendChild(d)}))}
 async function startTest(){if(src.value===snk.value){alert('A forrás és a nyelő nem lehet ugyanaz.');return}
-const r=await fetch('/api/start?src='+src.value+'&snk='+snk.value,{method:'POST'});document.getElementById('status').textContent=await r.text();refresh()}
+const r=await fetch('/api/start?src='+src.value+'&snk='+snk.value+'&pulse_us='+pulse.value,{method:'POST'});document.getElementById('status').textContent=await r.text();refresh()}
 async function stopTest(){const r=await fetch('/api/stop',{method:'POST'});document.getElementById('status').textContent=await r.text();refresh()}
 async function refresh(){try{document.getElementById('status').textContent=await(await fetch('/api/status',{cache:'no-store'})).text()}catch(e){document.getElementById('status').textContent='Kapcsolati hiba'}}
 updatePairGrid();refresh();setInterval(refresh,2000);
@@ -211,7 +219,7 @@ void setup() {
       server.send(503, "text/plain", "Hiba: az idozitok nem indultak el.");
       return;
     }
-    if (!server.hasArg("src") || !server.hasArg("snk")) {
+    if (!server.hasArg("src") || !server.hasArg("snk") || !server.hasArg("pulse_us")) {
       server.send(400, "text/plain", "Hianyzik a forras vagy a nyelo.");
       return;
     }
@@ -229,7 +237,7 @@ void setup() {
     pulseCount = 0;
     driveEnabled = true;
     server.send(200, "text/plain",
-      "Teszt elindult: CH" + String(src + 1) + " -> CH" + String(snk + 1));
+      "Teszt elindult: CH" + String(src + 1) + " -> CH" + String(snk + 1) +\n      ", impulzus " + String(pulse) + " us (" + String((double)pulse * 100.0 / FRAME_PERIOD_US, 2) + "%)");
   });
 
   server.on("/api/stop", HTTP_POST, []() {
