@@ -92,7 +92,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 62</div>
-<p class="status" id="driveInfo">Mind a 6 öt-GPIO csoport 30 vegyes HIGH/LOW mintája sorra kerül; a kimaradó scan GPIO Hi-Z, CH5 fix LOW.</p>
+<p class="status" id="driveInfo">A hat scan GPIO 62 vegyes HIGH/LOW állapota következik; mind a hat vonal aktív OUTPUT, CH5/GPIO10 fix LOW.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -136,7 +136,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </section>
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
-<p class="status" id="progress">0 / 210 lépés mentve</p></section>
+<p class="status" id="progress">0 / 62 lépés mentve</p></section>
 <section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 62 lépés mind a hat scan GPIO vegyes HIGH/LOW állapotát teszteli: 1–5 HIGH és 1–5 LOW, a mind LOW és mind HIGH állapot nélkül. Aktív lépésben mind a hat scan GPIO OUTPUT; GPIO10 (CH5) végig OUTPUT LOW. Az eredeti vezérlő hét kimeneti vezetékét lehetőség szerint válaszd le a kijelzőről. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
