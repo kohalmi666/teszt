@@ -1136,3 +1136,37 @@ A Git-előzmények alapján a két fájl különálló adatfelvételként/export
 **Bizonyított következtetés:** külön commitban, külön sémával archivált, tartalmilag eltérő adatállományokról van szó. A gyökérbeli fájl egy webes mapper-annotációs export; a docs fájl külön archivált 42 lépéses párteszt-adat. **Nem bizonyított**, hogy a két állomány két külön fizikai tesztfutásból származik-e, vagy a második egy korábbi mérés későbbi átirata/újracímkézése. A commitüzenet és a Git-időpont önmagában ezt nem dönti el.
 
 **Adatkezelési döntés:** a két fájlt külön forrásként tartjuk meg; nem egyesítjük, a gyökérbeli üres mezőket nem alakítjuk `none`-ná, és a `KNOWN_PAIRS` modellt nem módosítjuk. A korábbi „ugyanannak tűnő export” megfogalmazást pontosítjuk: a fájlok csak a 42 lépéses terjedelemben hasonlók, eredetük és szemantikájuk eltérő.
+
+
+## A két 42 lépéses CSV lépéssorrendjének ellenőrzése – korrekció, 2026-12-02
+
+A korábbi eredetvizsgálatot a történeti firmware-kóddal pontosítottuk. A `stc1000-led-map.csv` első commitjának közvetlen szülőcommitjában (`58e08a2213086e871596827ce81693e29be74f11`) az `esp32c3_led_mapper/esp32c3_led_mapper.ino` még a 42 irányított GPIO-pár tesztfirmware-e. A kód pontos sorrendje:
+
+```cpp
+source = step / 6;
+offset = step % 6;
+sink = offset >= source ? offset + 1 : offset;
+DISPLAY_PINS = {6, 7, 0, 1, 10, 20, 21};
+```
+
+A lépésindex 0-alapú, a CSV lépésszáma 1-alapú. Ez a következő sorrendet adja:
+
+- 1–6: CH1/GPIO6 → CH2, CH3, CH4, CH5, CH6, CH7
+- 7–12: CH2/GPIO7 → CH1, CH3, CH4, CH5, CH6, CH7
+- 13–18: CH3/GPIO0 → CH1, CH2, CH4, CH5, CH6, CH7
+- 19–24: CH4/GPIO1 → CH1, CH2, CH3, CH5, CH6, CH7
+- 25–30: CH5/GPIO10 → CH1, CH2, CH3, CH4, CH6, CH7
+- 31–36: CH6/GPIO20 → CH1, CH2, CH3, CH4, CH5, CH7
+- 37–42: CH7/GPIO21 → CH1, CH2, CH3, CH4, CH5, CH6
+
+A két CSV 42 sorát ezzel a sorrenddel hasonlítottuk össze. Eredmény:
+- A gyökérbeli `stc1000-led-map.csv` 20 nem üres pozitív címkéje közül **mind a 20 megjelenik** a dokumentált `docs/measurements/2026-12-02_pair_scan_42.csv` megfelelő lépésében.
+- Ebből 18 címke pontosan egyezik; a 7. lépésnél a gyökérbeli `COOL` a dokumentált CSV-ben `AUX1;COOL`, a 19. lépésnél a `D3_dp` `multiple;D3_dp` formában szerepel. Ezek bővítések, nem ellentmondások.
+- A gyökérbeli fájl 22 üres sora közül a dokumentált CSV 12-ben pozitív címkét, 10-ben explicit `none` értéket tartalmaz.
+- Így a korábbi „24/42 eltérés” megállapítás félrevezető volt: az üres mezőket tévesen különböző mérési eredményként számolta. Az üres mező nem negatív eredmény.
+
+**Következtetés:** a két fájl lépéssorrendje ugyanahhoz a 42 irányított GPIO-párhoz tartozik, és a címkék között nincs pozitív eredmény-visszavonás. A docs CSV a gyökérbeli fájl annotációit kiegészíti: 12 korábban üres lépést pozitívan címkéz, 10-et explicit `none`-ként jelöl, két korábbi pozitív címkét pedig további megfigyeléssel bővít. Ez erősen arra utal, hogy a dokumentált CSV a korábbi 42 lépéses adatsor teljesebb átirata vagy utólagos annotációja.
+
+**Korlát:** a lépéssorrend azonossága bizonyított a történeti firmware alapján; azt azonban a CSV-k önmagukban nem bizonyítják, hogy minden címkét ugyanabban a fizikai futásban jegyeztek-e fel. A gyökérbeli `updated_at` mező a böngészős mentés ideje. A docs CSV eredeti mérési időbélyeget és firmware-verziót nem tartalmaz.
+
+**Korrekció a korábbi jegyzethez:** nem két eltérő GPIO-sorrendű adatforrásról van szó. A két CSV ugyanazon 42-pár sorrendű teszt két különböző teljességű annotációja; a fizikai futások azonossága továbbra sem bizonyított. A `KNOWN_PAIRS` változatlan marad.
