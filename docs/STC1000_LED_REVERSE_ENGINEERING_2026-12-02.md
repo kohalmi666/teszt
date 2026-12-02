@@ -745,3 +745,27 @@ A teljes repo alapján most már erősebb a bizonyíték a kb. 249,3 Hz-es, fáz
 A jelenlegi adatokból a legjobb munkamodell: az eredeti kontroller egy kb. 4 ms-os scan-ciklusban több vezeték kombinációját állítja, és a ciklus egyes fázisai a számjegyeket, tizedespontokat és státuszjelzőket hajtják. A 7 vezetékből legalább 6 aktívnak látszik a mért üzemállapotokban; a CH5/GPIO10 fix LOW szerepe továbbra sem tisztázott. A kijelzővezérlő IC/busz hipotézis nem zárható ki, de jelenleg másodlagos magyarázat.
 
 A meglévő CSV-k nem rögzítik a GPIO irányát/Hi-Z állapotát, és a 25 µs-os V3 recorder sem hardveres DMA/logic-analyzer mintavétel. Ezért a pontos LED-áramutak, a fizikai szegmens-pinout és egy esetleges gyors kommunikációs alréteg nem rekonstruálható teljes bizonyossággal ezekből a fájlokból. További következtetéseknél a címkézett hőmérsékleteket és a státuszállapotokat külön változóként kell kezelni; a hullámforma-hasonlóság önmagában nem hőmérséklet-dekóder.
+
+
+## A 35,6 °C-os 25 µs-os kontrollpár impulzusainak pontosított újraellenőrzése – 2026-12-02
+
+A két main ági nyers CSV-t közvetlenül, a teljes 49 152 mintás sorozaton újra feldolgoztam. A CSV-ben az időbélyeg és a hét csatorna mezői idézőjelezettek; a számolás ezek helyes feloldása után történt.
+
+| Mutató | COOL_LED=ON | COOL_LED=BLINK |
+|---|---:|---:|
+| Mintaszám | 49 152 | 49 152 |
+| Időtartam | 1 228 775 µs | 1 228 775 µs |
+| Egyedi hétbites maszk | 30 | 31 |
+| CH5 HIGH minták | 0 | 0 |
+| Pontos 0x22 impulzusok | 306 | 172 |
+| Impulzusok közötti medián idő | 4 025 µs | 4 025 µs |
+| Impulzusszélesség 100 µs | 87 | 52 |
+| Impulzusszélesség 125 µs | 218 | 120 |
+| Impulzusszélesség 150 µs | 1 | 0 |
+
+A BLINK felvételben a normál, kb. 4 ms-os impulzusközök mellett pontosan két nagy szünet jelentkezik: 252 850 µs és 256 875 µs. Az ON felvételben 10 ms-nál hosszabb impulzusköz nem fordul elő. A 0x22 maszk továbbra is CH2+CH6 HIGH állapotot jelent.
+
+Ez a közvetlen újraszámolás megerősíti, hogy a 0x22 nem egyszeri véletlen állapot: a kijelzőciklushoz kötötten, kb. 4 ms-onként ismétlődő, 100–150 µs-os esemény, amelynek előfordulását a COOL LED villogása hosszú szünetekkel megszakítja. Ez jól illik egy státusz-LED multiplexelt meghajtási slotjához. Nem illik viszont önmagában egy hagyományos folyamatos bitórajelhez: az esemény egy rövid, ciklusonként ismétlődő állapotablak, nem sűrű óraimpulzus-sorozat.
+
+**Buszhipotézis szempontjából:** a 35,6 °C-os kontrollpárban sem jelent meg a CH5 aktivitása, sem a 0x22-n kívül új, egyértelműen keretezett adatimpulzus-sorozat. Ez a mintavételezett tartományban a hagyományos soros busz magyarázatát nem erősíti; ugyanakkor a 25 µs-os mintaköz miatt a néhány µs-os vagy gyorsabb alréteg hiánya továbbra sem bizonyítható. A megfigyelés erősebben támogatja a kb. 4 ms-os, többfázisú LED-scan modellt, mint a külön adat/órajel busz modelljét.
+
