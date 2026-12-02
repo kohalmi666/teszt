@@ -200,3 +200,29 @@ Biztonsági konfiguráció jelenleg szándékosan üres:
 Ezért a web UI és a scheduler tesztelhető, de a fizikai LED-eket ez a commit még nem hajtja meg. A valódi meghajtáshoz a mért/igazolt hét GPIO-hozzárendelést és mind a 29 LED source/sink útvonalát be kell állítani, majd a fordítási engedélyt tudatosan true-ra kell állítani. A hét pin kiosztása nem található ki: az ESP32-C3 konkrét board pinoutját is figyelembe kell venni.
 
 A v2 forrás ebben a környezetben még nincs Arduino toolchainnel lefordítva és fizikai ESP32-C3-on tesztelve. A 250 Hz egy tervezési cél; a valós frame jittert és a GPIO impulzusszélességet oszcilloszkóppal/logic analyzerrel kell ellenőrizni. Az ESP timer callback ütemezése nem garantál hardveres, jittermentes 50 µs-os ISR-t. A 100 µs slot jelenleg paraméterezett kiinduló érték, nem a teljes kijelzőre igazolt protokoll.
+  
+## Történeti 35,4 °C-os ON/BLINK pár – a2e28c2
+
+A felhasználó által megadott a2e28c2 commit (a jelenlegi main történetének őse) két, később a main faállapotából eltávolított CSV-t tartalmazott. Mindkettő metadata szerint 35,4 °C, COOL mód, HEAT_LED=OFF, SET_LED=OFF; az egyik COOL_LED=ON, a másik COOL_LED=BLINK. A felvételek 49 152 mintásak, 25 µs medián mintaközűek és kb. 1,229 s hosszúak.
+
+| Mutató | ON: (10).csv | BLINK: (15).csv |
+|---|---:|---:|
+| UTC idő | 20:24:39.957Z | 20:23:11.767Z |
+| Scan-periódus | 4 010,6 µs | 4 011,4 µs |
+| Scan-frekvencia | 249,339 Hz | 249,290 Hz |
+| 80-bin móduszstabilitás | 89,90% | 88,09% |
+| CH2 kitöltés | 21,0286% | 19,3420% |
+| CH6 kitöltés | 24,4344% | 22,7519% |
+| CH5 kitöltés | 0% | 0% |
+| Egyedi maszkok | 28 | 28 |
+| Pontos 0x22 impulzusesemény | 307 | 133 |
+
+A 0x22 események medián szélessége mindkét fájlban 100 µs. ON alatt a kezdőpontok medián távolsága 4 000 µs, hosszú szünet nincs. BLINK alatt a normál eseményköz 3 999–4 026 µs, két hosszú szünet 252 750 és 252 700 µs; a rögzítés három impulzuscsoportja 62, 63 és 8 eseményből áll. A maszk teljes előfordulása 1 446 mintáról 627 mintára csökken.
+
+A 80-bin legjobb móduszprofil 97,272% bit-hasonlóságot, 90,483% pontos állapategyezést és 53/80 fáziseltolást ad; 10 rekesz módusza eltér. A teljes fázisonkénti 128 állapotú eloszlás 83,971%-ban hasonló (TVD=0,160287; shift=52). A felbontásérzékenység: 40 bin 98,168% / 90,888% / 86,611%; 80 bin 97,272% / 90,483% / 83,971%; 160 bin 99,477% / 98,170% / 92,923%; 320 bin 99,421% / 97,973% / 92,101% (módusz / pontos egyezés / teljes eloszlás).
+
+Ez a pár alátámasztja, hogy a 0x22 rövid impulzussorozat együtt változik a COOL_LED ON/BLINK címkével, de a 10 eltérő móduszrekesz és a teljes eloszlás 83,97%-os egyezése miatt nem bizonyítja, hogy a teljes hullámforma-változás kizárólag a Cool LED-ből ered. A jelenlegi main 35,6 °C-os párja tisztább: 99,728% / 99,049% módusz-egyezés, egyetlen eltérő 80-bin rekesz (0x22 → 0x00), és 88,950% teljes eloszlás-hasonlóság.
+
+A commitban lévő 20261201_142130.jpg és 20261201_144612.jpg képek 21,1 és 21,4 kijelzett értéket mutatnak, nem 35,4-et; a fájlnevek időpontjai sem illeszkednek a CSV-k 20:23Z/20:24Z idejéhez. Nem tekintjük őket e CSV-k szinkron fotóinak. A jelenlegi main 20261202_073903.jpg képe sem szinkron a 35,6-os pár 06:19–06:20 helyi idejével.
+
+**Értelmezés:** a 0x22 (CH2+CH6) erős Cool-állapotjelölt. A fizikai LED-kapcsolat továbbra sem bizonyított, mert a CSV csak logikai szinteket rögzít, GPIO-irányt/Hi-Z állapotot nem. Hőmérsékletet hullámforma-hasonlóságból nem dekódolunk.
