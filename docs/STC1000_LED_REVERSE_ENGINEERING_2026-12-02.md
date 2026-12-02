@@ -359,3 +359,61 @@ Formálisan: ha a kívánt háromjegyű karakter szegmenskészlete T, és a kiv�
 A 30-as pártesztben a legtöbb pár egyetlen elemet adott, ezért az ottani párok globális célhalmaz szerinti kombinálása újraszámolható. A 42-es teszt többes jelöléseit (például AUX1;COOL és multiple;D3_dp) külön bizonytalanságként kell kezelni, nem szabad őket önkényesen egyetlen LED-re egyszerűsíteni. A 30-as és 42-es teszt eltérései, valamint az eredeti STC1000 csatlakoztatott kimenetei miatt az eredmény továbbra is előzetes.
 
 **Javítás:** a korábbi, számjegyenkénti szigorú kizárásból levont következtetéseket vissza kell vonni. A háromjegyű karakterek tényleges megvalósíthatóságát a fenti teljes-halmaz egyenlőséggel kell újraértékelni. Ez az elemzés még nem történt meg, ezért jelenleg nem állítunk új, biztosan megjeleníthető háromjegyű számot.
+
+
+## Újraértékelés – a három számjegy globális szegmenshalmaza (2026-12-02)
+
+Ez a fejezet felülírja a korábbi, számjegyenként külön végzett igen/nem értékelést. A három számjegyet egyetlen kijelzőképként kell kezelni: a kiválasztott GPIO-párok által bekapcsolt LED-ek unióját kell összevetni a D1, D2 és D3 kívánt szegmenseinek közös célhalmazával.
+
+### Számítási módszer
+
+A 30 lépéses párteszt 28 nem üres eredményét használtam. Mindegyik ilyen sor egyetlen LED-címkét tartalmaz; a két üres páreredmény nem ad hozzá szegmenst. Minden lehetséges 000–999 számjegy-hármashoz összeállítottam a szabványos hét-szegmenses kódokból a teljes célhalmazt, majd ellenőriztem, hogy a mért párok eredményeinek uniója pontosan ezt adhatja-e.
+
+A globális ellenőrzés feltétele:
+- a célhalmaz minden eleme legyen lefedve;
+- a kiválasztott párok uniójában ne legyen a célhalmazon kívüli LED;
+- egy másik számjegy szegmensének bekapcsolása önmagában nem hiba, ha az a szegmens a teljes háromjegyű célhalmaz része.
+
+Fontos adathatár: a 30-as pártesztben nem volt olyan sor, amely több LED-et sorolt volna fel, ezért a mérés nem tartalmazott bizonyított, másik számjegyre átterjedő több-LED-es párhatást. A 42-es tesztben szereplő `multiple` jelölések nem nevezik meg az összes érintett LED-et, így azokból pontos halmazt nem lehet képezni.
+
+### A 30-as párteszt szerinti eredmény
+
+A teljes 000–999 tartományban a 30-as mérésből ismert, pozíciónként címkézett szegmensek mellett két háromjegyű célminta fedhető le pontosan:
+
+| Szám | D1 cél | D2 cél | D3 cél | Eredmény |
+|---|---|---|---|---|
+| **121** | b,c | a,b,d,e,g | b,c | lefedhető |
+| **721** | a,b,c | a,b,d,e,g | b,c | lefedhető |
+
+A 30-as mérés szerinti szükséges irányított párok:
+
+| Kijelzőelem | HIGH → LOW GPIO |
+|---|---|
+| D1_a | 20 → 21 |
+| D1_b | 1 → 21 |
+| D1_c | 21 → 0 |
+| D2_a | 1 → 20 |
+| D2_b | 0 → 20 |
+| D2_d | 7 → 20 |
+| D2_e | 6 → 20 |
+| D2_g | 20 → 0 |
+| D3_b | 6 → 1 |
+| D3_c | 6 → 0 **vagy** 6 → 21 |
+
+A 121-hez a D1_b, D1_c, D2_a, D2_b, D2_d, D2_e, D2_g, D3_b és a D3_c-hez választott két pár egyikét kell időben egymás után meghajtani. A 721 ugyanezeket igényli, plusz D1_a párját.
+
+A 30-as mérés címkéi alapján ezek uniója pontosan a kívánt szegmenskészlet; nem adódik hozzá más, nem kívánt LED. Ez a logikai unió-ellenőrzés, nem hardveres, gyors multiplexelési próba.
+
+### Bizonytalanság a 42-es párteszt alapján
+
+A 30-as tesztben D2_e-ként feljegyzett GPIO6 → GPIO20 pár a 42-es teszt megfelelő összevetésében D3_e-ként jelent meg. Ez nem egyezik a 30-as térképpel. Mivel a 2-es számjegy D2 pozícióban igényli az e szegmenst, a 121 és 721 csak a 30-as mérés szerinti D2_e hozzárendelés elfogadásával állítható elő.
+
+Ha a D2_e hozzárendelést nem fogadjuk el stabilnak, akkor a jelenlegi adatokból **egyik háromjegyű szám sem igazolt teljesen**. A 42-es teszt további többes jelölései sem teszik lehetővé a pontos globális unió újraszámolását.
+
+### Következtetés
+
+- A korábbi karaktervizsgálat hibás módszertani feltételét elhagytuk: nem számjegyenként kell kizárni a másik pozíció szegmenseit, hanem a teljes kijelzőképet kell összevetni.
+- A 30-as párteszt alapján a két lehetséges teljes minta **121 és 721**.
+- A két eredmény közös, kritikus függősége a vitatott D2_e / GPIO6 → GPIO20 pár.
+- A jelenlegi mérési adatok nem tartalmaznak elegendő részletet a több LED-et egyszerre felgyújtó egyedi párok pontos modellezéséhez. Ehhez a páronkénti mérésnél minden egyidejűleg világító szegmenst külön rögzíteni kellene.
+- A 121 és 721 ezért a 30-as mérésből számított jelölt, nem megerősített kijelzési mód. A gyors multiplexelés, fényerő, villogásmentesség és elektromos biztonság továbbra sincs hardveren igazolva.
