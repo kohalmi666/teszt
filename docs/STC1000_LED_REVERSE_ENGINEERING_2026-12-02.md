@@ -1211,3 +1211,69 @@ A megadott 62 sorban nem szerepel: D1_topdot, D3_dp, unit_C, AUX4, továbbá Coo
 3. A teljes megfigyelt LED-halmazokból célvektorokat képezni: (D1, D2, D3 szegmensei, pontok, fok/C, AUX1–AUX4, Cool/Heat/Set). Az elemzésnél a három karaktert mindig együtt kell kezelni.
 4. Megvizsgálni, hogy a 62 állapot önállóan vagy gyors váltogatásban milyen teljes, kívánt kijelzőképeket tud lefedni; külön jelölni a nem megfigyelt D1_d, D2_c/e, D3_a, D3_dp és egyéb elemeket.
 5. A mérés topológiáját ismét ellenőrizni: az eredeti vezérlő kimeneteinek csatlakoztatottsága és a kijelző leválasztottsága alapvetően befolyásolja, hogy az eredmény a kijelző saját hálózatát vagy a teljes összekötött rendszert írja-e le.
+
+
+## A 62 állapotú mérés bitmaszk- és irányított pár elemzése – 2026-12-02
+
+A felhasználó 62 soros exportját a firmware maszk-képzésével összerendeltem. Az 1-indexelt CSV-lépés egyben a HIGH-maszk decimális értéke: `highMask = step`. A bitkiosztás: bit0=GPIO6/CH1, bit1=GPIO7/CH2, bit2=GPIO0/CH3, bit3=GPIO1/CH4, bit4=GPIO20/CH6, bit5=GPIO21/CH7. A 0 és 63 maszk kimarad; a többi 62 állapotban mind a hat GPIO OUTPUT.
+
+### Irányított HIGH→LOW feltételek
+
+A 62 megfigyelést címkénként végigvizsgálva több LED-nél pontosan egy irányított GPIO-pár feltétele rajzolódik ki: a forrás GPIO HIGH, a nyelő GPIO LOW, miközben a másik négy GPIO tetszőleges állapotú. Az alábbi 16 megfeleltetés mind a 16 lehetséges, az adott párt tartalmazó maszknál megjelent, és más maszkban nem jelent meg:
+
+| HIGH GPIO | LOW GPIO | Elem |
+|---:|---:|---|
+| 6 | 7 | AUX2 |
+| 7 | 6 | AUX1 |
+| 7 | 0 | unit_degree |
+| 7 | 1 | D1_dp |
+| 0 | 1 | D2_dp |
+| 0 | 20 | D2_b |
+| 0 | 21 | D1_e |
+| 1 | 0 | D3_f |
+| 1 | 20 | D2_a |
+| 1 | 21 | D1_b |
+| 20 | 0 | D2_g |
+| 20 | 1 | D2_f |
+| 20 | 21 | D1_a |
+| 21 | 0 | D1_c |
+| 21 | 1 | D1_g |
+| 21 | 20 | D1_f |
+
+Négy további címke közel ugyanilyen párfeltételt követ, de hiányos vagy rendellenes rekorddal:
+- GPIO7→GPIO20: D2_d 15/16 megfelelő maszkban; a 46. lépésből hiányzik.
+- GPIO0→GPIO7: AUX3 15/16; az 5. lépésből hiányzik.
+- GPIO1→GPIO7: D3_e 14/16; a 9. és 44. lépésből hiányzik.
+- GPIO21→GPIO7: D3_d 14/16; a 33. és 44. lépésből hiányzik.
+- D3_f a GPIO1→GPIO0 pár mind a 16 maszkjában megjelenik, de a 44. lépésben pluszban is feljegyezték, amikor ez a pár nem aktív.
+- D3_g kizárólag a 44. lépésben szerepel; egyetlen előfordulásból nem rendelhető hozzá megbízható pár.
+
+Ez a struktúra **erős bizonyíték Charlieplexing-szerű, irányított LED-mátrixra**: az egyes elemek jellemzően egy GPIO HIGH és egy másik GPIO LOW állapotához kötődnek. Ez nem bizonyítja önmagában a teljes kijelző leválasztott belső kapcsolását, mert a korábbi mérési topológia és az eredeti vezérlő kimeneteinek csatlakoztatottsága továbbra is befolyásoló tényező lehet.
+
+### Eltérés a korábbi 30-as párteszttől
+
+A 62 állapotú mérés megerősíti a korábbi 30-as pártérkép több megfeleltetését, és újra előhozza a D1_f elemet a GPIO21→GPIO20 párnál. Ez utóbbi a korai 42-es teszttel egyezik, a 30-as CH5-LOW teszt „none” eredményével viszont nem.
+
+Ugyanakkor több korábbi pártesztben feljegyzett elem nem jelenik meg a 62 sorban, például a D3_b (GPIO6→GPIO1), D3_c (GPIO6→GPIO0 vagy GPIO6→GPIO21), D2_e (GPIO6→GPIO20), unit_C (GPIO20→GPIO7) és D3_dp (korábban több párhoz rendelve). Ezeket nem szabad automatikusan érvénytelennek nyilvánítani: a két-GPIO-s mérésben a többi scan-vonal Hi-Z volt, míg a 62 állapotban mind a hat scan-vonal aktív OUTPUT. A két meghajtási topológia nem azonos.
+
+### Teljes számjegyek elérhetősége a 62 állapot címkeuniójából
+
+A megfigyelt szegmens-unió:
+- D1: a,b,c,e,f,g; hiányzik d.
+- D2: a,b,d,f,g; hiányzik c és e.
+- D3: b,c,d,e,f,g; hiányzik a.
+
+A szabványos hétszegmenses számjegzek szükséges szegmenskészleteivel összevetve:
+- D1-en a jelenleg megfigyelt készletből az 1, 4 és 7 teljesíthető.
+- D2-n a 0–9 közül egyik sem teljesíthető, mert minden szabványos számjegyhez kell legalább az egyik hiányzó c vagy e szegmens.
+- D3-on az 1 és 4 teljesíthető.
+
+Ezért **a jelenleg rögzített 62 állapot címkéi alapján teljes háromjegyű decimális kijelzés még nem állítható elő**: a középső D2 karakterből hiányzik legalább egy szükséges szegmens minden számjegyhez. Ez nem bizonyítja, hogy a D2_c/D2_e fizikailag nem vezérelhető; csak azt, hogy ebben a 62 állapotban nem lett feljegyezve. Egyetlen állapotokból álló gyors sorozat sem tud olyan elemet előállítani, amely egyik állapot címkéi között sem szerepel.
+
+### Következő munkafolyamat
+
+1. A D2_c és D2_e célzott ellenőrzése, különösen a korábbi GPIO6→GPIO20 / D2_e megfigyelés ellentmondásának feloldása.
+2. A D3_b, D3_c, D3_dp és unit_C korábbi párteszt-eredményeinek ellenőrzése az eredeti firmware-sorrend és a CH5 állapotának figyelembevételével.
+3. Ha a 62 állapotú firmware-rel ismételhető mérés lehetséges, a címkéket legalább a kritikus hiányzó elemeknél külön ellenőrizni; a 44. lépés D3_f/D3_g anomáliáját is megismételni.
+4. A következő célzott tesztben lehetőleg egyetlen változót módosítani: például az adott két GPIO HIGH/LOW párját megtartva a többi négy GPIO állapotát vagy Hi-Z állapotát összehasonlítani.
+5. A teljes háromkarakteres célvektor és az összes pont/státuszjelző maradjon az értékelés egysége; másik karakterben szükséges szegmens nem minősíthető hibának önmagában.
