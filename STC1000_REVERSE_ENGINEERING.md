@@ -199,3 +199,38 @@ Az azonos egész Celsius-értékű legközelebbi referencia 7/11 esetben egyezik
 A legfontosabb tanulság: a magas hullámforma-hasonlóság önmagában nem jelent megbízható hőmérséklet-felismerést. A 10,0 °C-os felvétel 92,85%-ban hasonlít a 20,9 °C-os referenciára, a 35,4 °C-os pedig 96,29%-ban a 22,4 °C-osra. Ezért a jelenlegi algoritmusnak nem szabad a legközelebbi referencia hőmérsékletét dekódolt értékként kiadnia.
 
 A továbblépéshez legalább több, külön felvétel kell ugyanarról a hőmérsékletről (ismételhetőség és zajbecslés), a jelenlegi tartomány hiányzó tizedeseihez új címkézett minták, továbbá GPIO-irány/Hi-Z mérés. Ezek nélkül a folyamatos hőmérséklet-dekóder nem validálható.
+
+
+## Teljes homerseklet-tartomany kereszt-osszehasonlitasa (11 felvetel, 55 par)
+
+A 11 CSV mindegyiket ujra beolvastam, es mind az 55 parra elvegeztem a 80 fazisrekeszes, faziseltolast megengedo osszehasonlitast. A profiloknal a dokumentalt, felvetelenkent becsult periodusokat hasznaltam. A csatornakulonbseg a fazisrekesz-konfidenciak minimumaval sulyozott; a CH-szazalek nem LED-kitoltési tenyezo.
+
+**Fo megfigyelesek:**
+
+- A CH5 mind a 11 felvetelben vegig LOW, tehat a jelenlegi digitalis mintakban nem hordoz valtozo informaciot. Ez tovabbra sem bizonyitja, hogy a fizikai CH5 vezetek nincs bekotve vagy soha nem lehet aktiv.
+- A CH1, CH2, CH3, CH4, CH6 es CH7 mindegyike hordoz fazisprofil-kulonbseget a homerseklet-cimkek kozotti osszehasonlitasokban. A CH5 kivetelen kivul tehat nem egyetlen vezetek valtozik a homerseklettel.
+- A 10.0 C-os felvetel es a 20.9-22.4 C kozotti felvetelek kozott a hasonlosag meg mindig kb. 89.4-92.9%. A 35.4 C-os felvetel a 22.4 C-oshoz 96.29%-ban, a 22.1 C-oshoz 95.34%-ban hasonlit. Ez azt mutatja, hogy a kozos, kb. 4.011 ms-os kijelzociklus dominans, es a teljes hullamforma-hasonlosag nem egyedi homerseklet-azonosito.
+- A tavoli homersekletek kozotti elteresek tobb csatornan es sok fazisrekeszben oszlanak el. Peldaul 10.0/21.4 esetben mind a hat nem-CH5 csatorna elter; 35.4/22.4 esetben szinten mind a hat csatorna merhetoen elter.
+- Az azonos egesz homersekletu, tizedesjegyben kulonbozo paroknal ket nagyon tiszta eset van: 21.8/21.9 es 22.1/22.4. Ezeknel a CH4 az egyetlen szignifikansan valtozo csatorna a fazisillesztes utan (a korabbi, pontos automatikus riport rendre 2 es 5 fazisrekeszt talalt). Ez eros jel arra, hogy a CH4 valamilyen, a tizedesjeggyel osszefuggo kijelzesi elemhez kapcsolodik, de nem bizonyitja, hogy onmagaban a CH4 egy fizikai szegmenst jelent.
+
+Nehany kereszt-homersekleti eredmeny:
+
+| Par | Fazisra illesztett hasonlosag | Pontos allapot-egyezes | Eltero fazisrekeszek |
+|---|---:|---:|---:|
+| 10.0 / 20.9 | 92.85% | 76.8% | 20 |
+| 10.0 / 21.4 | 89.44% | 61.5% | 32 |
+| 10.0 / 22.4 | 89.56% | 60.6% | 33 |
+| 35.4 / 21.4 | 94.99% | 79.1% | 17 |
+| 35.4 / 22.1 | 95.34% | 78.5% | 17 |
+| 35.4 / 22.4 | 96.29% | 85.2% | 12 |
+
+**Kovetkeztetes:** a meresek egy kozos, periodikus meghajtasi mintat mutatnak, amelyre a kijelzett ertekek kisebb-nagyobb fazis- es csatornamodositasokat raknak. A teljes bitmaszkot egyben kell ertelmezni; az egyedi CH-vezetekekhez rendelt szegmensmodell jelenleg tul korai. A CH4-es lokalis kulonbsegek ertekes nyomok, de a tobbi homerseklet-par azt mutatja, hogy a kijelzes valtozasai altalaban tobb csatornat erintenek.
+
+**A kovetkezo meres javasolt sorrendje:**
+
+1. Ugyanazon homersekletrol (peldaul 22.2 C) legalabb harom kulon felvetel, hogy a zajt es a meresi szorasokat el tudjuk valasztani a valodi kijelzesi valtozastol.
+2. Ha a firmware vagy a logikai analizator lehetove teszi, a het vonalhoz a GPIO-iranyt is rogziteni kell: OUTPUT-HIGH, OUTPUT-LOW vagy INPUT/Hi-Z. Enelkul a logikai LOW nem kulonbozteti meg az aktiv nyelest a nagyimpedancias allapottol.
+3. Ezutan erdemes a 21.8/21.9 par fazisablakaiban a CH4-hez tartozo fizikai LED-et celzottan megfigyelni, de csak a teljes harom karakteres kijelzokep figyelembevetelevel.
+4. A CH5-ot ne zarjuk ki veglegesen a meghajtasbol: jelenleg csak azt tudjuk, hogy a 11 felvetelben a mintavett logikai szintje vegig 0.
+
+A fenti 55 paros ujraszamolas diagnosztikai ellenorzes; a meglevo dekoder kodjat nem valtoztatja meg, es nem tekintheto uj, validalt homerseklet-dekodernek.
