@@ -144,7 +144,7 @@ function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/5)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/5)]+") → CH"+((step%5 >= Math.floor(step/5) ? step%5+2 : step%5+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
