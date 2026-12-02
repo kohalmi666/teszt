@@ -437,3 +437,67 @@ Az összesített aktivitás alapján:
 **Szigorú következtetés:** a hullámformák a négy jelölt közül nem adnak további elektromos szétválasztást. A kijelzett számjegyek szegmenslogikája továbbra is D3_e-t teszi a 21.8/21.9 pár legjobb magyarázatává, és D3_f-et a 22.1/22.4 pár egyik változó szegmensévé. De a kritikus CH4-ablakban mind a négy jelölt visszavezető vonala LOW, ezért a logikai analizátor adataiból nem dönthető el, melyik vonal volt ténylegesen OUTPUT LOW, és melyik Hi-Z. Nem állítok ennél erősebb fizikai megfeleltetést.
 
 A meglévő adatokból a következő hasznos ellenőrzés a CH4-ablak és a már ismert pair-scan LED-címkék teljes fázissorrendjének összevetése lehet, de a négy visszavezető közötti végleges elektromos döntéshez a hét logikai csatornánál több információ kellene; ilyen GPIO-irány/Hi-Z mérésre nem alapozunk.
+
+
+## A fizikai párscan és a teljes háromjegyű kijelzőkép közös újraértékelése
+
+A fizikai LED-pártesztet és a több-GPIO-s megfigyeléseket most a tényleges, három karakterből álló hőmérséklet-kijelzések célhalmazával vetettem össze. A kijelző firmware SVG-elrendezése megerősíti a pozíciókat: D1 az első nagy számjegy, D2 a második nagy számjegy, D3 a jobb oldali kisebb tizedesjegy. A vizsgált célképek tehát 21.8→D1=2,D2=1,D3=8; 21.9→2,1,9; 22.1→2,2,1; 22.4→2,2,4.
+
+### Módszer
+
+A szabványos hét szegmens mintákat használtam (a,b,c,d,e,f,g), de a három pozíció szegmenseit egyetlen közös halmazba vontam össze. A célhalmazt a fizikai pártesztben látott LED-címkékkel vetettem össze. A 30-as párteszt 28 egyedi, egyetlen LED-et megnevező sort és két none eredményt tartalmaz; ez a legtisztább páronkénti adat. A 42-es tesztet, a 60-as hármas, a 210-es négyes és a 180-as ötös tesztet külön ellenőrző forrásként használtam. A több-GPIO-s mérési eredményeket nem tekintettem az egyedi párok egyszerű uniójának, mert ezt a korábbi elemzés már cáfolta.
+
+### A négy tényleges kijelzőkép lefedettsége a 30-as párteszt szerint
+
+| Kijelzett érték | Kívánt LED-szegmensek | A 30-as pártesztből hiányzó szegmensek | Lefedettség |
+|---|---:|---|---:|
+| 21.8 | 14 | D1_d, D2_c, D3_a, D3_g | 10/14 |
+| 21.9 | 13 | D1_d, D2_c, D3_a, D3_g | 9/13 |
+| 22.1 | 12 | D1_d | 11/12 |
+| 22.4 | 14 | D1_d, D3_g | 12/14 |
+
+Ez a teljes kijelzőkép alapján fontos korrekció: **a 21.8, 21.9, 22.1 és 22.4 egyikét sem tudjuk a jelenlegi 30-as pártesztből teljes egészében előállítani.** A legközelebb a 22.1 áll, amelynél egyetlen szegmens hiányzik a mért pártérképből: D1_d, vagyis az első nagy számjegy alsó vízszintes szegmense.
+
+A részletes hiányok jelentése:
+- 21.8 és 21.9: az első számjegy D1_d, a középső számjegy D2_c és a kis jobb oldali karakter D3_a/D3_g hiányzik.
+- 22.1: csak D1_d hiányzik.
+- 22.4: D1_d és D3_g hiányzik.
+
+### Keresztellenőrzés a többi fizikai méréssel
+
+A különböző mérési sorozatokban előforduló, célképhez tartozó LED-címkék teljes uniója:
+
+| Mérési sorozat | 21.8 lefedés | 21.9 lefedés | 22.1 lefedés | 22.4 lefedés |
+|---|---:|---:|---:|---:|
+| 30-as párteszt | 10/14 | 9/13 | 11/12 | 12/14 |
+| 42-es párteszt | 10/14 | 9/13 | 10/12 | 11/14 |
+| 60-as hármas teszt | 8/14 | 7/13 | 9/12 | 10/14 |
+| 210-es négyes teszt | 10/14 | 9/13 | 10/12 | 11/14 |
+| 180-as ötös teszt | 8/14 | 7/13 | 8/12 | 9/14 |
+
+A négy célkép szempontjából a legfontosabb közös hiányok:
+- **D1_d egyik mérési sorozatban sem jelent meg.** Ez nem csak a 30-as párteszt hiányossága.
+- **D2_c egyik mérési sorozatban sem jelent meg.**
+- **D3_a és D3_g egyik mérési sorozatban sem jelent meg.**
+- A D2_e viszont mérési módtól függően változik: a 30-as és a 60-as tesztben megjelent, a 42-es, 210-es és 180-as sorozatban nem. Ezért a D2_e fizikai pár-hozzárendelése továbbra is bizonytalan.
+- D1_f a 30-as pártesztben nem szerepelt, de a 42-es és több több-GPIO-s mérésben megjelent; ezt külön bizonytalanságként kell kezelni.
+
+A több-GPIO-s mérésekben több célképhez tartozó szegmens ugyan megjelent különböző lépésekben, de egyetlen mérési lépés sem adta ki egyik teljes célhalmazt sem. A 210-es és 180-as mérések sok esetben AUX-elemeket vagy a célkarakterhez nem tartozó szegmenseket is bekapcsoltak. Ezek a kombinációk tehát nem tekinthetők tiszta, teljes számjegy-kirajzolási megoldásnak.
+
+### Mit jelent ez a korábbi 121/721 eredményre?
+
+A korábbi globális halmazvizsgálatban a 121 és 721 jelent meg teljesen lefedhető háromjegyű mintaként a 30-as párteszt alapján. Ez matematikailag helyes a 30-as mérésben ismert szegmenskészletre, de nem a jelenleg dekódolandó hőmérséklet-kijelzésekre vonatkozó eredmény. A tényleges STC1000 értékek 21.8, 21.9, 22.1 és 22.4; ezeknél a 30-as páros mérés hiányos. A 121/721 ezért nem bizonyítja, hogy a termosztát valós kijelzett értékeit már ki tudjuk rajzolni.
+
+### A CH4-es négy LED-jelölt új értelmezése a teljes képpel
+
+A korábbi szegmenslogikai megfeleltetés továbbra is áll:
+- 21.8→21.9 esetén a harmadik számjegy 8→9 változása csak D3_e-t kívánja megváltoztatni.
+- 22.1→22.4 esetén a harmadik számjegy 1→4 változása D3_f és D3_g bekapcsolását kívánja meg.
+
+A teljes fizikai térkép azonban azt mutatja, hogy D3_g egyik korábbi fizikai scanben sem lett egyértelműen azonosítva. Ezért a CH4-es fázisablak D3_e/D3_f megfeleltetése továbbra is **szegmenslogikai korreláció**, nem teljes háromjegyű elektromos dekódolás. A D3_g hiánya miatt a 22.1→22.4 átmenet teljes szegmensváltozását a jelenlegi fizikai pármodell nem tudja lefedni.
+
+### Következtetés és a következő célzott lépés
+
+A teljes háromkarakteres újraértékelés legfontosabb eredménye nem egy új, már kirajzolható számjegy, hanem a hiányzó fizikai szegmensek azonosítása. A következő célzott vizsgálatot ezért **D1_d, D2_c, D3_a és D3_g** köré kell szervezni; a D2_e-t is újra kell ellenőrizni a 30-as/60-as és 42-es/210-es/180-as tesztek közötti ellentmondás miatt.
+
+Nem érdemes újra általános kombinációs szkennelést indítani. A meglévő adatok alapján a következő mérésnek ezekre a konkrét, hiányzó LED-címkékre kell fókuszálnia, és minden eredményt a teljes háromjegyű kijelzőképpel együtt kell rögzíteni. A korábbi mérések korlátozása továbbra is érvényes: az eredeti STC1000 hét jelvezetéke a legtöbb fizikai teszt alatt csatlakoztatva maradt, ezért a pártérkép feltételes.
