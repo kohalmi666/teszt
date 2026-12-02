@@ -51,3 +51,8 @@ A korábbi alapmérések COOL módban, folyamatos COOL LED mellett készültek, 
 - A 35,4-es CSV-k mellett lévő 14:21 és 14:46 nevű fotók 21,1 és 21,4 értéket mutatnak, nem 35,4-et, és időben sem illeszkednek a 20:23Z/20:24Z CSV-időkhöz. A jelenlegi main 07:39-es fotója sem szinkron a 06:19–06:20 helyi idejű 35,6-os felvételekkel. Egyik képpárt sem használjuk a Cool LED állapotának igazolására.
 
 A részletes számok és a 40/80/160/320 rekeszes összehasonlítás a COOL_LED_ANALYSIS.md és a STC1000_REVERSE_ENGINEERING.md fájlban szerepel. Ismeretlen LED-állapot továbbra sem értelmezhető OFF-ként.
+
+
+## Utolsó main-ellenőrzés – 2026-12-02
+
+Az elemzés és a dokumentációs commitok utáni friss faellenőrzéskor a main HEAD: cc60f41535520d650761594090aafd0c5a5cd0cf. Új mérési CSV nem került be: a gyökérben továbbra is a két 35,6 °C-os ON/BLINK capture van; a stc1000-led-map.csv a mapper exportja, nem recorder-felvétel. A gyökérben lévő egyetlen újabb fotó, 20261202_073903.jpg, nem időben párosítható a 06:19–06:20 helyi idejű capture-párral. A main azóta történt módosításai nem adtak új recorder-mérési fájlt; a következő elemzési körben a friss main tree-t kell újra ellenőrizni.
