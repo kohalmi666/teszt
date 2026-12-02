@@ -70,3 +70,33 @@ connector and PCB trace routing, plus the exact C3 board/pin mapping. If
 available, capture the original controller's GPIO direction/output-enable
 states as well as pin levels. Until then, the seven-wire charlieplex model
 remains a hypothesis, not a confirmed schematic.
+
+
+## Browser UI requirement for interactive LED identification
+
+The operator should not have to type segment names. The ESP32-C3 web page
+should show a clickable, front-panel-style drawing of the three-digit
+seven-segment display. Each digit has individually clickable a-g segments
+and a decimal point; separate clickable indicators should include °C, °F,
+COOL, HEAT, SET, and any additional symbols present on the actual panel.
+
+For each electrically validated test pattern, the page presents a
+"Next test" action. The operator observes the physical display and clicks
+the corresponding illuminated segment or indicator in the drawing. The
+selection is stored against that test pattern. Include explicit
+"Nothing lit" and "More than one LED lit" choices, plus undo/back and
+export of the accumulated mapping (CSV or JSON). Already mapped elements
+should be visually marked so progress is clear.
+
+The drawing is an interaction/annotation surface, not a claim that the
+physical panel definitely has exactly three digits or only these icons;
+confirm the actual front-panel layout from a photo before finalizing it.
+The UI must allow adding/removing custom indicators if the real panel
+differs.
+
+Electrical caution remains: the user suspects current limiting is built
+into the display, but this has not been measured or verified. Do not rely
+on that assumption. Before enabling C3 drive, check the panel's per-LED
+current-limiting path and verify the original controller is electrically
+isolated so its unpowered GPIOs cannot clamp or be back-powered. Begin with
+all C3 pins high-impedance and use short, current-limited test pulses.
