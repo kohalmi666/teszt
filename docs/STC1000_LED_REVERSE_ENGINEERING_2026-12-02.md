@@ -1751,3 +1751,33 @@ python stc1000_phase_pair_model.py stc1000_capture_35_6.csv --period-us 4014.6
 
 Mivel ezekben CH5 végig LOW, a két új CH5-forrású pár nem aktiválódik a történeti maszkokban. Új, CH5 HIGH állapotot is tartalmazó hétcsatornás felvételnél a modell már figyelembe veszi a két új kapcsolatot.
 
+
+
+## A többvonalas pármodell és a célzott kétvonalas tesztek összevetése – 2026-12-02
+
+A későbbi célzott, két aktív vonallal végzett tesztekben a CH3 és CH4 LOW nyelőként különösen jellegzetes, forráscsatornától nagyrészt független optikai eredményt adott:
+
+- CH3 LOW mellett CH1, CH2, CH5, CH6 és CH7 HIGH esetén D1_c jelent meg; CH4 HIGH esetén D1_c és D3_f együtt, azonos fényerőváltozással.
+- CH4 LOW mellett CH1, CH2, CH3, CH5, CH6 és CH7 HIGH esetén halvány D1_g jelent meg.
+
+Ezeket a célzott megfigyeléseket nem szabad összemosni a korábbi 4- és 5-GPIO-s scanekkel. A tesztkonfiguráció eltér: a célzott mérésben egy HIGH forrás és egy LOW nyelő aktív, a többi vonal Hi-Z; a többvonalas scanekben több HIGH és LOW logikai szint szerepel egyszerre. Az eredeti STC1000 vezérlő jelvezetékei a korábbi scanek alatt csatlakoztatva maradtak, ezért a különböző mérési sorozatok nem azonos elektromos peremfeltételeket bizonyítanak.
+
+### A két bizonyítékcsoport jelenlegi értékelése
+
+| Bizonyítékcsoport | Eredmény | Mit támaszt alá? |
+|---|---|---|
+| 4 aktív GPIO, 210 állapot | 191/210 pontos teljes kijelzőkép-egyezés a 20 pár modelljével | A többvonalas állapotok jelentős része a 20 irányított pár egyidejű aktiválásával magyarázható |
+| 5 aktív GPIO, 180 állapot | 160/180 pontos teljes kijelzőkép-egyezés a 20 pár modelljével | Ugyanezt a párhálózati modellt erősen támogatja egy másik többvonalas mérés is |
+| 3 aktív GPIO, 60 állapot | 55/60 multihalmaz-egyezés | További, de nem tökéletes ellenőrzés |
+| Célzott kétvonalas tesztek | CH3 és CH4 nyelő mellett több forrásból azonos szegmens, illetve CH4→CH3 esetén két együtt változó szegmens | A kétvonalas tesztkörnyezetben nyelőcsatorna-függő optikai jelenség van; az oka még nem ismert |
+
+### Következtetés
+
+A célzott CH3/CH4 eredmények **nem cáfolják önmagukban** a többvonalas mérésekből felépített irányított párhálózatot. A két mérési mód eltérő elektromos állapotokat hoz létre, és az eredeti vezérlő csatlakoztatottsága is befolyásoló tényező lehet.
+
+A jelenlegi legjobb modell ezért továbbra is:
+- a többvonalas vezérléshez egy irányított GPIO-párkapcsolatokból álló LED-hálózat használható, amelynek 20 korábbi párját a 4- és 5-GPIO-s teljes kijelzőképek erősen támogatják;
+- a CH5/GPIO10 két közvetlen optikai tesztje két további párjelöltet adott, így a modellben 22 ismert irányított pár szerepel;
+- a célzott CH3/CH4 nyelőtesztek eredményei külön, kétvonalas optikai megfigyelésként maradnak nyilvántartva, és nem kerülnek automatikusan a `KNOWN_PAIRS` táblába.
+
+A célzott mérések elektromos okának eldöntéséhez az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota szükséges lenne. Amíg ez nem oldható meg, nem indokolt újabb aktív hardveres tesztet futtatni. Műszeres árammérés nélkül a korábbi legfeljebb 200 us impulzushatár változatlan.
