@@ -1316,7 +1316,7 @@ Ez a módosítás csak a félrevezető kezdeti feliratokat javította; a meghajt
 A D2_e ellentmondásának (korábbi 30-as pártesztben GPIO6→GPIO20 mellett megjelent, a 62 állapotú mérésben nem szerepelt) és a D2_c ismeretlen meghajtási útjának célzott vizsgálatához új, külön firmware készült.
 
 - Fájl: `esp32c3_led_mapper_targeted/esp32c3_led_mapper_targeted.ino`
-- Commit: `36cfd3e92401a0975253b1b2334364b99cd3c74c`
+- Alap firmware commit: `36cfd3e92401a0975253b1b2334364b99cd3c74c`; IP-cím soros monitorra írásának javítása: `05d2778ecfb3fda09961af3e94d02a2ed32d72cd`
 - Külön könyvtárban van; a meglévő 62 lépéses firmware-t nem írja felül.
 - 30 irányított párt vizsgál: minden forrás GPIO HIGH, minden másik GPIO közül pontosan egy LOW.
 - A maradék négy scan GPIO minden lépésben INPUT/Hi-Z.
@@ -1331,7 +1331,7 @@ A D2_e ellentmondásának (korábbi 30-as pártesztben GPIO6→GPIO20 mellett me
 1. A repóból töltsd le a `esp32c3_led_mapper_targeted` könyvtárat, és Arduino IDE-ben nyisd meg a `esp32c3_led_mapper_targeted.ino` fájlt. A `p.c` Wi-Fi konfigurációs fájlt ugyanabba a sketch könyvtárba másold be.
 2. Válaszd ki az ESP32-C3 SuperMini lapot és a megfelelő portot, majd fordítsd le és töltsd fel.
 3. **Ne indítsd el a mérést, amíg az eredeti STC1000 vezérlő kimenetei elektromosan össze vannak kötve az ESP32 által hajtott vonalakkal, vagy nem bizonyított, hogy nagyimpedanciásak.** A korábbi dokumentáció szerint a hét eredeti jelvezeték csatlakoztatva maradt, és a felhasználó korábban azt jelezte, hogy nem tudja őket leválasztani. Két kimenet egyidejű, ellentétes meghajtása is okozhat kimeneti fokozat-károsodást. A CH5 fix LOW beállítása sem bizonyítja, hogy az eredeti vezérlő kimenete biztonságosan elviseli ezt.
-4. Ha a vonalak biztonságosan izoláltak, csatlakozz a `STC1000-LED-Mapper` Wi-Fi hálózathoz (jelszó: `stc1000test`), és nyisd meg a `http://192.168.4.1` címet. Ha a `p.c` fájlban beállított otthoni Wi-Fi-hez csatlakozik, a soros monitoron megjelenő IP-címet használd.
+4. Ha a vonalak biztonságosan izoláltak, csatlakozz a `STC1000-LED-Mapper` Wi-Fi hálózathoz (jelszó: `stc1000test`), és nyisd meg a `http://192.168.4.1` címet. Ha a `p.c` fájlban beállított otthoni Wi-Fi-hez csatlakozik, nyisd meg a 115200 baud sebességű soros monitort; a firmware kiírja a használható IP-címet.
 5. A 30 pár mindegyikénél várd meg, amíg a kijelző stabilan beáll, és jelöld be az összes világító elemet a rajzon. A három számjegyet, a pontokat és minden státuszjelzőt együtt rögzítsd. Ha semmi nem világít, használd a „Semmi nem világít” gombot; ne hagyd üresen a sort.
 6. A 30. lépés után exportáld a CSV-t, és küldd vissza. Különösen fontos a 4. lépés (GPIO6 HIGH → GPIO20 LOW), ami a korábbi D2_e megfigyelés célzott ismétlése.
 7. Ha bármelyik állapotnál rendellenes áramfelvétel, melegedés vagy bizonytalan viselkedés jelentkezik, azonnal nyomd meg a GPIO STOP gombot, majd kapcsold le a tápot.
