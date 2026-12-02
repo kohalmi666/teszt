@@ -173,3 +173,30 @@ Firmware-terv:
 - A fizikai teszt első lépése rövid, áramkorlátozott impulzus és árammérés; a folyamatos multiplexelés csak a mért áram és a LED-ek megengedett értéke alapján állítható be.
 
 A felhasználó kifejezetten kérte, hogy a következő verzióban már legyen benne a GPIO-meghajtás. Ez a döntés a meghajtó szoftverréteg implementálását jelenti, nem azt, hogy a hét vezeték tényleges pinoutja, a Charlieplex topológia, a LED-polaritások vagy a megengedett áram már bizonyított. A fizikai meghajtást ezek konfigurálása és ellenőrzése után lehet bekapcsolni.
+
+
+## ESP32-C3 LED driver v2 – első implementáció
+
+Új, külön sketch készült, az első mapper sketch változatlanul megmaradt:
+
+`esp32c3_led_driver_v2/esp32c3_led_driver_v2.ino`
+
+GitHub:
+https://github.com/kohalmi666/teszt/blob/main/esp32c3_led_driver_v2/esp32c3_led_driver_v2.ino
+
+A v2 tartalma:
+- kattintható 3 számjegyes, 7-szegmenses webes kijelző, tizedespontokkal és °C/°F/COOL/HEAT/SET ikonokkal;
+- a kiválasztott logikai LED-minta bitmaszkként jut el az ESP32-C3-hoz;
+- helyi ESP timer alapú scan scheduler, 4 000 µs frame-céllal (250 Hz), 50 µs scheduler tickkel és 100 µs névleges LED-slotokkal;
+- külön GPIO scan enable/disable API és állapotlekérdezés (`/api/status`);
+- minden scan tick előtt a kijelzővonalak Hi-Z állapotba kerülnek, és csak a konfigurált source/sink pár lehet kimenet;
+- 29 logikai LED-hez külön irányított vonalpár-tábla.
+
+Biztonsági konfiguráció jelenleg szándékosan üres:
+- `DISPLAY_PINS[7]` minden eleme -1;
+- `LED_ROUTES[29]` minden eleme unmapped (-1,-1);
+- `COMPILED_DRIVE_PERMISSION=false`;
+- induláskor a kijelző GPIO-k Hi-Z, a runtime meghajtás tiltott.
+Ezért a web UI és a scheduler tesztelhető, de a fizikai LED-eket ez a commit még nem hajtja meg. A valódi meghajtáshoz a mért/igazolt hét GPIO-hozzárendelést és mind a 29 LED source/sink útvonalát be kell állítani, majd a fordítási engedélyt tudatosan true-ra kell állítani. A hét pin kiosztása nem található ki: az ESP32-C3 konkrét board pinoutját is figyelembe kell venni.
+
+A v2 forrás ebben a környezetben még nincs Arduino toolchainnel lefordítva és fizikai ESP32-C3-on tesztelve. A 250 Hz egy tervezési cél; a valós frame jittert és a GPIO impulzusszélességet oszcilloszkóppal/logic analyzerrel kell ellenőrizni. Az ESP timer callback ütemezése nem garantál hardveres, jittermentes 50 µs-os ISR-t. A 100 µs slot jelenleg paraméterezett kiinduló érték, nem a teljes kijelzőre igazolt protokoll.
