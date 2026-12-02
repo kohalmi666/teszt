@@ -1,9 +1,9 @@
 /*
   STC-1000 LED mapper with REAL GPIO pair drive.
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
-  Six scanned display lines: GPIO {6, 7, 0, 1, 20, 21}; GPIO10 (CH5) is held LOW as a possible enable line.
-  The 20 possible three-line groups are each tested in all three polarities: each selected line is HIGH once while the other two are LOW. GPIO10 (CH5) stays OUTPUT LOW.
-  Static drive: the selected three GPIO states remain active until the next step or STOP.
+  Six scanned display lines: GPIO {6, 7, 0, 1, 20, 21}; GPIO10 (CH5) is held LOW.
+  All 15 four-line groups are tested with all 14 mixed HIGH/LOW patterns, excluding all-LOW and all-HIGH. The other two scan lines remain Hi-Z.
+  GPIO10 (CH5) stays OUTPUT LOW. Static drive remains active until the next step or STOP.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -30,49 +30,45 @@ static void allLinesHiZ() {
     digitalWrite(DISPLAY_PINS[i], LOW); // INPUT + LOW latch: internal pull-up disabled
   }
 }
-static bool tripleForStep(int step, uint8_t &source, uint8_t &sink1, uint8_t &sink2) {
-  if (step < 0 || step >= 60) return false;
-  const uint8_t tripleIndex = step / 3;
-  const uint8_t highPosition = step % 3; // mindhárom kiválasztott GPIO egyszer HIGH is lesz
-  uint8_t triple[3] = {0, 0, 0};
+static bool quadForStep(int step, uint8_t selected[4], uint8_t &highMask) {
+  if (step < 0 || step >= 210) return false;
+  const uint8_t groupIndex = step / 14;
+  highMask = (step % 14) + 1;
   uint8_t index = 0;
-  for (uint8_t i = 0; i < 4; ++i) {
-    for (uint8_t j = i + 1; j < 5; ++j) {
-      for (uint8_t k = j + 1; k < 6; ++k) {
-        if (index++ == tripleIndex) {
-          triple[0] = i; triple[1] = j; triple[2] = k;
-          source = triple[highPosition];
-          sink1 = triple[(highPosition + 1) % 3];
-          sink2 = triple[(highPosition + 2) % 3];
-          return true;
+  for (uint8_t i = 0; i < 3; ++i) {
+    for (uint8_t j = i + 1; j < 4; ++j) {
+      for (uint8_t k = j + 1; k < 5; ++k) {
+        for (uint8_t l = k + 1; l < 6; ++l) {
+          if (index++ == groupIndex) {
+            selected[0] = i; selected[1] = j; selected[2] = k; selected[3] = l;
+            return true;
+          }
         }
       }
     }
   }
   return false;
 }
-static void applyTriple() {
-  uint8_t source, sink1, sink2;
+static void applyQuad() {
+  uint8_t selected[4], highMask;
   allLinesHiZ();
-  if (!driveRunning || !tripleForStep(activeStep, source, sink1, sink2)) return;
-  pinMode(DISPLAY_PINS[source], OUTPUT);
-  digitalWrite(DISPLAY_PINS[source], HIGH);
-  pinMode(DISPLAY_PINS[sink1], OUTPUT);
-  digitalWrite(DISPLAY_PINS[sink1], LOW);
-  pinMode(DISPLAY_PINS[sink2], OUTPUT);
-  digitalWrite(DISPLAY_PINS[sink2], LOW);
+  if (!driveRunning || !quadForStep(activeStep, selected, highMask)) return;
+  for (uint8_t p = 0; p < 4; ++p) {
+    digitalWrite(DISPLAY_PINS[selected[p]], (highMask & (1u << p)) ? HIGH : LOW);
+    pinMode(DISPLAY_PINS[selected[p]], OUTPUT);
+  }
 }
 static void selectDriveStep(int step) {
-  uint8_t source, sink1, sink2;
+  uint8_t selected[4], highMask;
   allLinesHiZ();
-  if (!tripleForStep(step, source, sink1, sink2)) {
+  if (!quadForStep(step, selected, highMask)) {
     driveRunning = false;
     activeStep = -1;
     return;
   }
   activeStep = step;
   driveRunning = true;
-  applyTriple();
+  applyQuad();
 }
 
 const char webpage[] PROGMEM = R"rawliteral(
@@ -104,8 +100,8 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </style></head><body><main>
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
-<div class="step" id="stepTitle">Tesztlépés 1 / 60</div>
-<p class="status" id="driveInfo">Minden három-GPIO csoport mindhárom HIGH-helyzete sorra kerül; a másik két kiválasztott GPIO LOW, CH5 fix LOW.</p>
+<div class="step" id="stepTitle">Tesztlépés 1 / 210</div>
+<p class="status" id="driveInfo">Mind a 15 négy-GPIO csoport 14 vegyes HIGH/LOW mintája sorra kerül; a másik két scan GPIO Hi-Z, CH5 fix LOW.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -149,22 +145,23 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </section>
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
-<p class="status" id="progress">0 / 30 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 60 lépés a 6 GPIO-ból választható 20 háromvonalas csoport mindhárom polaritását teszteli: a csoport egyik vonala HIGH, a másik kettő LOW, és mindhárom HIGH-helyzet szerepel. A másik három vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<p class="status" id="progress">0 / 210 lépés mentve</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 210 lépés a 6 scan GPIO-ból választható mind a 15 négyes csoportot teszteli. Minden csoportnál mind a 14 vegyes HIGH/LOW mintát végigpróbálja (1–3 HIGH és 1–3 LOW); a másik két scan GPIO Hi-Z. GPIO10 (CH5) végig OUTPUT LOW. Az eredeti vezérlő hét kimeneti vezetékét lehetőség szerint válaszd le a kijelzőről. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
-const TOTAL_STEPS=60, STORAGE_KEY="stc1000-led-mapper-ch5low-triple-polarities-v2";
+const TOTAL_STEPS=210, STORAGE_KEY="stc1000-led-mapper-ch5low-four-gpio-all-mixed-v1";
 const elements=[...document.querySelectorAll("[data-key]")];
 let step=0, selected=new Set(), special=null, records=loadRecords();
 function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch(e){return {}}}
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- const pins=[6,7,0,1,20,21], tripleIndex=Math.floor(step/3), highPosition=step%3;
- let idx=0, triple=[];
- outer: for(let i=0;i<4;i++) for(let j=i+1;j<5;j++) for(let k=j+1;k<6;k++){if(idx++===tripleIndex){triple=[i,j,k];break outer}}
- const src=triple[highPosition], lo1=triple[(highPosition+1)%3], lo2=triple[(highPosition+2)%3];
- document.getElementById("driveInfo").textContent="HIGH: GPIO"+pins[src]+" · LOW: GPIO"+pins[lo1]+" és GPIO"+pins[lo2]+" · CH5/GPIO10 fix LOW";
+ const pins=[6,7,0,1,20,21], groupIndex=Math.floor(step/14), highMask=(step%14)+1;
+ let idx=0, quad=[];
+ outer: for(let i=0;i<3;i++) for(let j=i+1;j<4;j++) for(let k=j+1;k<5;k++) for(let l=k+1;l<6;l++){if(idx++===groupIndex){quad=[i,j,k,l];break outer}}
+ const highPins=quad.filter((_,p)=>(highMask&(1<<p))!==0).map((_,p)=>pins[quad[p]]);
+ const lowPins=quad.filter((_,p)=>(highMask&(1<<p))===0).map((_,p)=>pins[quad[p]]);
+ document.getElementById("driveInfo").textContent="HIGH: "+highPins.join(", ")+" · LOW: "+lowPins.join(", ")+" · másik 2 scan GPIO Hi-Z · CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
@@ -238,10 +235,15 @@ void setup() {
   server.on("/api/drive", HTTP_POST, [](){
     if (!server.hasArg("step")) { server.send(400,"text/plain","missing step"); return; }
     const int step = server.arg("step").toInt();
-    uint8_t source, sink1, sink2;
-    if (!tripleForStep(step, source, sink1, sink2)) { server.send(400,"text/plain","invalid step"); return; }
+    uint8_t selected[4], highMask;
+    if (!quadForStep(step, selected, highMask)) { server.send(400,"text/plain","invalid step"); return; }
     selectDriveStep(step);
-    server.send(200,"text/plain","Step "+String(step+1)+": GPIO"+String(DISPLAY_PINS[source])+" HIGH; GPIO"+String(DISPLAY_PINS[sink1])+" and GPIO"+String(DISPLAY_PINS[sink2])+" LOW");
+    String message = "Step " + String(step+1) + ": ";
+    for (uint8_t p = 0; p < 4; ++p) {
+      if (p) message += "; ";
+      message += "GPIO" + String(DISPLAY_PINS[selected[p]]) + ((highMask & (1u << p)) ? " HIGH" : " LOW");
+    }
+    server.send(200,"text/plain",message);
   });
   server.on("/api/stop", HTTP_POST, [](){
     driveRunning = false; activeStep = -1; allLinesHiZ();
