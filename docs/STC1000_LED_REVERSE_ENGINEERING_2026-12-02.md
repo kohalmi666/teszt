@@ -1219,7 +1219,7 @@ A felhasználó 62 soros exportját a firmware maszk-képzésével összerendelt
 
 ### Irányított HIGH→LOW feltételek
 
-A 62 megfigyelést címkénként végigvizsgálva több LED-nél pontosan egy irányított GPIO-pár feltétele rajzolódik ki: a forrás GPIO HIGH, a nyelő GPIO LOW, miközben a másik négy GPIO tetszőleges állapotú. Az alábbi 16 megfeleltetés mind a 16 lehetséges, az adott párt tartalmazó maszknál megjelent, és más maszkban nem jelent meg:
+A 62 megfigyelés mindegyike különböző teljes címkehalmazt tartalmazott (62/62 egyedi kombináció). A 62 megfigyelést címkénként végigvizsgálva több LED-nél pontosan egy irányított GPIO-pár feltétele rajzolódik ki: a forrás GPIO HIGH, a nyelő GPIO LOW, miközben a másik négy GPIO tetszőleges állapotú. Az alábbi 16 megfeleltetés mind a 16 lehetséges, az adott párt tartalmazó maszknál megjelent, és más maszkban nem jelent meg:
 
 | HIGH GPIO | LOW GPIO | Elem |
 |---:|---:|---|
