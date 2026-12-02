@@ -6,8 +6,7 @@
   Egyetlen par aktiv egyszerre; 100 us impulzus 4000 us-onkent (2.5% duty).
   Bootkor es letiltott allapotban minden kijelzo-GPIO nagyimpedancias bemenet.
 
-  NINCS soros port / UART debug. A GPIO20 es GPIO21 kijelzovezetekkent
-  vannak hasznalva; a firmware nem inicializal Serial/UART periferiat.
+  Nincs kommunikacios debug. A GPIO20 es GPIO21 kijelzovezetekkent vannak hasznalva.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -32,12 +31,11 @@ static volatile bool driveEnabled = false;
 static volatile uint8_t sourceLine = 0;
 static volatile uint8_t sinkLine = 1;
 static bool timerReady = false;
-static uint32_t pulseCount = 0;
+static volatile uint32_t pulseCount = 0;
 
 static void allHiZ() {
   for (uint8_t i = 0; i < LINE_COUNT; ++i) {
     gpio_set_direction((gpio_num_t)DISPLAY_PINS[i], GPIO_MODE_INPUT);
-    gpio_set_pull_mode((gpio_num_t)DISPLAY_PINS[i], GPIO_FLOATING);
   }
 }
 
@@ -145,7 +143,10 @@ static void handleStatus() {
 }
 
 void setup() {
-  // Minden kijelzovonal nagyimpedancias allapotban indul.
+  // Minden kijelzovonal nagyimpedancias allapotban indul, belso felhuzas nelkul.
+  for (uint8_t i = 0; i < LINE_COUNT; ++i) {
+    gpio_set_pull_mode((gpio_num_t)DISPLAY_PINS[i], GPIO_FLOATING);
+  }
   allHiZ();
 
   esp_timer_create_args_t offArgs = {};
