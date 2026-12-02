@@ -547,3 +547,18 @@ Ezek hiánya korlátozza a 0–9 számjegyekből összeállítható háromjegyű
 Ez számítógépes halmazfedési vizsgálat a kézzel rögzített LED-megfigyelésekből; nem bizonyítja, hogy a kiválasztott állapotok időbeli váltogatása megfelelő fényerővel, villogásmentesen és biztonságosan működik. A mérések alatt az eredeti STC1000 hét jelvezetéke továbbra is csatlakoztatva maradt. A rögzítési hibák és a mérési topológia bizonytalansága miatt a három eredmény jelölt, nem hardveren igazolt kijelzési mód.
 
 **Aktuális összegzés:** a teljes háromjegyű célhalmazra, a 30/60/210/180 mérési eredményeket együtt kezelve a jelöltek **121, 421 és 721**. A 421 a D1_f miatt bizonytalanabb; a 121 és 721 a 30-as párteszt egyedi eredményeiből adódik.
+
+
+## Meghajtási elv – munkahipotézis (2026-12-02)
+
+A 60/210/180 állapotmérések és a korábbi körülbelül 4,011 ms-os ciklusadat alapján a legvalószínűbb magyarázat, hogy az eredeti STC1000 a 7 kijelzővezetéket többvonalas, időben multiplexelt LED-hálózatként hajtja, nem pedig hét független szegmensvezetékként vagy kizárólag két GPIO egyidejű aktív meghajtásával.
+
+Valószínű működés: a kontroller rövid meghajtási fázisokban több vonalat állít HIGH/LOW/Hi-Z állapotba; az egyes LED-ek az adott vonalpár közötti polaritásra és áramútra reagálnak. A különböző fázisok gyors ismétlése adja az emberi szem számára folyamatos kijelzést. A hét vezeték lehet sor- és oszlopfunkciót vegyítő, nem szabványos vagy többfázisú LED-mátrix, esetleg közös visszavezető/engedélyező vonallal.
+
+GPIO10/CH5 végig LOW megfigyelése összeegyeztethető azzal, hogy ez egy állandó enable, közös referencia vagy más fix szerepű vezeték, de a jelenlegi adatok ezt nem bizonyítják. A fix LOW további tesztelés nélkül csak munkahipotézis.
+
+A több-GPIO-s mérésekben gyakori több LED egyidejű felvillanása és a Hi-Z vonal cseréjének sokszor változatlan eredménye arra utal, hogy a kimeneti állapotok a hálózat teljes pillanatnyi elektromos állapotától függnek; ezért nem helyes őket egyszerű HIGH→LOW párokra bontani.
+
+**Bizonytalanság:** mind a hét eredeti STC1000 GPIO továbbra is a kijelzőre volt kötve a mérések során. Ezért a mért jelenségek az összekapcsolt eredeti vezérlő és ESP32 tesztáramkör közös viselkedései lehetnek. A topológia, a fázissorrend és a 4,011 ms ciklus pontos jelentése külön, leválasztott vagy nagy impedanciájú hullámforma-méréssel még igazolandó.
+
+A legjobb következő mérés nem újabb véletlenszerű kombinációs teszt, hanem az eredeti kontroller hét vonalának egy teljes kijelzőcikluson át történő egyidejű rögzítése (logic analyzer/oszcilloszkóp), a fázisok és a LED-ek tényleges bekapcsolási időablakainak összevetésével.
