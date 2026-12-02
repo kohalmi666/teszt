@@ -813,4 +813,21 @@ A `main` ágon frissült:
 Visszamenőleges korlátozás: a régi hullámforma-CSV-kben CH5 végig LOW, ezért a két új, CH5-forrású pár nem aktiválódik a régi maszkokból számolt előrejelzésekben. Ez nem cáfolja a fizikai mérést, csak azt jelenti, hogy az eredeti felvételek nem tartalmaznak CH5 HIGH mintát.
 
 A 400 us / 10% vizuálisan működött, de továbbra sem igazolja az áramkorlátozást vagy a tartós terhelhetőséget. Műszeres árammérés nélkül a további vizsgálati felső határ maradjon 200 us / 5%.
+## Új, még pontosítandó többes lábpár-megfigyelés – 2026-12-02
 
+A felhasználó további próbák során azt tapasztalta, hogy a „6-ról 4-re” kombináció ugyanazt a látható eredményt adta, mint az általa „5-ről 1-re” kombinációként megnevezett próba, és több más kombináció is hasonló eredményt adott.
+
+A megfigyelés fontos figyelmeztetés: a jelenlegi egy-LED–egy-irányított-pár megfeleltetés nem tekinthető általános szabálynak. Egy látható szegmenshez több vezetékkombináció is vezethet, vagy a vizsgálati környezet / a többi csatlakoztatott vezérlőkimenet befolyásolhatja a fényutat. A pontos elektromos ok egyelőre nem ismert.
+
+**Ezeket a kombinációkat még nem vettem fel a modellbe.** A „6→4” és „5→1” jelölés fizikai GPIO-számot vagy CH-csatornaszámot jelenthet; a pontos értelmezés és a teljes megfigyelt LED-kép tisztázása nélkül nem szabad pinpárt vagy szegmens-hozzárendelést kitalálni.
+
+Következő adatfelvételkor minden hasonló párnál külön rögzítendő:
+- a forrás és nyelő pontos azonosítója (CH-szám és/vagy GPIO-szám);
+- melyik szegmens(ek) világított(ak), beleértve a halványakat is;
+- megjelent-e bármilyen más szegmens vagy AUX jelző;
+- az impulzusszélesség és periódus;
+- ismétlésszám és az eredmény reprodukálhatósága.
+
+A következő összehasonlítás előtt tisztázni kell, hogy a „6-ról 4-re” és „5-ről 1-re” számozás CH-csatornákat vagy ESP32 GPIO-számokat jelöl-e. Addig a két újonnan említett próba csak minőségi, előzetes megfigyelésként szerepel, nem bizonyított modellkapcsolatként.
+
+A korábbi biztonsági korlát változatlan: árammérés nélkül a további tesztek legfeljebb 200 us impulzusszélességgel történjenek.
