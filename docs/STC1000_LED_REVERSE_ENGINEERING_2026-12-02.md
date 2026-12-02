@@ -625,3 +625,17 @@ Fontos korlát: az 50 µs-os mintavétel 20 kS/s mintavételi frekvenciát jelen
 A jelenlegi legjobb munkahipotézis: a felvételek egy kb. 249 Hz-es ismétlődő kijelzővezérlési ciklust mutatnak. A mintázat inkább fázisokra osztott, párhuzamos/multiplexelt meghajtással is magyarázható; a busz/protokoll lehetősége nyitva marad, de nincs rá közvetlen bizonyíték. A következő döntő mérés a hét vonal egyidejű, jóval nagyobb mintavételi sebességű rögzítése, lehetőleg a kontroller GPIO-irányának (kimenet HIGH/LOW vagy Hi-Z) megfigyelésével is.
 
 Forráság: https://github.com/kohalmi666/teszt/tree/analysis/phase-diff-diagnostics
+
+
+## Elemzési keret – kizárólag a meglévő adatokból (2026-12-02)
+
+A felhasználó pontosította, hogy további hardvermérés, új eszköz vagy a vezetékek leválasztása nem lehetséges; a visszafejtést kizárólag a már rendelkezésre álló adatokból kell elvégezni. Ennek megfelelően a további elemzés nem támaszkodhat új mérési feltételekre, és nem kezelheti a további oszcilloszkópos/logic analyzeres felvételt szükséges következő lépésként.
+
+A meglévő adatokból elvégzendő elemzések:
+1. A 11 korai, 7 csatornás nyers felvétel teljes mintasorozatának összevetése: ismétlődő fázissorrend, állapotmaszkok, csatornák közötti együttmozgás, élpozíciók és a cikluson belüli stabil/átmeneti szakaszok.
+2. Az egyes felvételek közötti különbségek összevetése, különösen a kijelzett érték/üzemállapot változásával együtt változó csatornák azonosítása, ha a felvételek metaadata ezt lehetővé teszi.
+3. A 30/42 páros és 60/210/180 kombinációs tesztek eredményeinek közös elemzése, de a mérési topológia korlátját minden következtetésnél figyelembe véve.
+4. A 4,011 ms-os periodicitás és a statikus kombinációs eredmények összekapcsolása: megvizsgálni, hogy a nyers állapotsorozat magyarázható-e egyszerű multiplexelt LED-mátrixként, vagy inkább adat/órajel/engedélyezés jellegű mintázatot mutat.
+5. A következtetések bizonyossági szintjének szétválasztása: közvetlenül mért tény, adatokkal erősen támogatott modell, illetve több lehetséges magyarázat közül még el nem dönthető hipotézis.
+
+A meglévő 50 µs-os mintaköz korlátját továbbra is figyelembe kell venni: az adatokból nem lehet kizárni a mintavételnél rövidebb impulzusokat. Ugyanakkor a rövid impulzusok puszta lehetőségét nem szabad bizonyítékként kezelni. A további válaszokban a meglévő adatokból levonható legerősebb pozitív következtetést kell keresni, nem pedig automatikusan új mérésre hivatkozni.
