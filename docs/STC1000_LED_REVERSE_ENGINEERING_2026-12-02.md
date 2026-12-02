@@ -1407,3 +1407,31 @@ A felhasználó megadta a célzott firmware mind a 30 lépésének CSV-exportjá
 2. Ha a korábbi D2_e / D3_b / D3_c / D3_dp / unit_C párok célzott megismétlése szükséges, csak teljesen azonos, dokumentált kábelezési és leválasztási feltételek mellett hasonlítsuk össze őket.
 3. A célzott párteszt pozitív eredményeit egyelőre erősítsük meg a 62-es maszkos teszttel; a kétféle meghajtási mód eltérő, ezért az eltéréseket ne mossuk össze.
 4. A következő nagyobb feladat a teljes kijelző kívánt képeinek (három számjegy, pontok és összes jelző együtt) olyan meghajtási állapotokra bontása, amelyek váltogatásával a kijelző a kívánt képet mutathatja.
+
+
+## Mérési címkézés pontosítása: halványan világító LED-ek – 2026-12-02
+
+A felhasználó jelezte, hogy az utóbbi mérésekben többnyire csak a vakítóan erős LED-eket jelölte be; a halványan világító elemeket nem tekintette világítónak. Korábbi méréseknél előfordulhatott, hogy ezeket mégis kijelölte. A halvány elemek tehát fizikailag jelen lehettek akkor is, ha a CSV-ben nem szerepelnek.
+
+### Következmények az eddigi adatokra
+
+- A címkézett LED-halmaz nem feltétlenül a teljes optikai kimenetet tartalmazza; a korábbi és újabb adatsorok között eltérhetett a felhasználó által alkalmazott fényerő-küszöb.
+- Az üres rekord nem tekinthető bizonyított „semmi nem világít” állapotnak, és még az explicit none címke is csak a méréskori megfigyelési küszöb mellett értelmezhető.
+- A korábbi párok közötti eltérések (különösen D1_f GPIO21→GPIO20 esetén) származhatnak a halvány fény következetlen címkézéséből is; ez egy lehetséges magyarázat, nem bizonyított ok.
+- A halvány fény nem automatikusan mérési zaj: lehet valós, több LED-en vagy parazita áramúton átfolyó kisebb áram, ezért külön adatként meg kell őrizni.
+
+### Új adatfelvételi szabály
+
+A további teszteknél ne egyetlen „világít/nem világít” címkézést használjunk. Minden látható elemet rögzítsünk, és adjunk neki fényerő-osztályt:
+- `bright`: erős, egyértelmű fény;
+- `dim`: halvány, de látható fény;
+- `off`: nem látható fény.
+
+Az egyes állapotok teljes kijelzőképét együtt rögzítsük (D1, D2, D3, pontok és minden jelző). Ha egy LED kétes, jelöljük `uncertain` megjegyzéssel ahelyett, hogy automatikusan kihagynánk.
+
+### Következő munkafolyamat
+
+1. A következő mérés előtt egyeztessünk és tartsunk végig azonos fényerő-küszöböt.
+2. A következő adatfelvételhez módosítsuk a felületet úgy, hogy ugyanaz az elem külön „erős” és „halvány” állapotban legyen jelölhető, vagy vezessünk be külön fényerő-osztályozó mezőt.
+3. A korábbi CSV-ket ne írjuk át emlékezetből; a régi címkéket őrizzük meg eredeti formájukban, és ezt a megfigyelési bizonytalanságot kapcsoljuk hozzájuk.
+4. A következő elemzésben a bright és dim címkéket külön vizsgáljuk. A teljes háromkarakteres kijelzővektor maradjon az értékelés alapja.
