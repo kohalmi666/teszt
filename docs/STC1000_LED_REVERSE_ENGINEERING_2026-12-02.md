@@ -242,3 +242,101 @@ Az eltérések egyik feltűnő példája a D1_f: a 30-as párteszt nem rendelte 
 - A 180-as és 210-es többvonalas mérések részben kompatibilisek a páronkénti modellel, de sok eltérést mutatnak; különösen a D1_f megjelenése igényel további magyarázatot.
 - A 180/210 eredményekből ezért nem szabad önkényesen közvetlen GPIO→szegmens-hozzárendelést készíteni.
 - A teljes bizonyossághoz az eredeti STC1000 kimeneteit elektromosan le kellene választani a kijelzőről, vagy igazolni kellene, hogy mind a hét kimenete valóban nagyimpedanciás. A felhasználó jelenlegi bekötése mellett ez a korlátozás fennáll.
+
+
+## Karakterek és számjegyek megjeleníthetősége gyors GPIO-pár-váltogatással
+
+### A vizsgált megjelenítési modell
+
+A felhasználó célja nem pusztán az egyes GPIO-párok azonosítása, hanem annak eldöntése, hogy a párok gyors, ismétlődő váltogatásával egy teljes karakter rajzolható-e ki a LED-kijelzőn. A feltételezett módszer: egy pár rövid ideig egy szegmenst világít meg, majd a vezérlő a következő párra vált; megfelelően gyors ismétlés esetén a szem a szegmenseket egyidejűleg világítónak érzékelheti.
+
+Ez csak akkor ad helyes karaktert, ha:
+1. a karakter minden szükséges szegmenséhez van ismert, stabil GPIO-pár;
+2. az adott pár csak a kívánt szegmenst kapcsolja, nem gyújt ki nem kívánt elemet;
+3. a párok időzítése és ismétlési frekvenciája megfelelő;
+4. a kijelző és az eredeti STC1000 csatlakoztatott kimenetei nem okoznak nem kívánt áramutakat.
+
+A számjegyeknél a szabványos hét szegmens jelölését használtam: a felső vízszintes `a`, jobb felső `b`, jobb alsó `c`, alsó `d`, bal alsó `e`, bal felső `f`, középső `g`.
+
+### A 30-as pártesztből rendelkezésre álló szegmensek
+
+| Fizikai számjegy | A 30-as tesztben megtalált szegmensek | Hiányzó szegmensek |
+|---|---|---|
+| D1 – bal nagy | a, b, c, e, g | d, f |
+| D2 – középső nagy | a, b, d, e, f, g | c |
+| D3 – jobb kicsi | b, c, d, e, f | a, g |
+
+D1_f külön eset: a 30-as pártesztben nem jelent meg, a korábbi 42-es tesztben viszont a GPIO21 → GPIO20 párnál megjelent. Ugyanez a pár a 30-as tesztben „none” lett. Ezért D1_f nem vehető biztosan használhatónak.
+
+A párok a 30-as firmware sorrendje alapján:
+- D1_a: GPIO20 → GPIO21
+- D1_b: GPIO1 → GPIO21
+- D1_c: GPIO21 → GPIO0
+- D1_e: GPIO0 → GPIO21
+- D1_g: GPIO21 → GPIO1
+- D1_f: GPIO21 → GPIO20 (csak a 42-es mérésben; 30-asban none)
+- D2_a: GPIO1 → GPIO20
+- D2_b: GPIO0 → GPIO20
+- D2_d: GPIO7 → GPIO20
+- D2_e: GPIO6 → GPIO20 (a 42-es azonos párnál eltérő címke jelent meg, ezért vitatott)
+- D2_f: GPIO20 → GPIO1
+- D2_g: GPIO20 → GPIO0
+- D3_b: GPIO6 → GPIO1
+- D3_c: GPIO6 → GPIO0, továbbá GPIO6 → GPIO21 (mindkettő D3_c-ként lett feljegyezve)
+- D3_d: GPIO21 → GPIO7
+- D3_e: GPIO1 → GPIO7
+- D3_f: GPIO1 → GPIO0
+
+### Melyik számjegy rajzolható ki az egyes pozíciókban?
+
+Szigorú feltételt alkalmaztam: minden előírt szegmenshez kell pár, és nem fogadok el hiányzó szegmenst vagy olyan párt, amelyik másik, nem kívánt elemet is bekapcsol.
+
+| Számjegy | D1 – bal nagy | D2 – középső nagy | D3 – jobb kicsi |
+|---|---|---|---|
+| 0 | nem | nem | nem |
+| 1 | igen | nem | igen |
+| 2 | nem | igen | nem |
+| 3 | nem | nem | nem |
+| 4 | bizonytalan: D1_f kellene | nem | nem |
+| 5 | nem | nem | nem |
+| 6 | nem | nem | nem |
+| 7 | igen | nem | nem |
+| 8 | nem | nem | nem |
+| 9 | nem | nem | nem |
+
+A 4-es D1-en csak akkor lehetne megjeleníthető, ha a 42-es tesztben látott GPIO21 → GPIO20 valóban stabilan és kizárólag D1_f-et kapcsolja. Ezt a 30-as teszt nem erősítette meg.
+
+A jelenlegi adatokból ezért a biztos számjegyek:
+- D1: 1 és 7
+- D2: 2
+- D3: 1
+
+Ez a pozíciónkénti korlátozás azt jelenti, hogy például a három számjegyes **121** és **721** elméletileg kirajzolható a most ismert szegmenskészlettel, amennyiben a páronkénti kapcsolás a gyors ismétlés közben is stabil marad. Ezek még nem hardveren kipróbált karakterek.
+
+### Betűszerű karakterek
+
+A hét szegmenses kijelzőn egyes betűk egyszerűsített alakban jeleníthetők meg. A D2 jelenlegi szegmenskészlete (a,b,d,e,f,g; c nélkül) elméletileg alkalmas lehet például:
+- C: a,d,e,f
+- E: a,d,e,f,g
+- F: a,e,f,g
+- L: d,e,f
+
+Ezek logikai szegmensminták, nem igazolt, működő karakterek. A D1 és D3 pozíció szegmenshiányai miatt ugyanezek a betűk ott nem feltétlenül rajzolhatók ki.
+
+### Téves felvillanás és a több-GPIO-s mérések tanulsága
+
+A 180-as és 210-es mérések igazolják, hogy több aktív GPIO esetén a megfigyelt elemek nem mindig az egyedi páreredmények egyszerű unióját adják. Ezért a karaktereket nem szabad úgy összeállítani, hogy egyszerre több GPIO legyen HIGH/LOW egy kombinációban, és feltételezzük, hogy az egyedi pártesztek eredményei összeadódnak.
+
+A jelenlegi, legkevésbé kockázatos logikai terv egy időben egyetlen irányított GPIO-pár meghajtása, a többi scan vonal Hi-Z állapotban tartásával, majd gyors továbblépés a karakter következő szegmensére. Ez azonban még csak tesztelendő vezérlési modell; a 30-as párteszt egyes párjai a 42-es teszttel eltértek, és az eredeti STC1000 hét vezetéke végig csatlakoztatva maradt.
+
+### Frissítési frekvencia
+
+A korábban mért körülbelül 4,011 ms-os eredeti kijelzőciklus nem bizonyítja, hogy egy-egy új GPIO-pár is biztonságosan és megfelelő fényerővel 4 ms-ig tartható. Ha egy karakter szegmenseit egymás után kapcsoljuk, a teljes karakterfrissítés ideje a szegmensek számával nő. Például 21 szegmensállapot 4 ms-os időtartammal 84 ms-os teljes ciklust jelentene, ami kb. 12 Hz, és látható villogást okozhat. 1 ms-os állapotidővel ugyanez 21 ms, kb. 48 Hz; 0,5 ms-mal 10,5 ms, kb. 95 Hz.
+
+Ezek matematikai példák, nem ajánlott vagy igazolt meghajtási értékek. A rövid impulzusoknál a LED fényereje, az ESP32 GPIO-k terhelése, a kijelző áramkorlátozása és a csatlakoztatott eredeti vezérlő kimenetei miatt áram- és oszcilloszkópos ellenőrzés szükséges. A jelenlegi adatok alapján még nem állítható, hogy a teljes karakterfrissítés megfelelő fényerővel és villogásmentesen megvalósítható.
+
+### Összegzés
+
+A mostani mérésekből **elméleti karaktertábla előállítható**, de teljes, általánosan használható számjegykészlet nem. A szigorú, pozíciónkénti értékelés szerint D1-en 1 és 7, D2-n 2, D3-on 1 támogatott. A 121 és 721 ezért ígéretes kísérleti minták. A teljes 0–9 hőmérséklet-kijelzés jelenleg nem igazolható, mert a számjegyekhez szükséges szegmensek hiányoznak vagy bizonytalanok a pártérképen.
+
+A következő döntő teszt nem újabb nagy kombinációs szkennelés, hanem egy rövid, alacsony kockázatú, egyetlen párt használó időzítési próba lenne, majd a 121 karakter szegmensenkénti gyors frissítésének vizsgálata – kizárólag akkor, ha a GPIO-párok meghajtásának áramterhelése biztonságosan ellenőrizhető.
