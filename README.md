@@ -83,7 +83,7 @@ A mapper első verziója 7 GPIO-vonal összes irányított párját próbálta: 
 
 A 2026-12-02-i új verzió módosításai:
 - A webes kijelzőábra a feltöltött fizikai panel fotójához igazítva: két nagy bal oldali számjegy és egy kisebb jobb oldali számjegy; a °C jelzés külön jelenik meg, a további állapotjelölők kattintható pontokként szerepelnek.
-- A meghajtás 1 ms / 10 ms helyett 5 ms / 10 ms (50% kitöltés), hogy a gyengén világító elemek is könnyebben észrevehetők legyenek.
+- A meghajtás először 5 ms / 10 ms (50% kitöltés) impulzusos volt. A megfigyelés során több szegmens halvány vibrálása jelentkezett, ezért a 2026-12-02-i javítás a folyamatos, statikus GPIO-meghajtásra váltott: egy irányított GPIO-pár HIGH/LOW állapota a következő lépésig vagy a GPIO STOP parancsig változatlan marad.
 - A Hi-Z állapotban a GPIO bemeneti módba kerül, és a belső felhúzó kikapcsolását is explicit módon kérjük.
 - A meghajtásnál előbb Hi-Z állapotból állítjuk be a kimeneteket, majd kapcsoljuk a forrás lábat HIGH-ra és a nyelőt LOW-ra.
 - A duplikált GPIO STOP gomb eltávolítva.
@@ -138,3 +138,19 @@ A LED mapper fő sketch-e a Wi-Fi SSID és jelszó helyi deklarációit kikommen
 
 
 Pontosítás: a Wi-Fi konfiguráció include fájlneve `p.c` (nem `p.ino`). A fő sketch-ben ennek megfelelően `#include "p.c"` szerepel.
+
+
+## LED mapper – statikus GPIO-meghajtás – 2026-12-02
+
+A kijelzőn több szegmens halvány vibrálása jelentkezett az impulzusos tesztelés közben. A mapper firmware ezért már nem 5 ms / 10 ms periódussal villogtatja az aktuális GPIO-párt.
+
+Az új működés:
+- A kiválasztott forrás GPIO folyamatosan HIGH, a nyelő GPIO folyamatosan LOW.
+- A másik öt kijelzővezeték Hi-Z állapotban marad.
+- A kiválasztott pár addig aktív, amíg a kezelőfelületen a következő/előző lépésre nem váltunk, vagy meg nem nyomjuk a GPIO STOP gombot.
+- A STOP minden kijelző-GPIO-t Hi-Z állapotba tesz.
+- A webes állapotjelzés és a biztonsági megjegyzés is a folyamatos meghajtást írja le.
+
+Ez a változtatás segít elkülöníteni, hogy a vibrálást az időbeli impulzusos meghajtás okozta-e. Nem bizonyítja önmagában, hogy a kijelző belső áramkorlátozása megfelelő, ezért az eredeti vezérlő kimeneteit továbbra is le kell választani, és az első próbánál figyelni kell az áramfelvételt és a melegedést.
+
+A módosítás commitja: `629c64b6073029cc39421a6616989d3ca78dcc44`.
