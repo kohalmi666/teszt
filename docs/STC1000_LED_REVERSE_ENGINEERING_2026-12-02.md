@@ -1263,7 +1263,7 @@ A megfigyelt szegmens-unió:
 - D2: a,b,d,f,g; hiányzik c és e.
 - D3: b,c,d,e,f,g; hiányzik a.
 
-A szabványos hétszegmenses számjegzek szükséges szegmenskészleteivel összevetve:
+A szabványos hétszegmenses számjegyek szükséges szegmenskészleteivel összevetve:
 - D1-en a jelenleg megfigyelt készletből az 1, 4 és 7 teljesíthető.
 - D2-n a 0–9 közül egyik sem teljesíthető, mert minden szabványos számjegyhez kell legalább az egyik hiányzó c vagy e szegmens.
 - D3-on az 1 és 4 teljesíthető.
