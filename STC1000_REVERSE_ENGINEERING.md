@@ -234,3 +234,16 @@ Nehany kereszt-homersekleti eredmeny:
 4. A CH5-ot ne zarjuk ki veglegesen a meghajtasbol: jelenleg csak azt tudjuk, hogy a 11 felvetelben a mintavett logikai szintje vegig 0.
 
 A fenti 55 paros ujraszamolas diagnosztikai ellenorzes; a meglevo dekoder kodjat nem valtoztatja meg, es nem tekintheto uj, validalt homerseklet-dekodernek.
+
+
+## Megjegyzes a GPIO-irany/Hi-Z merhetosegerol
+
+A GPIO-iranyregiszterek es a Hi-Z allapotok az eredeti kontrollerbol kozvetlenul nem erhetoek el a jelenlegi meresi elrendezessel. A logikai analizator CH1-CH7 felveteleibol a LOW szint nem kulonbozteti meg az aktiv OUTPUT-LOW meghajtast a nagyimpedancias INPUT/Hi-Z allapottol. Ezert a GPIO-irany rögziteset nem tekintjuk a felhasznalotol elvarhato kovetkezo meresnek, es nem epitjuk ra a tovabbi elemzest.
+
+A tovabblepes a rendelkezesre allo, kizárólag logikai szintu adatokkal tortenik:
+1. Azonos kijelzett ertekrol tobb ismetelt felvetel keszitese a meresi zaj es az idozitesi szoras becslesere.
+2. A teljes CH1-CH7 allapotvektorok idorendi/fazis szerinti elemzese, nem izolalt bitek szegmenshez rendelesekent.
+3. A vezetekparok es a kijelzokep korrelaciojanak tesztelese a mar meglevo paros LED-meresekkel.
+4. A CH5 vegig LOW eredmenyet csak megfigyeleskent kezeljuk; ebbol nem kovetkeztetunk a fizikai bekotes hianyara vagy a Hi-Z allapotara.
+
+A Hi-Z/OUTPUT-LOW megkulonboztetesehez kulon elektromos meresi modszer vagy az eredeti MCU belso allapotahoz valo hozzaferes kellene; ilyen hozzaferest a jelenlegi projekt nem feltetelez.
