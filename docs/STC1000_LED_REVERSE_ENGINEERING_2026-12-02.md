@@ -794,3 +794,39 @@ A 35.6 COOL BLINK felvételben ugyanennek a periodikus eseménynek a vonata két
 A 0x22 egyetlen mintavételezett állapot, nem bitfolyam: a kb. 125 µs-os impulzusok között nem látszik szabályos, nagy sűrűségű bitórajel. Ez a megfigyelés tovább erősíti a periodikus multiplexelt meghajtás magyarázatát a hagyományos folyamatos soros buszhoz képest. Ugyanakkor a 25 µs körüli mintavétel nem alkalmas néhány µs-os vagy gyorsabb adat/órajel alréteg kizárására.
 
 **Frissített következtetés:** a 0x22 nem önálló bizonyíték egy Cool LED-hez rendelt vezetékkapcsolatra. A legerősebb közös állítás az, hogy a hét vonalon egy kb. 4 ms-os ismétlődő scan-fázis látható; a fázis egyes státuszállapotokban kimaradhat. Ez a meglévő adatokkal összhangban van egy többvonalas, multiplexelt LED-hálózattal, de nem zárja ki teljesen, hogy a háttérben gyorsabb kommunikációs vezérlés is működik.
+
+
+## Kiegészítő keresztág-elemzés és folytatási terv – 2026-12-02
+
+A korábbi elemzés kiterjesztéseként a `analysis/v3-capture-series/STC1000_REVERSE_ENGINEERING.md` dokumentumban szereplő összehasonlításokat is figyelembe vesszük. Ezek fontos korlátai és eredményei:
+
+- A 15,8 °C és 10,0 °C felvételek domináns fázisprofilja kb. 4,0118 ms-os ciklust mutat; a bitmintázat-hasonlóság 98,61%, a pontos móduszállapot-egyezés 90,30%. A különbségek főként CH3, CH4 és CH6 vonalakra koncentrálódnak.
+- A 19,5 és 19,7 °C felvételek bitmintázat-hasonlósága 95,45%, pontos módusz-egyezése 82,16%; 80 fázisrekeszből 16 eltér. A változások CH4, CH6 és CH7 kitöltésében is megjelennek.
+- A 19,7 °C-os 50 µs és 25 µs felvétel 80 rekeszes összevetése 98,16% bit-hasonlóságot és 95,33% pontos módusz-egyezést adott. Ez a két recorder alapmintázatának összevethetőségét támogatja.
+- A 19,9→20,0 °C közti profilváltozás jelentős, de a CSV-k önmagukban nem választják szét a számjegyek és a Cool/Heat/Set státuszjelzők hatását.
+- A 21,4 °C-os ismétlések között legalább két nyers maszksorozat bájtról bájtra azonos; ezért a fájlok száma nem azonos a független mérések számával.
+- A fázisprofil módusza és a teljes 7 bites állapotmaszk-eloszlás két külön statisztika. A további elemzésben mindkettőt meg kell tartani, nem szabad az egyiket a másik helyettesítőjeként használni.
+
+### CH4 / 0x08 megfigyelésének státusza
+
+A 21,9 °C-os felvétel egyik kiemelt fázisában a `0x08` maszk (csak CH4 HIGH) tartósan előfordul. Ez CH4-et érdekes jelöltté teszi, de **nem bizonyítja**, hogy a CH4 a tizedespont vezetéke. Ezt több, egymástól független, ismert kijelzőállapotú felvétel közös fázisprofiljával kell ellenőrizni. A három számjegy és az összes pontjelzés együttes értelmezése kötelező; egyetlen karakterre vagy egyetlen szegmensre szűkített hibateszt félrevezető lehet.
+
+### Kötelező folytatási munkafolyamat
+
+1. A 25 címkézett felvételt egységes sémában feldolgozni: időbélyeg, hétbites maszk, mintaköz, felvétel címkéje és ismert státusz-metaadat.
+2. A CH5-öt külön kezelni: az eddigi felvételekben végig LOW, de az enable-szerep nem bizonyított. A hat változó csatorna közös elemzését CH1–CH4, CH6–CH7 halmazon kell elvégezni.
+3. Felvételenként kiszámítani a teljes 128 lehetséges 7 bites maszk eloszlását, a futamhosszakat, a ciklusperiódust és a több felbontású fázisprofilokat. Az üres/ritka állapotokat is meg kell őrizni.
+4. A fázisprofilokat közös ciklusfázishoz igazítani, és külön vizsgálni a móduszprofilt, a teljes eloszlást, valamint a csatornánkénti HIGH-kitöltést. Az időbeli eltolást és a recorder jitterét nem szabad valódi állapotváltozásként félreérteni.
+5. A CH4/0x08 jelöltet több felvételen ellenőrizni, de csak akkor rendelni tizedespont-jelzéshez, ha a felvételek közötti különbség és a három karakter teljes kijelzési képe ezt következetesen alátámasztja.
+6. A kijelzett számjegyek változását és a Cool/Heat/Set, villogó és egyéb státuszállapotokat külön magyarázó változóként kezelni. Ahol a metaadat hiányzik, ott az okot nem szabad biztosan a hőmérséklethez rendelni.
+7. Az időbeli hullámforma-eredményeket összevetni a 30/42 irányított GPIO-pár tesztjeivel és a 60/180/210 kombinációs tesztekkel, de az eredeti vezérlő csatlakoztatott kimeneteiből adódó korlátozást minden következtetésnél jelezni.
+8. A végén a három lehetséges magyarázatot – többvonalas multiplex, Charlieplex-szerű irányított LED-hálózat, illetve dedikált vezérlő/busz – ugyanazon megfigyelések alapján, bizonyossági szintekkel rangsorolni. Ne tekintsük bizonyítottnak a buszt vagy a Charlieplexet.
+
+### Munkamenet-fegyelem új beszélgetésekhez
+
+Minden elemzési válasz végén:
+- röviden rögzíteni kell a ténylegesen elvégzett elemzést és a még nyitott kérdéseket;
+- meg kell nevezni a következő konkrét munkafolyamatot, amellyel a vizsgálat folytatódik;
+- egyértelműen meg kell kérdezni a felhasználótól, hogy commitoljam-e az aktuális eredményt.
+
+Ha a felhasználó jóváhagyja a commitot, a dokumentációba bele kell írni a commit után következő konkrét feladatot is. A következő beszélgetésnek a dokumentum „Kötelező folytatási munkafolyamat” pontjaiból kell folytatnia, nem újraindítani az elemzést.
