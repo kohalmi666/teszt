@@ -632,3 +632,14 @@ Az eredeti mapper korábbi Wi-Fi viselkedése visszakerült a GPIO-meghajtás me
 - A visszaállítás nem hozott vissza soros portot: nincs Serial/UART használat. A GPIO-kiosztás, 42 irányított pár, 1 ms / 10 ms impulzus, Hi-Z és STOP működés változatlan.
 
 A firmware forrását frissítés után visszaolvastam; a STA, AP fallback, GPIO és soros-port-mentességi ellenőrzések megfeleltek. Arduino IDE fordítás és fizikai próba továbbra sincs igazolva.
+
+## LED mapper – első fizikai azonosítások és hiányzó előlap-elemek (2026-12-02)
+
+A felhasználó feltöltötte a mapper első mérési exportját a repó gyökerébe: `stc1000-led-map.csv`. A CSV a `5918652cb05c6cba3a4d70649cf57d716d8d7e03` commitban jelent meg.
+
+- A CSV 42 tesztlépést tartalmaz; 20 lépésben van legalább egy kiválasztott elem.
+- A jelenlegi illusztrációból azonosított címkék: `COOL`, `D1_a`–`D1_g`, `D1_dp`, `D2_a`, `D2_b`, `D2_d`, `D2_f`, `D2_g`, `D2_dp`, `D3_d`, `D3_e`, `D3_f`, `D3_dp`.
+- A `D3_dp` több tesztlépésnél is szerepel; az eredeti lépésenkénti CSV-adatot változtatás nélkül kell megőrizni, amíg az ismétlődés oka nincs tisztázva.
+- A felhasználó jelezte, hogy az előlap illusztrációja nem teljes: külön elemként kell felvenni a mínuszjelet, a Celsius-jelölés fokkarikáját és `C` betűjét, valamint a `C` előtti külön kis pontot; további, a fotón látható pontok/jelzők is hiányozhatnak.
+- Következő módosítás: a mapper SVG-jének és a kattintható elemlistának bővítése úgy, hogy minden fizikai LED önálló `data-key` azonosítót kapjon. A meglévő mentések/exportok kompatibilitását meg kell őrizni; a CSV-ben már szereplő kulcsokat nem szabad átnevezni vagy elveszíteni.
+- A kijelzőfotó nem volt elérhető a feldolgozható beszélgetési mellékletek között ebben a körben; a pontos geometriai elrendezéshez a fotót újra fel kell tölteni. Addig az SVG végleges átrajzolása nem történt meg.
