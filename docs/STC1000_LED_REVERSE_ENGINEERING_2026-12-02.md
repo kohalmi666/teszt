@@ -1166,3 +1166,48 @@ A commit utáni GitHub-visszaolvasás megerősítette: 62-es lépéshatár, `ste
 3. Az eredeti STC1000 vezérlőt leválasztva, áramfelvételt figyelve futtatni a 62 lépést, majd a teljesen megvilágított elemlistákat exportálni.
 4. Az eredményeket három karakter, tizedespontok, fokjel, °C és AUX/Cool/Heat/Set jelzők együttes vektoraként elemezni; tilos az egyes számjegyeket izoláltan minősíteni.
 5. A hatvonalas eredményeket a korábbi 30/60/180/210 tesztek dokumentált adataival összevetni, és külön jelezni, ha valamely régi nyers CSV hiányzik.
+
+
+## Hat aktív GPIO – 62 állapotú mérés első eredményei (2026-12-02)
+
+A felhasználó megadta a teljes, 62 soros kézi címkézési exportot (step, special, selected_elements, updated_at). A firmware sorrendje a 5ab15968e57177b310a7bc9987c0a36f91e2ce4e commit alapján:
+- bit0..bit5 = GPIO {6, 7, 0, 1, 20, 21}, azaz CH1, CH2, CH3, CH4, CH6, CH7;
+- a lépésszám 1..62 közvetlenül a HIGH-maszk értéke (highMask = step);
+- mind a hat scan GPIO aktív OUTPUT, CH5/GPIO10 fix OUTPUT LOW.
+
+### A 62 sorban megfigyelt szegmensek és egyéb elemek
+
+A megadott CSV összes címkéjének uniója alapján:
+
+| Karakter | Megfigyelt szegmensek | Nem szereplő szegmensek |
+|---|---|---|
+| D1 | a, b, c, e, f, g | d |
+| D2 | a, b, d, f, g | c, e |
+| D3 | b, c, d, e, f, g | a |
+
+További megfigyelt elemek: D1_dp, D2_dp, unit_degree, AUX1, AUX2, AUX3.
+
+A megadott 62 sorban nem szerepel: D1_topdot, D3_dp, unit_C, AUX4, továbbá Cool, Heat és Set címke sem. Ezek hiánya kizárólag erre a 62 állapotra és a felhasználó címkézésére vonatkozik; nem bizonyítja, hogy az elemek fizikailag nem vezérelhetők.
+
+### Első értelmezés
+
+1. A hatvonalas, minden scan GPIO-t OUTPUT-ra állító teszt több olyan kombinált szegmensállapotot adott, amelyet nem szabad az egyedi két-GPIO-s pártérképre redukálni. A korábbi párteszt hiányzó szegmensei nem jelentik azt, hogy többvonalas meghajtással sem érhetők el.
+2. D1-en a d, D2-n a c és e, D3-on az a szegmens nem került feljegyzésre. Ezek célzott ellenőrzést igényelnek, de egyelőre csak nem megfigyelt státuszt kaphatnak.
+3. D1_dp és D2_dp megjelent, D3_dp nem. A fokjel megjelent, a Celsius-jel nem.
+4. AUX1–AUX3 megjelent, AUX4 nem. Cool/Heat/Set külön címke nem szerepel a 62 sorban.
+5. A sorokban gyakori a több karakter szegmenseinek együttes megjelenése. Ez nem automatikusan áthallási hiba: a cél az egész háromkarakteres kijelzőkép, a pontok és a státuszjelzők együttes előállítása. Egy másik karakterben szükséges szegmens megjelenését nem szabad önmagában hibának minősíteni.
+
+### Adatminőség és korlátozások
+
+- A felhasználó által megadott export 62 sort tartalmaz, a special mező minden sorban üres, a selected_elements mező minden sorban legalább egy címkét tartalmaz.
+- Ez az elemzés a címkék unióját rögzíti; nem állítja, hogy bármelyik állapot önmagában teljes számjegyet vagy teljes kijelzőképet rajzol ki.
+- A 62 állapotú firmware forráskódja commitolva van, de a korábbi státusz szerint a fordítás és a hardveres validáció külön ellenőrzendő.
+- A korábbi mérésekkel való számszerű, sorszintű összehasonlításhoz a korábbi 30/60/180/210 tesztek hiányzó nyers CSV-it nem szabad rekonstruáltnak feltüntetni.
+
+### Következő konkrét munkafolyamat
+
+1. A 62 soros exportot külön nyers CSV-fájlként archiválni, változatlanul megőrizve a felhasználó által megadott lépéseket, címkéket és időbélyegeket.
+2. A firmware bitmaszkja alapján minden lépéshez hozzárendelni a hat GPIO HIGH/LOW állapotát.
+3. A teljes megfigyelt LED-halmazokból célvektorokat képezni: (D1, D2, D3 szegmensei, pontok, fok/C, AUX1–AUX4, Cool/Heat/Set). Az elemzésnél a három karaktert mindig együtt kell kezelni.
+4. Megvizsgálni, hogy a 62 állapot önállóan vagy gyors váltogatásban milyen teljes, kívánt kijelzőképeket tud lefedni; külön jelölni a nem megfigyelt D1_d, D2_c/e, D3_a, D3_dp és egyéb elemeket.
+5. A mérés topológiáját ismét ellenőrizni: az eredeti vezérlő kimeneteinek csatlakoztatottsága és a kijelző leválasztottsága alapvetően befolyásolja, hogy az eredmény a kijelző saját hálózatát vagy a teljes összekötött rendszert írja-e le.
