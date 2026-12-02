@@ -708,3 +708,21 @@ A tesztek az előző mérési körben használt beállításokkal történtek; a
 **Következtetés:** a CH5 forrású irányok közül a CH3 és CH4 nyelő ad halvány fényt, míg a CH1, CH2, CH6 és CH7 nyelővel a kijelző sötét. Ez a CH5-höz tartozó fizikai kapcsolatok szűkebb körét jelöli ki. A két pozitív megfigyelés D1_c és D1_g szegmenshez társul, de a halvány fény oka, a párkapcsolatok kizárólagossága és az eredeti vezérlő esetleges elektromos hatása még nincs tisztázva.
 
 **Következő mérési kör:** a fordított polaritás vizsgálata: CH1, CH2, CH3, CH4, CH6, CH7 HIGH → CH5 LOW. Azonos impulzusbeállításokkal, minden más vonalat Hi-Z állapotban tartva. Különösen fontos a CH3→CH5 és CH4→CH5 eredmény, mert ezek választják el a polaritásfüggő viselkedést a CH5 forrású eredménytől. A teszt közben a teljes kijelzőképet és a halvány elemeket is rögzíteni kell.
+
+
+## CH5 felé irányuló fordított polaritású tesztek – 2026-12-02
+
+A felhasználó ellenőrizte az összes releváns fordított irányt: CH1, CH2, CH3, CH4, CH6 és CH7 HIGH → CH5 LOW. **Egyik irányban sem világított a kijelző.**
+
+Ez a CH5 forrású vizsgálattal együtt:
+- CH5 → CH1: sötét
+- CH5 → CH2: sötét
+- CH5 → CH3: halvány D1_c
+- CH5 → CH4: halvány D1_g
+- CH5 → CH6: sötét
+- CH5 → CH7: sötét
+- CH1/CH2/CH3/CH4/CH6/CH7 → CH5: mind sötét
+
+**Értelmezés:** az eddigi fizikai tesztben a két halvány jelenség csak a CH5 HIGH → CH3/CH4 LOW polaritásnál jelentkezett. A fordított irányok teljes sötétsége alátámasztja, hogy a megfigyelt fény polaritásfüggő. Ez azonban önmagában nem bizonyítja, hogy CH5 klasszikus közös anód vagy katód, és nem azonosítja a teljes kijelző meghajtási topológiáját.
+
+**Következő lépés:** ne indítsunk újabb teljes kombinációs keresést, és egyelőre ne változtassunk impulzusparamétereket. A két pozitív esetet (CH5→CH3 és CH5→CH4) kell kontrolláltan megismételni, azonos 100 us / 4000 us beállításokkal, legalább három alkalommal, közben a teljes kijelzőt és a halvány fény erősségét rögzítve. Ha reprodukálhatóak, külön mérjük meg a CH5→CH3 és CH5→CH4 vonalpár feszültségét/áramát vagy ellenőrizzük a tényleges kimeneti állapotokat, mielőtt nagyobb kitöltési tényezővel kísérleteznénk. Az eredeti kontroller legyen leválasztva vagy bizonyítottan Hi-Z állapotban a teszt alatt.
