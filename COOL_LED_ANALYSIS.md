@@ -30,27 +30,43 @@ does not store GPIO output direction or Hi-Z state. Collect repeated Cool ON,
 BLINK, and OFF captures under otherwise comparable conditions before relying
 on this as a definitive LED decoder.
 
-## New direction: C3-driven segment discovery
+## Seven-wire LED display: revised hardware understanding
 
-Proposed experiment: disconnect power from the original controller and use the
-ESP32-C3 plus a browser-based step button to apply controlled test patterns,
-recording which visible LCD segment responds at each step.
+The user clarified that the display is LED-based, not LCD-based. Exactly
+seven wires connect the display to seven original-controller GPIO pins;
+none of the display connections is tied directly to fixed GND or VCC.
+This makes a multiplexed seven-wire LED network, potentially charlieplexed,
+a plausible working hypothesis. Seven charlieplexed lines can theoretically
+address up to 7 * 6 = 42 individual LEDs.
 
-Important: the existing CH1–CH7 captures are not a physical segment map.
-They identify seven observed logic channels, but do not reveal the LCD glass
-pinout, the COM/SEG assignment, GPIO direction, or Hi-Z behavior. Therefore
-we do not yet have a verified segment list or a safe drive sequence.
+This is not yet a confirmed topology. The original controller may switch
+GPIO direction (output-high, output-low, input/high-impedance) during the
+scan. Existing CH1-CH7 captures contain logic levels only and do not record
+pin direction or output-enable state, so they cannot alone reconstruct the
+drive pattern or identify physical LED segments.
 
-Before connecting C3 outputs directly, identify the LCD connector/pinout and
-the circuit between the original MCU and the LCD. An LCD is normally driven
-with alternating polarity / AC waveforms; holding a segment at a fixed DC
-level can damage or degrade it. The test firmware should start with all pins
-high-impedance, use a current-limited/protected interface, and only apply
-validated alternating COM/SEG patterns. Do not assume that removing MCU VCC
-isolates its pins electrically.
+## Proposed C3 segment-discovery experiment
 
-For visual logging, use a checklist of the front-panel elements (digit
-segments a–g and decimal points for each digit, plus each separate icon such
-as temperature unit and status indicators). This is a human observation
-checklist, not a confirmed electrical segment list. Photograph the display
-and label each visible element before attempting automated mapping.
+A browser-based stepper on the ESP32-C3 is a good way to label visible LEDs
+once the electrical topology and safe drive states are known. The operator
+advances one pattern at a time and records which visible segment/icon lights.
+The human-readable checklist should include each digit's a-g segments and
+decimal point, plus all separate status icons.
+
+Do not directly connect C3 GPIOs to the display wires and blindly sweep
+HIGH/LOW combinations. First determine the original GPIO scan states from
+the existing capture plus electrical measurements or a circuit inspection.
+Use series current-limiting resistors / a protected driver interface and
+ensure the unpowered original controller cannot clamp or back-power the
+display lines through its GPIO protection diodes. Start with all C3 pins
+high-impedance. Test only known safe source/sink pairs with current limiting.
+A charlieplexed LED should be driven with a selected source pin HIGH, selected
+sink pin LOW, and all other lines high-impedance; reverse polarity only when
+the wiring and LED orientation are understood. Avoid leaving any LED under
+continuous DC drive beyond its rated current.
+
+The next hardware evidence needed is a clear photo of the seven-wire
+connector and PCB trace routing, plus the exact C3 board/pin mapping. If
+available, capture the original controller's GPIO direction/output-enable
+states as well as pin levels. Until then, the seven-wire charlieplex model
+remains a hypothesis, not a confirmed schematic.
