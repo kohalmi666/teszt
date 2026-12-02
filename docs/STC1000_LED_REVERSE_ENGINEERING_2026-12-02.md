@@ -1687,7 +1687,7 @@ A CH1…CH7 sorrend a dokumentált bekötés szerint GPIO {6,7,0,1,10,20,21}. A 
 
 Néhány különösen fontos maszk:
 
-- **0x2F**: öt vonal HIGH egyszerre (CH1, CH2, CH3, CH4, CH6). A ismert pármodell ebből D1_a, D1_b és D1_e egyidejű aktiválását jósolja. Ez jól szemlélteti, hogy az eredeti vezérlő nem egyetlen párt kapcsol: egy maszk több ismert LED-áramutat is létrehozhat.
+- **0x2F**: öt vonal HIGH egyszerre (CH1, CH2, CH3, CH4, CH6). Az ismert pármodell ebből D1_a, D1_b és D1_e egyidejű aktiválását jósolja. Ez jól szemlélteti, hogy az eredeti vezérlő nem egyetlen párt kapcsol: egy maszk több ismert LED-áramutat is létrehozhat.
 - **0x08**: csak CH4/GPIO1 HIGH, a többi hat logikai szint LOW. A modell D1_b, D2_a, D3_e és D3_f jelölteket ad.
 - **0x20**: csak CH6/GPIO20 HIGH. A modell D1_a, D2_f és D2_g jelölteket ad.
 - **0x40**: csak CH7/GPIO21 HIGH. A modell D1_c, D1_f, D1_g és D3_d jelölteket ad.
