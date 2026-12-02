@@ -71,6 +71,7 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 A mapper első verziója 7 GPIO-vonal összes irányított párját próbálta: 7 × 6 = 42. Ez matematikailag teljes a kétvezetékes, irányított LED-meghajtási párokra, de nem bizonyítja, hogy a fizikai kijelző minden szegmense ebben a modellben, a korábbi időzítéssel láthatóvá válik.
 
 A 2026-12-02-i új verzió módosításai:
+- A webes kijelzőábra a feltöltött fizikai panel fotójához igazítva: két nagy bal oldali számjegy és egy kisebb jobb oldali számjegy; a °C jelzés külön jelenik meg, a további állapotjelölők kattintható pontokként szerepelnek.
 - A meghajtás 1 ms / 10 ms helyett 5 ms / 10 ms (50% kitöltés), hogy a gyengén világító elemek is könnyebben észrevehetők legyenek.
 - A Hi-Z állapotban a GPIO bemeneti módba kerül, és a belső felhúzó kikapcsolását is explicit módon kérjük.
 - A meghajtásnál előbb Hi-Z állapotból állítjuk be a kimeneteket, majd kapcsoljuk a forrás lábat HIGH-ra és a nyelőt LOW-ra.
