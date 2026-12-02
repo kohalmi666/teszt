@@ -603,3 +603,25 @@ A jelenlegi 522 statikus tesztállapot nem alkalmas a kommunikációs protokoll 
 A felhasználó kérdésére ellenőriztem az öt archivált mérési CSV mezőit és tartalmát. A 42-es párteszt, 30-as párteszt és 60-as hármas teszt CSV-je csak a lépésszámot és a rögzített LED-eredményt tartalmazza; ezekben nincs időbélyeg vagy GPIO-jel mintavételezési adat. A 210-es négy-GPIO-s és 180-as öt-GPIO-s CSV-ben szerepel `updated_at` mező, de ez a mérési eredmény rögzítésének időpontja (ISO dátum/idő), nem a kijelzővezetékek elektromos élének vagy órajelének időzítése.
 
 **Következtetés:** az archivált CSV-kből nem azonosítható órajel, bitperiódus, kommunikációs keret vagy visszirányú adatimpulzus. Az időbélyegek legfeljebb azt mutatják, mikor mentették az egyes lépésekhez tartozó megfigyeléseket. A busz/chip hipotézis sem igazolható, sem kizárható ezekből a CSV-kből. Ehhez az eredeti STC1000 hét jelvezetékének egyidejű, nagy időfelbontású hullámformarögzítése szükséges.
+
+
+## Korai hétvezetékes hullámforma-felvételek elemzése – analysis/phase-diff-diagnostics (2026-12-02)
+
+A felhasználó által megadott GitHub-ág (analysis/phase-diff-diagnostics) 11 nyers felvételét, a STC1000_REVERSE_ENGINEERING.md dokumentumot és a stc1000_decoder.py elemzőt áttekintettem.
+
+### Mért adatok
+- Mind a 11 CSV 24 576 mintát tartalmaz; oszlopok: Sample, Time_us, CH1–CH7.
+- A mintaköz 50 µs, a felvétel hossza kb. 1 228 750 µs (1,229 s).
+- A dekóder autokorrelációval és fázisra hajtogatással mind a 11 felvételben kb. 4 011 µs-os periodikus komponenst talált, 249,26–249,33 Hz frekvenciával.
+- A 80 fázisrekeszben mért átlagos leggyakoribb állapotarány 84,8–88,5%.
+- A CH5 mind a 11 felvételben végig LOW.
+- Gyakori állapotmaszkok például: 0x2F (CH1,2,3,4,6 HIGH), 0x40 (CH7 HIGH), 0x20 (CH6 HIGH), 0x08 (CH4 HIGH), 0x04 (CH3 HIGH), 0x60 (CH6+CH7 HIGH), 0x22 (CH2+CH6 HIGH), 0x03 (CH1+CH2 HIGH).
+
+### Értelmezés
+A stabil, kb. 4,011 ms-onként ismétlődő hétbites állapotsorozat erős bizonyíték arra, hogy az eredeti kontroller periodikusan, fázisokra bontva vezérli a hét vezetéket. Ez összhangban van egy multiplexelt kijelzőmeghajtással vagy egy periodikusan ismételt vezérlési protokollal. Önmagában azonban nem bizonyít soros adatbuszt vagy külön kijelzővezérlő IC-t. A CSV-kben nem azonosítható egyértelmű, bitóraként működő, sok gyors és szabályos élből álló órajel, adatkeret, start/stop bit vagy visszirányú válasz.
+
+Fontos korlát: az 50 µs-os mintavétel 20 kS/s mintavételi frekvenciát jelent. Ez a több tíz vagy száz mikroszekundumos fázisokat jól láthatóvá teszi, de a nanosekundumos, illetve néhány mikroszekundumos impulzusokat nem képes megbízhatóan feltárni. A CH5 állandó LOW értéke ezért csak a mintavételezett adatokra érvényes; rövid impulzusok hiányát nem bizonyítja.
+
+A jelenlegi legjobb munkahipotézis: a felvételek egy kb. 249 Hz-es ismétlődő kijelzővezérlési ciklust mutatnak. A mintázat inkább fázisokra osztott, párhuzamos/multiplexelt meghajtással is magyarázható; a busz/protokoll lehetősége nyitva marad, de nincs rá közvetlen bizonyíték. A következő döntő mérés a hét vonal egyidejű, jóval nagyobb mintavételi sebességű rögzítése, lehetőleg a kontroller GPIO-irányának (kimenet HIGH/LOW vagy Hi-Z) megfigyelésével is.
+
+Forráság: https://github.com/kohalmi666/teszt/tree/analysis/phase-diff-diagnostics
