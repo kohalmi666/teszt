@@ -393,3 +393,47 @@ Ez erős, két egymástól független kijelzettérték-változással alátámasz
 A legjobb jelenlegi modell tehát: **a CH4 egy közös meghajtó/forrásvonal, amelynek az adott időrésben érvényes LED-kapcsolata a többi vonal kimeneti irányától vagy multiplexelési állapotától függhet.** A 21.8/21.9 CH4-változása D3_e-vel, a 22.1/22.4 CH4-változása D3_f-fel egyezik; a D3_g további, külön magyarázandó eltérés. Ez a modell összhangban van a háromkarakteres teljes kijelzőkép együttes vizsgálatának követelményével, de a GPIO-irány/Hi-Z információ hiánya miatt még nem tekinthető végleges elektromos dekódolásnak.
 
 A következő elemzési cél nem újabb általános GPIO-hipotézis, hanem a D3_f-hez tartozó GPIO1→GPIO0 és a D3_e-hez tartozó GPIO1→GPIO7 fizikai pár időbeli szerepének elkülönítése a már meglévő teljes maszk-sorozatokban, különös tekintettel a CH2, CH3, CH6 és CH7 alacsony szintű szakaszaira.
+
+
+## CH4-jelölt visszavezető vonalak időbeli összevetése (CH2, CH3, CH6, CH7)
+
+A 21.8, 21.9, 22.1 és 22.4 felvételek teljes, 24 576 mintás sorozatát ismét feldolgoztam. A vizsgálat nem csak a fázisrekesz modalitását nézte: a CH4=HIGH mintákban külön megszámoltam, hogy a négy lehetséges visszavezető vonal (CH2, CH3, CH6, CH7) éppen LOW vagy HIGH logikai szinten volt-e. Ez kizárólag logikai szint-átfedés; a GPIO kimeneti iránya továbbra sem ismert.
+
+### 1. Általános CH4=HIGH átfedés
+
+| Felvétel | CH4=HIGH minták | CH2 LOW | CH3 LOW | CH6 LOW | CH7 LOW |
+|---|---:|---:|---:|---:|---:|
+| 21.8 | 5667 | 38.8% | 40.5% | 38.6% | 100.0% |
+| 21.9 | 4925 | 30.1% | 32.6% | 29.6% | 100.0% |
+| 22.1 | 4268 | 19.5% | 22.3% | 19.0% | 100.0% |
+| 22.4 | 5678 | 39.7% | 41.9% | 39.5% | 100.0% |
+
+A CH7 a négy felvételben a CH4=HIGH minták gyakorlatilag mindegyikében LOW (21.8 és 22.1 alatt egy-egy kivételes minta volt). Ezért a CH4→CH7 / D1_b út logikai szinten szinte mindig lehetségesnek látszik, de éppen emiatt a CH7 nem ad jó megkülönböztető jelet. A CH2, CH3 és CH6 sokkal gyakrabban vált HIGH-ra, tehát ezek a vonalak a CH4 teljes aktív idejének nagyobb részében nem lehetnek LOW visszavezetők. Ez azonban csak összesített arány; nem azonos a konkrét szegmens-ablak elektromos útjának azonosításával.
+
+### 2. A számjegyváltást hordozó fázisablak
+
+A már illesztett fázisrekeszekben a CH4-eltérés pontos helyein megvizsgáltam mind a négy jelölt visszavezető vonal HIGH-arányát:
+
+**21.8 / 21.9**, a 21.8-as profil 68–69. rekesze és a 21.9-es profil megfelelő 40–41. rekesze:
+- A 21.8-as oldalon a két rekesz domináns maszkja 0x08; a 21.9-es oldalon 0x00.
+- Mindkét rekeszben CH2, CH3, CH6 és CH7 HIGH-aránya 0 körüli (a néhány százalékos eltérés csak kisebbségi mintákból adódik).
+- Közvetlenül előtte, a 65–67. rekeszekben a 0x60 (CH6+CH7 HIGH) dominál, miközben CH2 és CH3 LOW marad. A 68. rekeszre a CH6 és CH7 is LOW-ra vált, és megjelenik a CH4=HIGH / 0x08 állapot.
+
+**22.1 / 22.4**, a 22.1-es profil 66–70. rekesze és a 22.4-es profil megfelelő 34–38. rekesze:
+- A 22.1-es oldalon ezekben a rekeszekben jellemzően 0x00, a 22.4-es oldalon 0x08 a domináns maszk.
+- A CH2, CH3, CH6 és CH7 mindkét oldalon végig közel 0 HIGH-arányú; a releváns rekeszekben tehát mind a négy jelölt visszavezető vonal LOW szintű a CH4-változás környezetében.
+- A 22.4-es oldalon a CH4=HIGH / 0x08 állapot stabilan megjelenik, a 22.1-es oldalon ugyanezekben a fázisrekeszekben a 0x00 dominál.
+
+### 3. Mit szűkít ez a négy jelöltön?
+
+A teljes időbeli vizsgálat megerősíti, hogy a 21.8/21.9 és 22.1/22.4 közötti különbség valóban a CH4 bit rövid fázisablakának megjelenése/eltűnése. A négy lehetséges visszavezető vonal közül azonban **egyik sem választható ki pusztán a logikai szintekből a kritikus ablakban**, mert CH2, CH3, CH6 és CH7 ott mind LOW.
+
+Az összesített aktivitás alapján:
+- CH2 és CH3 nem különíthető el egymástól a kritikus ablakban; mindkettő LOW. A kijelzett számjegyek alapján D3_e a 21.8→21.9 változásra, D3_f pedig a 22.1→22.4 változás egyik szegmensére illeszkedik.
+- CH6 a kritikus ablakban szintén LOW, így a D2_a út logikai szinten nem zárható ki, bár a kijelzett karakterek változása nem támasztja alá.
+- CH7 szinte mindig LOW, amikor CH4 HIGH; ezért a D1_b út sem zárható ki logikai szint alapján, de a kijelzett karakterek változásával egyik vizsgált pár sem magyarázza.
+- A 22.1→22.4 váltásban a D3_f mellett a D3_g változását is meg kell magyarázni; a D3_g fizikai párja továbbra sincs azonosítva.
+
+**Szigorú következtetés:** a hullámformák a négy jelölt közül nem adnak további elektromos szétválasztást. A kijelzett számjegyek szegmenslogikája továbbra is D3_e-t teszi a 21.8/21.9 pár legjobb magyarázatává, és D3_f-et a 22.1/22.4 pár egyik változó szegmensévé. De a kritikus CH4-ablakban mind a négy jelölt visszavezető vonala LOW, ezért a logikai analizátor adataiból nem dönthető el, melyik vonal volt ténylegesen OUTPUT LOW, és melyik Hi-Z. Nem állítok ennél erősebb fizikai megfeleltetést.
+
+A meglévő adatokból a következő hasznos ellenőrzés a CH4-ablak és a már ismert pair-scan LED-címkék teljes fázissorrendjének összevetése lehet, de a négy visszavezető közötti végleges elektromos döntéshez a hét logikai csatornánál több információ kellene; ilyen GPIO-irány/Hi-Z mérésre nem alapozunk.
