@@ -501,3 +501,38 @@ A teljes fizikai térkép azonban azt mutatja, hogy D3_g egyik korábbi fizikai 
 A teljes háromkarakteres újraértékelés legfontosabb eredménye nem egy új, már kirajzolható számjegy, hanem a hiányzó fizikai szegmensek azonosítása. A következő célzott vizsgálatot ezért **D1_d, D2_c, D3_a és D3_g** köré kell szervezni; a D2_e-t is újra kell ellenőrizni a 30-as/60-as és 42-es/210-es/180-as tesztek közötti ellentmondás miatt.
 
 Nem érdemes újra általános kombinációs szkennelést indítani. A meglévő adatok alapján a következő mérésnek ezekre a konkrét, hiányzó LED-címkékre kell fókuszálnia, és minden eredményt a teljes háromjegyű kijelzőképpel együtt kell rögzíteni. A korábbi mérések korlátozása továbbra is érvényes: az eredeti STC1000 hét jelvezetéke a legtöbb fizikai teszt alatt csatlakoztatva maradt, ezért a pártérkép feltételes.
+
+
+## D1_d célzott vizsgálata – 2026-12-02
+
+A 22,1-es teljes kijelzéshez szükséges D1 szegmenskészlet: D1_a, D1_b, D1_d, D1_e, D1_g; a korábbi tiszta párscan címkéi közül csak a D1_d hiányzik. Ezért a következő visszafejtési cél a D1_d, de a hiányzó címke nem tekinthető bizonyítéknak arra, hogy a LED nem kapcsolt be: a felhasználó jelezte, hogy a korábbi méréseknél a halvány elemeket nem mindig jegyezte fel.
+
+### A két párscan lefedettsége
+
+A hat scan GPIO sorrendje a célzott firmware-ben: GPIO {6, 7, 0, 1, 20, 21} = CH1, CH2, CH3, CH4, CH6, CH7. A 30 lépéses célzott párfirmware a hat vonal mind a 30 irányított párját lefedi; GPIO10/CH5 fix LOW és kimarad a párokból. Ez a mérés tehát nem vizsgálhatott olyan D1_d meghajtást, amelynek egyik oldala CH5/GPIO10.
+
+A hétvonalas 42-pár firmware sorrendje: GPIO {6, 7, 0, 1, 10, 20, 21} = CH1..CH7. A firmware 7×6 irányított párt vizsgál; az adott forrás HIGH, a nyelő LOW, a többi öt vonal Hi-Z. A 42-es CSV lépéseinek megfeleltetése:
+- 4, 10, 16, 22: a nyelő GPIO10/CH5, rendre a forrás GPIO6, GPIO7, GPIO0, GPIO1.
+- 25–30: a forrás GPIO10/CH5, a nyelő rendre GPIO6, GPIO7, GPIO0, GPIO1, GPIO20, GPIO21.
+
+A 42-es párscanben a CH5-öt érintő első három nyelő-pár eredménye none, a 22. lépés (GPIO1/CH4 HIGH → GPIO10/CH5 LOW) a frissebb pair_scan_42.csv szerint multiple. A GPIO10 forrású 25–30. lépések mind none címkével szerepelnek. A régebbi gyökérbeli stc1000-led-map.csv ugyanennek a 22. lépésnek üres eredményt rögzít. Ez eltérő megfigyelési menet/annotáció, ezért a 22. lépést nem szabad bizonyított D1_d-ként átnevezni; viszont ez az egyetlen CH5-ös irány, amelynél a frissebb CSV több LED együttes felvillanását rögzíti.
+
+### Jelenlegi legjobb jelölt
+
+A célzott ismétlő mérés első számú jelöltje:
+
+**GPIO1 / CH4 HIGH → GPIO10 / CH5 LOW** (a hétvonalas 42-pár firmware-ben 22. lépés).
+
+Indok: a 30-pár mérés a CH5-öt teljesen kihagyta; a 42-pár mérésben a GPIO10 forrású irányok mind üresek, míg a CH4→CH5 irány a frissebb CSV-ben többes felvillanást adott. Ez csak prioritási jelölt, nem D1_d-azonosítás. A többi CH5-öt érintő irányt is újra kell ellenőrizni, mert a régi mérésnél a halvány LED-ek feljegyzése nem volt következetes.
+
+### Következő mérés – szűkített terv
+
+Ne ismételjük meg a teljes 30/42 általános scan-t első lépésként. A következő fizikai vizsgálat a 12 CH5-öt érintő irányított párra koncentráljon:
+1. GPIO6, GPIO7, GPIO0, GPIO1, GPIO20, GPIO21 → GPIO10 (CH5 nyelő).
+2. GPIO10 (CH5 forrás) → GPIO6, GPIO7, GPIO0, GPIO1, GPIO20, GPIO21.
+
+A legelső ismétlendő lépés a GPIO1→GPIO10 pár. Minden párnál az egész háromjegyű kijelzőképet kell figyelni, nem csak a D1 szegmenst; a halványan világító részeket is külön fel kell jegyezni. A lépéseket rövid, azonos impulzusokkal és azonos megfigyelési körülmények között érdemes többször megismételni, a kijelzőről készített fotóval vagy videóval dokumentálva.
+
+Elektromos feltétel: a 42-pár firmware dokumentációja szerint minden tesztvonalnak a pár kivételével Hi-Z-nak kell lennie, de a mérés előtt az eredeti STC1000 vezérlő kimeneteit a hét kijelzővezetékről le kell választani, vagy garantáltan nagyimpedanciássá kell tenni. A korábbi mérési dokumentáció kifejezetten rögzíti, hogy a 210-es négyes teszt alatt az eredeti vezérlő vonalai csatlakoztatva maradtak; az ilyen mérés nem tekinthető a panel önálló, tiszta mátrixmérésének.
+
+**Következtetés:** a meglévő adatok nem adják meg a D1_d pontos GPIO-párját. A CH4→CH5 pár a legerősebb konkrét ismétlési jelölt, mert a frissebb 42-es CSV itt többes felvillanást rögzít, de a D1_d csak akkor rendelhető hozzá, ha az ismételt, teljes kijelzőképes megfigyelés egyértelműen azonosítja.
