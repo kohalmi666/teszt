@@ -133,18 +133,20 @@ updatePairGrid();refresh();setInterval(refresh,2000);
 )HTML";
 
 static void handleStatus() {
-  char body[320];
+  char body[400];
   const bool enabled = driveEnabled;
   const uint8_t src = sourceLine;
   const uint8_t snk = sinkLine;
+  const uint32_t pulseUs = pulseWidthUs;
   snprintf(body, sizeof(body),
-    "timer_ready=%s\ndrive_enabled=%s\nsource=CH%u GPIO%d\nsink=CH%u GPIO%d\npulse_width_us=%lu\nframe_period_us=%lu\nduty_percent=2.5\npulse_count=%lu\nall_other_lines=Hi-Z\n",
+    "timer_ready=%s\ndrive_enabled=%s\nsource=CH%u GPIO%d\nsink=CH%u GPIO%d\npulse_width_us=%lu\nframe_period_us=%lu\nduty_percent=%.2f\npulse_count=%lu\nall_other_lines=Hi-Z\n",
     timerReady ? "true" : "false",
     enabled ? "true" : "false",
     (unsigned)(src + 1), DISPLAY_PINS[src],
     (unsigned)(snk + 1), DISPLAY_PINS[snk],
-    (unsigned long)PULSE_WIDTH_US,
+    (unsigned long)pulseUs,
     (unsigned long)FRAME_PERIOD_US,
+    (double)pulseUs * 100.0 / FRAME_PERIOD_US,
     (unsigned long)pulseCount);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "text/plain; charset=utf-8", body);
@@ -225,7 +227,9 @@ void setup() {
     }
     const int src = server.arg("src").toInt();
     const int snk = server.arg("snk").toInt();
-    if (src < 0 || src >= LINE_COUNT || snk < 0 || snk >= LINE_COUNT ||
+    const long pulse = server.arg("pulse_us").toInt();
+    if (pulse < (long)MIN_PULSE_WIDTH_US || pulse > (long)MAX_PULSE_WIDTH_US ||
+        src < 0 || src >= LINE_COUNT || snk < 0 || snk >= LINE_COUNT ||
         src == snk) {
       server.send(400, "text/plain", "Ervenytelen GPIO par.");
       return;
@@ -234,10 +238,13 @@ void setup() {
     stopDrive();
     sourceLine = (uint8_t)src;
     sinkLine = (uint8_t)snk;
+    pulseWidthUs = (uint32_t)pulse;
     pulseCount = 0;
     driveEnabled = true;
     server.send(200, "text/plain",
-      "Teszt elindult: CH" + String(src + 1) + " -> CH" + String(snk + 1) +\n      ", impulzus " + String(pulse) + " us (" + String((double)pulse * 100.0 / FRAME_PERIOD_US, 2) + "%)");
+      "Teszt elindult: CH" + String(src + 1) + " -> CH" + String(snk + 1) +
+      ", impulzus " + String(pulse) + " us (" +
+      String((double)pulse * 100.0 / FRAME_PERIOD_US, 2) + "%)");
   });
 
   server.on("/api/stop", HTTP_POST, []() {
