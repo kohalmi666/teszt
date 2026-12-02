@@ -144,35 +144,33 @@ static void handleStatus() {
 
 static bool connectNetwork() {
   if (WIFI_SSID[0] == '\0' || WIFI_PASSWORD[0] == '\0') {
-    Serial.println("HIBA: a p.c-ben nincs megadva a WIFI_SSID vagy WIFI_PASSWORD.");
+
     return false;
   }
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.print("Csatlakozas a Wi-Fi halozathoz");
+
   const uint32_t started = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - started < WIFI_TIMEOUT_MS) {
-    Serial.print(".");
+
     delay(250);
   }
-  Serial.println();
+
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("HIBA: Wi-Fi kliens modban nem sikerult csatlakozni. AP mod nem indul.");
+
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
     return false;
   }
-  Serial.print("Wi-Fi csatlakozva. IP-cim: ");
-  Serial.println(WiFi.localIP());
+
   return true;
 }
 
 void setup() {
-  Serial.begin(115200);
+
   delay(300);
-  Serial.println();
-  Serial.println("STC-1000 42 paros GPIO teszt – Wi-Fi kliens mod");
+
   // Minden kijelzovonal nagyimpedancias allapotban indul, belso felhuzas nelkul.
   for (uint8_t i = 0; i < LINE_COUNT; ++i) {
     gpio_set_pull_mode((gpio_num_t)DISPLAY_PINS[i], GPIO_FLOATING);
@@ -240,8 +238,6 @@ void setup() {
   });
 
   server.begin();
-  Serial.print("HTTP kezelofelulet: http://");
-  Serial.println(WiFi.localIP());
 
   if (esp_timer_start_periodic(frameTimer, FRAME_PERIOD_US) == ESP_OK) {
     timerReady = true;
