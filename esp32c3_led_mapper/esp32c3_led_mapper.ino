@@ -8,8 +8,9 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
-static const char* WIFI_SSID = "YOUR_WIFI_SSID";
-static const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
+#include "p.ino"
+// static const char* WIFI_SSID = "YOUR_WIFI_SSID";
+// static const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 static const char* AP_SSID = "STC1000-LED-Mapper";
 static const char* AP_PASSWORD = "stc1000test";
 static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
