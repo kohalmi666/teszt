@@ -247,3 +247,55 @@ A tovabblepes a rendelkezesre allo, kizárólag logikai szintu adatokkal torteni
 4. A CH5 vegig LOW eredmenyet csak megfigyeleskent kezeljuk; ebbol nem kovetkeztetunk a fizikai bekotes hianyara vagy a Hi-Z allapotara.
 
 A Hi-Z/OUTPUT-LOW megkulonboztetesehez kulon elektromos meresi modszer vagy az eredeti MCU belso allapotahoz valo hozzaferes kellene; ilyen hozzaferest a jelenlegi projekt nem feltetelez.
+
+
+## A 20 ismert iranyitott LED-par es a 11 eredeti hullamforma osszekapcsolasa (2026-12-02)
+
+A repozitorium `main` agan megtalalhato a korabbi 30 lepeses parscan, a 20 parbol osszeallitott `KNOWN_PAIRS` modell (`stc1000_phase_pair_model.py`) es a reszletes meresi jegyzet. Ezeket osszevetettem az `analysis/phase-diff-diagnostics` agon levo mind a 11 eredeti hullamforma-CSV-vel. A parmodell a kovetkezo GPIO-sorrendet hasznalja: CH1..CH7 = GPIO {6, 7, 0, 1, 10, 20, 21}; a 20 ismert par a CH5/GPIO10 nelkuli hat vezetek kozotti iranyitott HIGH->LOW parokat tartalmazza.
+
+### A 20 par alapjan az eredeti hullamformakban visszatero maszkok
+
+A 11 CSV mindegyike 24 576 mintas. A korabban becsult, fajlonkenti kb. 4,011 ms-os periodussal 80 fazisrekeszre hajtottam oket. Minden rekeszben a leggyakoribb teljes 7 bites maszkot vettem, majd a 20 parmodellbol kiszamoltam az adott maszkhoz tartozo felteteles LED-jelolt halmazt.
+
+A hullamformakban visszatero, jol felismerheto maszkcsaladok es a 20 parmodell szerinti jeloltjeik:
+
+| Maszk | HIGH vonalak | A 20 parmodell altal jelolt elemek |
+|---|---|---|
+| 0x02 | CH2 | AUX1, D1_dp, D2_d, unit_degree |
+| 0x03 | CH1, CH2 | D1_dp, D2_d, unit_degree |
+| 0x04 | CH3 | AUX3, D1_e, D2_b, D2_dp |
+| 0x08 | CH4 | D1_b, D2_a, D3_e, D3_f |
+| 0x20 | CH6 | D1_a, D2_f, D2_g |
+| 0x22 | CH2, CH6 | AUX1, D1_a, D1_dp, D2_f, D2_g, unit_degree |
+| 0x2F | CH1, CH2, CH3, CH4, CH6 | D1_a, D1_b, D1_e |
+| 0x40 | CH7 | D1_c, D1_f, D1_g, D3_d |
+| 0x60 | CH6, CH7 | D1_c, D1_g, D2_f, D2_g, D3_d |
+
+A 0x00 maszkhoz a 20 ismert par egyike sem ad jeloltet. Ez nem bizonyitja, hogy ilyenkor fizikailag minden LED sotet: a modell csak a jelenleg ismert 20 parra korlatozodik.
+
+### Mit mutat ez a 11 felvetelrol?
+
+- Mind a 11 felvetelben visszaternek ugyanazok a fo maszkcsaladok, es a hozzajuk tartozo parmodell-jelolt halmazok szerkezete azonos. A kulonbseg elsosorban az, hogy a ciklus mely fazisrekeszeiben, milyen sorrendben es mennyi ideig jelennek meg.
+- A 0x2F maszk tobb felvetelben is visszater, es a modell szerint egyszerre D1_a, D1_b es D1_e jelolt. Ez jo pelda arra, hogy egy eredeti kontroller-maszk egyszerre tobb iranyitott LED-utat is engedelyezhet; nem egyetlen LED-nek felel meg.
+- A 0x40, 0x08, 0x04 es 0x20 maszkok szinten tobb felvetelben megjelennek. A parmodell ezekhez rendre mas-mas, tobb elembol allo jelolthalmazt rendel.
+- A 0x02 es 0x22 maszkok a kettes GPIO7-hez kotott AUX1/unit_degree/D1_dp/D2_d elemeket, illetve a GPIO20-hoz tartozo D1_a/D2_f/D2_g elemeket kombinaciojukban jelolik. Ez megmutatja, hogy a teljes kijelzokepet fazisonkent, a teljes maszk alapjan kell ertelmezni.
+
+### Fontos korrekcio a CH4-es tizedesjegy-hipotezishez
+
+A korabbi fazisprofil-osszehasonlitasban a 21.8/21.9 es a 22.1/22.4 paroknal a CH4 volt az egyetlen stabilan eltero bit; a kulonbseg a 0x08 es 0x00 allapot kozotti atmenetkent jelent meg. A 20 parmodell szerint a 0x08 maszkhoz **D1_b, D2_a, D3_e es D3_f** tartozik felteteles jeloltkent, nem egyetlen tizedespont. Ezert a CH4-et nem szabad onmagaban a tizedespont fizikai meghajtojanak nevezni. A CH4-es elteres egy vagy tobb, a fenti negy jelolt kozul valo elem valtozasaval lehet osszhangban, de a jelenlegi logikai CSV nem mondja meg, hogy ezek kozul melyik vilagitott tenylegesen.
+
+Ez a korrekcio lenyeges: a korabbi „CH4 valoszinuleg a tizedesjegy” kovetkeztetes tul eros volt. A helyes allitas az, hogy a CH4 bit valtozasa ket, tizedesjegyben eltero felvetelparban reprodukalhatoan megjelenik; a 20 par alapjan ennek tobb fizikai LED-jeloltje is van.
+
+### Ertelmezesi korlat
+
+A parmodell a logikai HIGH biteket forrasnak, a LOW biteket nyelonek tekinti. A CSV azonban nem tartalmazza a GPIO-iranyt, ezert egy LOW vonal lehet aktiv OUTPUT-LOW vagy Hi-Z is. A modell kimenete igy felteteles LED-jeloltlista, nem optikai meres es nem bizonyitott egyideju fenylista. A parmodell 20 ismert kapcsolata sem teljes: a hat scan-vonal 30 lehetseges iranyitott parjabol 10 meg nincs felterkepezve.
+
+### Reprodukálhato forrasok a repoban
+
+- A 20 par modellje: `main:stc1000_phase_pair_model.py`.
+- A 30 lepeses parscan nyers eredmenye: `main:docs/measurements/2026-12-02_pair_scan_30.csv`.
+- A 42 lepeses parscan: `main:docs/measurements/2026-12-02_pair_scan_42.csv`.
+- A teljesebb LED-visszafejtesi jegyzet: `main:docs/STC1000_LED_REVERSE_ENGINEERING_2026-12-02.md`.
+- Az osszevetett 11 hullamforma: az aktualis `analysis/phase-diff-diagnostics` agon levo `stc1000_capture_*.csv` fajlok.
+
+A kovetkezo elemzesi lepes nem ujabb GPIO-elmelet vagy hardveres meres: a fazisprofilok kozotti konkret elteresekhez kell hozzarendelni a 20 parmodell jeloltjeit, es ellenorizni, hogy a teljes harom karakteres kijelzokepre vonatkozo valtozasok konzisztensek-e. A modell jeloltjeit nem szabad valos LED-allapotkent kezelni, amig nincs optikai/fizikai megerosites.
