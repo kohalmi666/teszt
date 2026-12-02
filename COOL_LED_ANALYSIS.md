@@ -139,3 +139,20 @@ Funkciók:
 Fontos implementációs határ: a 42 lépés ebben az első verzióban csak címkézési hely, nem 42 tényleges elektromos GPIO-minta. A sketch szándékosan nem állítja kimenetre és nem hajtja meg a kijelző GPIO-it. Így a webes felület tesztelhető anélkül, hogy ismeretlen LED-áramkorlátozás mellett elektromos kockázatot vállalnánk. A tényleges mintagenerátort csak a kijelző áramkorlátozásának és az eredeti vezérlő leválasztásának ellenőrzése után szabad megírni.
 
 Telepítés: Arduino IDE-ben nyisd meg az `esp32c3_led_mapper.ino` fájlt, válaszd ki az ESP32-C3 SuperMini lapot, töltsd fel. Alapértelmezésben csatlakozz a `STC1000-LED-Mapper` Wi-Fi hálózathoz a sketchben megadott jelszóval, majd nyisd meg a soros monitoron kiírt AP-címet (általában `http://192.168.4.1`). A Wi-Fi jelszót feltöltés előtt változtasd meg. A firmware Arduino-ESP32 core 3.x-re készült; ebben a környezetben fizikai boardon történő fordítás/feltöltés még nem volt ellenőrizhető.
+
+
+## Következő firmware-verzió: folyamatos multiplexelt kijelzőmeghajtás – tervezési döntés
+
+A cél az eredeti vezérléshez hasonló folyamatos, időzített multiplexelés, nem pusztán fix GPIO-kombinációk léptetése és nem a böngészőből küldött lassú GPIO-parancsok.
+
+A meglévő rögzítésekben a jelölt LED-pulzusok kb. 4,0 ms-onként ismétlődnek (kb. 250 Hz), az impulzusok jellemzően 75–100 µs hosszúak. BLINK esetén kb. 253–257 ms-os hosszú megszakítások láthatók; a LED impulzusa nem 250 ms hosszú.
+
+A következő változat tervezési célja kb. 4 ms-os frame-periódus (250 Hz), rövid, időzített LED-slotokkal a frame-en belül. A web UI a logikai megjelenítendő mintát állítja be; a C3 helyben, hardveres időzítővel futtatja folyamatosan a scan engine-t. Egy mintában több szegmens/ikon is aktív lehet.
+
+A 250 Hz a meglévő jelölt impulzusok ismétlődési periódusából következő erős becslés, de még nem bizonyított specifikációja a teljes eredeti kijelző scan-protokollnak. A 75–100 µs impulzusszélesség sem bizonyítottan érvényes minden kijelző-slotra.
+
+Architektúra:
+1. logikai képkocka: a web UI által kiválasztott szegmensek/ikonok;
+2. időzített scan engine: a logikai képet a feltérképezett elektródapárokra fordítja, és 250 Hz-es frame-ben ismétli.
+
+A tényleges GPIO source/sink/Hi-Z sorozatot nem szabad kitalálni. A 7 vezetékes charlieplex topológia még hipotézis, és a jelenlegi logger nem rögzíti a GPIO irányát. A meghajtás csak az eredeti vezérlő teljes leválasztása, az áramkorlátozás mérése, a LED-polaritások és a hét vezeték/pin megfeleltetésének igazolása után aktiválható. Addig maradjon a böngészős térképezés és a GPIO-t nem hajtó tesztmód.
