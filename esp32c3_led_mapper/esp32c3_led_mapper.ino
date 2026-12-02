@@ -45,7 +45,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
 <p class="status">A lépések jelenleg csak címkézési sorszámok; nem kapcsolnak GPIO-t.</p>
-<div class="display-wrap"><svg viewBox="0 0 720 300" role="group" aria-label="Kattintható háromjegyű hét szegmenses kijelző">
+<div class="display-wrap"><svg viewBox="0 0 720 340" role="group" aria-label="Kattintható háromjegyű hét szegmenses kijelző">
 <g transform="translate(40 20)">
 <polygon class="segment" data-key="D1_a" points="24,8 116,8 106,20 34,20"/><polygon class="segment" data-key="D1_b" points="120,12 132,24 132,105 120,116 110,105 110,24"/>
 <polygon class="segment" data-key="D1_c" points="120,124 132,135 132,216 120,228 110,216 110,135"/><polygon class="segment" data-key="D1_d" points="24,232 116,232 106,220 34,220"/>
@@ -61,7 +61,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <polygon class="segment" data-key="D3_c" points="120,124 132,135 132,216 120,228 110,216 110,135"/><polygon class="segment" data-key="D3_d" points="24,232 116,232 106,220 34,220"/>
 <polygon class="segment" data-key="D3_e" points="20,124 32,135 32,216 20,228 10,216 10,135"/><polygon class="segment" data-key="D3_f" points="20,12 32,24 32,105 20,116 10,105 10,24"/>
 <polygon class="segment" data-key="D3_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/><circle class="segment" data-key="D3_dp" cx="148" cy="224" r="9"/><text class="digit-label" x="70" y="260">3. számjegy</text></g>
-<g transform="translate(32 278)"><text class="indicator-text" data-key="unit_C" x="0" y="0">°C</text><text class="indicator-text" data-key="unit_F" x="65" y="0">°F</text><text class="indicator-text" data-key="COOL" x="145" y="0">COOL</text><text class="indicator-text" data-key="HEAT" x="260" y="0">HEAT</text><text class="indicator-text" data-key="SET" x="375" y="0">SET</text></g>
+<g transform="translate(32 310)"><text class="indicator-text" data-key="unit_C" x="0" y="0">°C</text><text class="indicator-text" data-key="unit_F" x="65" y="0">°F</text><text class="indicator-text" data-key="COOL" x="145" y="0">COOL</text><text class="indicator-text" data-key="HEAT" x="260" y="0">HEAT</text><text class="indicator-text" data-key="SET" x="375" y="0">SET</text></g>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
 <div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button></div>
