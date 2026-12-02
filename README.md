@@ -154,19 +154,3 @@ Az új működés:
 Ez a változtatás segít elkülöníteni, hogy a vibrálást az időbeli impulzusos meghajtás okozta-e. Nem bizonyítja önmagában, hogy a kijelző belső áramkorlátozása megfelelő, ezért az eredeti vezérlő kimeneteit továbbra is le kell választani, és az első próbánál figyelni kell az áramfelvételt és a melegedést.
 
 A módosítás commitja: `629c64b6073029cc39421a6616989d3ca78dcc44`.
-
-
-## Fontos diagnosztikai megállapítás – a statikus meghajtás sem szüntette meg a jelenséget – 2026-12-02
-
-A statikus meghajtású firmware vizsgálata alapján a GPIO-pár beállítása valóban egyszer történik meg:
-- `selectDriveStep()` meghívja az `applyPair()` függvényt;
-- az `applyPair()` előbb mind a hét lábat Hi-Z állapotba teszi, majd a kiválasztott forrást HIGH, a nyelőt LOW kimenetre állítja;
-- a jelenlegi `loop()` csak a webszerver klienskéréseit kezeli, nincs benne periodikus GPIO-átkapcsolás.
-
-Ezért a továbbra is látható vibrálást nem magyarázza a firmware szándékos impulzusgenerálása. Külső meghajtás, a kijelző saját multiplexelt/AC meghajtási igénye, lebegő Hi-Z vezetékek kapacitív áthallása vagy a hardveres bekötés is okozhatja.
-
-**Új, ellenőrizendő hipotézis:** az STC-1000 előlapja nagy valószínűséggel passzív, multiplexelt LCD-üveg, nem egyszerű LED-mátrix. Ezt a panel pontos típusának és az eredeti vezérlő hullámformáinak ellenőrzésével kell megerősíteni. LCD-nél a szegmenseket nem szabad tartós DC-feszültséggel meghajtani: a megfelelő meghajtás váltakozó polaritású, közel nulla DC-átlagú, COM/SEG fázishelyes hullámformát igényel. A statikus HIGH/LOW pár ezért nem alkalmas LCD-szegmens azonosítására, és tartósan károsíthatja az LCD-üveget.
-
-**Teendő:** a statikus GPIO-tesztet ne folytassuk. Az ESP32-t válasszuk le a kijelzőről, és először az eredeti vezérlő által előállított hét vonal hullámformáját azonosítsuk (COM/SEG szerepek, amplitúdó, polaritásváltás, frame-frekvencia és fázis). Ezután olyan tesztmódot tervezzünk, amely az eredeti LCD multiplexelést utánozza; ne egyszerű HIGH/LOW párokat kapcsolgasson.
-
-A fenti LCD-azonosítás jelenleg erős műszaki hipotézis, nem a panel alkatrészjelölésével igazolt tény.
