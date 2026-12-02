@@ -172,3 +172,73 @@ A 30 lépéses párteszt adta a legtöbb egyedi, egyetlen elemként rögzített 
 Az öt aktív GPIO-s teszt hat blokkja azt vizsgálta, hogy a hat scan vonal közül egyenként melyik maradhat Hi-Z mellett. Mivel a legtöbb állapotban egyszerre több LED-elem világított, a 180 rekord nem alkalmas arra, hogy egyedül belőle végleges, közvetlen szegmens–GPIO táblázatot állítsunk össze.
 
 A 30 lépéses párteszt egyedi eredményeit kell elsődleges támpontként használni; a 180/210/60 lépéses eredményeket ellenőrző és topológiai kiegészítő adatként. A pontos GPIO-pár megfeleltetéshez a páronkénti firmware-lépéssorrendet is össze kell kapcsolni a CSV sorokkal. Az eredeti STC1000 mind a hét vezetéke csatlakoztatva maradt, ezért még ez az összevetés sem tekinthető a kijelző leválasztott, belső hálózata bizonyításának.
+
+
+## Előzetes GPIO-pár → kijelzőelem térkép
+
+A 30 lépéses párteszt firmware-kódjának sorrendje visszaellenőrizve a `73ca57c54a61b7b9bd7f989b40bb03a753aa9bef` commit diffjéből. A vizsgált pin-sorrend `{6, 7, 0, 1, 20, 21}`; minden sorban a bal oldali GPIO HIGH (forrás), a jobb oldali GPIO LOW (nyelő), a többi scan GPIO Hi-Z, GPIO10 fix LOW.
+
+| HIGH GPIO → LOW GPIO | 30-as párteszt eredménye |
+|---|---|
+| 6 → 7 | AUX2 |
+| 6 → 0 | D3_c |
+| 6 → 1 | D3_b |
+| 6 → 20 | D2_e |
+| 6 → 21 | D3_c |
+| 7 → 6 | AUX1 |
+| 7 → 0 | unit_degree |
+| 7 → 1 | D1_dp |
+| 7 → 20 | D2_d |
+| 7 → 21 | none |
+| 0 → 6 | D3_dp |
+| 0 → 7 | AUX3 |
+| 0 → 1 | D2_dp |
+| 0 → 20 | D2_b |
+| 0 → 21 | D1_e |
+| 1 → 6 | D3_dp |
+| 1 → 7 | D3_e |
+| 1 → 0 | D3_f |
+| 1 → 20 | D2_a |
+| 1 → 21 | D1_b |
+| 20 → 6 | D3_dp |
+| 20 → 7 | unit_C |
+| 20 → 0 | D2_g |
+| 20 → 1 | D2_f |
+| 20 → 21 | D1_a |
+| 21 → 6 | D3_dp |
+| 21 → 7 | D3_d |
+| 21 → 0 | D1_c |
+| 21 → 1 | D1_g |
+| 21 → 20 | none |
+
+Ez **előzetes irányított pártérkép**, nem végleges elektromos pinout. A 30-as mérésben 28 pár adott egyetlen megnevezett elemet, kettőnél nem világított semmi.
+
+### Keresztellenőrzés a korábbi 42-es párteszttel
+
+A 42-es firmware hét vezetéket vizsgált, ezért GPIO10 is része volt a páronkénti kombinációknak. A közös 30 irányított párból 25 esetben egyezett pontosan a 30-as teszt címkéje a 42-es teszt megfelelő sorával. Öt eltérés:
+- GPIO6 → GPIO20: D2_e (30-as) vs D3_e (42-es)
+- GPIO7 → GPIO6: AUX1 (30-as) vs AUX1;COOL (42-es)
+- GPIO7 → GPIO21: none (30-as) vs unit_degree (42-es)
+- GPIO1 → GPIO6: D3_dp (30-as) vs multiple;D3_dp (42-es)
+- GPIO21 → GPIO20: none (30-as) vs D1_f (42-es)
+
+A 25/30 egyezés hasznos megerősítés, de az öt eltérés és az eltérő GPIO10-kezelés miatt a pártérkép nem tekinthető hibátlannak.
+
+### Egyszerű páronkénti szuperpozíciós próba
+
+Ellenőriztem azt a hipotézist is, hogy a több aktív HIGH és LOW vonal eredménye egyszerűen az összes HIGH→LOW párteszt eredményének uniója. Minden 180-as és 210-es lépéshez kiszámítottam az aktív HIGH és LOW vonalak összes irányított párját, majd a 30-as pártérkép alapján előre jeleztem a világító elemeket.
+
+| Összevetés | Pontos egyezés | A mért elemek mind szerepelnek az előrejelzésben |
+|---|---:|---:|
+| 180-as ötös teszt | 15 / 180 | 136 / 180 |
+| 210-es négyes teszt | 51 / 210 | 169 / 210 |
+
+Az eltérések egyik feltűnő példája a D1_f: a 30-as párteszt nem rendelte hozzá egyetlen párhoz sem, mégis 32-szer jelent meg a 180-as, és 24-szer a 210-es mérésben. A 30-as modell több olyan elemet is előre jelez, amely a több-GPIO-s mérésben nem jelent meg, például a unit_C-t. Ez azt mutatja, hogy a több vonal együttes meghajtása nem modellezhető egyszerűen az egyedi párok eredményeinek uniójaként.
+
+### Következtetés a szegmenskiosztásról
+
+- A 30-as párteszt alapján már van egy használható, irányított GPIO-pár → megfigyelt elem jelöltlista.
+- A 42-es párteszt a közös párok 25 esetében megerősíti ezt, öt esetben viszont eltér.
+- A 180-as és 210-es többvonalas mérések részben kompatibilisek a páronkénti modellel, de sok eltérést mutatnak; különösen a D1_f megjelenése igényel további magyarázatot.
+- A 180/210 eredményekből ezért nem szabad önkényesen közvetlen GPIO→szegmens-hozzárendelést készíteni.
+- A teljes bizonyossághoz az eredeti STC1000 kimeneteit elektromosan le kellene választani a kijelzőről, vagy igazolni kellene, hogy mind a hét kimenete valóban nagyimpedanciás. A felhasználó jelenlegi bekötése mellett ez a korlátozás fennáll.
