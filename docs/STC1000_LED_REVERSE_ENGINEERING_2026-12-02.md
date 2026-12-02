@@ -1346,3 +1346,64 @@ A D2_e ellentmondásának (korábbi 30-as pártesztben GPIO6→GPIO20 mellett me
 ### Validációs státusz
 
 A létrehozott fájlt GitHubról visszaolvastam; ellenőriztem a 30 lépéses határt, a párok képletét, a négy Hi-Z vonalat, az egyedi tárolókulcsot és a biztonsági figyelmeztetést. Arduino-fordítás és hardveres próba még nem történt.
+
+
+## Célzott, kétvonalas párizolációs mérés – eredmény (2026-12-02 12:01–12:02)
+
+A felhasználó megadta a célzott firmware mind a 30 lépésének CSV-exportját. A nyers adat változatlanul archiválva:
+- `measurements/2026-12-02_targeted_pair_isolation_30.csv`
+- A tesztelt firmware: `esp32c3_led_mapper_targeted/esp32c3_led_mapper_targeted.ino`
+- GPIO-sorrend: `{6, 7, 0, 1, 20, 21}`; minden lépésben egy forrás HIGH, egy nyelő LOW, a maradék négy scan GPIO Hi-Z; GPIO10/CH5 fix OUTPUT LOW.
+- A firmware párosítási képlete: `sourceIndex = floor(stepIndex/5)`; `offset = stepIndex % 5`; `sinkIndex = offset >= sourceIndex ? offset+1 : offset`.
+
+### A 30 lépés címkézett eredménye
+
+| Lépés | HIGH GPIO | LOW GPIO | Megfigyelt címke |
+|---:|---:|---:|---|
+| 1 | 6 | 7 | AUX2 |
+| 2 | 6 | 0 | nincs kijelölve |
+| 3 | 6 | 1 | nincs kijelölve |
+| 4 | 6 | 20 | nincs kijelölve |
+| 5 | 6 | 21 | nincs kijelölve |
+| 6 | 7 | 6 | AUX1 |
+| 7 | 7 | 0 | unit_degree |
+| 8 | 7 | 1 | D1_dp |
+| 9 | 7 | 20 | D2_d |
+| 10 | 7 | 21 | nincs kijelölve |
+| 11 | 0 | 6 | nincs kijelölve |
+| 12 | 0 | 7 | AUX3 |
+| 13 | 0 | 1 | D2_dp |
+| 14 | 0 | 20 | D2_b |
+| 15 | 0 | 21 | D1_e |
+| 16 | 1 | 6 | nincs kijelölve |
+| 17 | 1 | 7 | D3_e |
+| 18 | 1 | 0 | D3_f |
+| 19 | 1 | 20 | D2_a |
+| 20 | 1 | 21 | D1_b |
+| 21 | 20 | 6 | nincs kijelölve |
+| 22 | 20 | 7 | nincs kijelölve |
+| 23 | 20 | 0 | D2_g |
+| 24 | 20 | 1 | D2_f |
+| 25 | 20 | 21 | D1_a |
+| 26 | 21 | 6 | nincs kijelölve |
+| 27 | 21 | 7 | D3_d |
+| 28 | 21 | 0 | D1_c |
+| 29 | 21 | 1 | D1_g |
+| 30 | 21 | 20 | D1_f |
+
+### Értelmezés
+
+- A mérés 20 lépésében van legalább egy kijelölt elem, 10 lépésben nincs kijelölés.
+- **Adatminőségi korlátozás:** mind a 10 üres rekordban a `special` mező is üres. A firmware külön `special=none` értéket ír, ha a felhasználó a „Semmi nem világít” gombot használja. Mivel ez itt nem történt meg, az üres sorokat nem szabad bizonyított negatív megfigyelésként kezelni; csak „nem lett elem kijelölve” jelentésük van.
+- A 62 állapotú mérésből levezetett 16 teljes, irányított HIGH→LOW pár-hozzárendelés mindegyike újra megjelent a célzott pártesztben.
+- A részleges/hiányos 62-es mintázatok közül a GPIO7→GPIO20 / D2_d (9. lépés), GPIO1→GPIO7 / D3_e (17. lépés), GPIO21→GPIO7 / D3_d (27. lépés) is megjelent.
+- A GPIO21→GPIO20 párnál a D1_f a célzott teszt 30. lépésében megjelent. Ez megerősíti a 62 állapotú mérés ugyanezen irányra vonatkozó címkéjét, és ellentmond a korábbi 30-as párteszt „none” címkéjének. A két mérés közti eltérés oka egyelőre nem ismert.
+- A korábbi 30-as pártesztben említett D2_e, D3_b, D3_c, D3_dp és unit_C ebben az exportban nem szerepel. Az üres rekordok miatt ez nem bizonyítja, hogy ezek a párok nem gyújtottak ki LED-et; csak azt, hogy az exportban nem lett ilyen címke rögzítve.
+- A pozitív címkéket megerősítő kontrolladatként lehet használni. A teljes háromkarakteres kijelzőképet és a pontokat/státuszjelzőket továbbra is együttesen kell értékelni.
+
+### Következő munkafolyamat
+
+1. A D1_f GPIO21→GPIO20 eredményt ismételd meg legalább néhányszor, és minden üresnek látszó párnál használd a „Semmi nem világít” gombot, ha valóban semmi nem világít.
+2. Ha a korábbi D2_e / D3_b / D3_c / D3_dp / unit_C párok célzott megismétlése szükséges, csak teljesen azonos, dokumentált kábelezési és leválasztási feltételek mellett hasonlítsuk össze őket.
+3. A célzott párteszt pozitív eredményeit egyelőre erősítsük meg a 62-es maszkos teszttel; a kétféle meghajtási mód eltérő, ezért az eltéréseket ne mossuk össze.
+4. A következő nagyobb feladat a teljes kijelző kívánt képeinek (három számjegy, pontok és összes jelző együtt) olyan meghajtási állapotokra bontása, amelyek váltogatásával a kijelző a kívánt képet mutathatja.
