@@ -1,82 +1,71 @@
-# STC1000 kijelző-visszafejtés
+# STC-1000 kijelző – projektösszefoglaló
 
-A repó az STC1000 hét kijelzővezetékéről készült logikai analizátoros CSV-dumpokat és azok elemzőeszközét tartalmazza. Jelenleg 25 címkézett felvétel van benne, beleértve a négy teljes hosszúságú V3 mintavételű felvételt.
+## Cél
 
-## Eszköz
+Az STC-1000 termosztát hét kijelzővezetékének (CH1–CH7) logikai jeleiből szeretnénk megérteni a multiplexelt kijelző működését, majd később külön dekódolni a számjegyeket és a kijelző állapotjelzőit.
 
-A stc1000_decoder.py Python 3.10+ verzióval, külső csomagok nélkül fut. Elemzi a hét csatorna állapotait, becsüli az ismétlődő kijelzőciklust, majd az ismert hőmérsékletű felvételekhez hasonlítja a hullámformát.
+A repó korábbi mérési mintái eltávolításra kerültek a `main` ágról. Az új mérési sorozatot a jelen dokumentum alapján, tiszta és egységes protokoll szerint kell felvenni.
 
-```bash
-python stc1000_decoder.py stc1000_capture_22_2.csv
-```
+## Ami a jelenlegi elemzésekből biztos
 
-Új mérés összehasonlítása a repóban lévő kalibrációs felvételekkel:
+- A felvételek hét digitális csatorna logikai állapotát rögzítik; a CSV formátum oszlopai: `Sample`, `Time_us`, `CH1` … `CH7`.
+- A korábbi rögzítések tipikusan 24 576 mintát tartalmaztak, 50 µs körüli mintaközzel és kb. 1,229 s időtartammal. A V3 rögzítő 49 152 mintát készít 25 µs körüli mintaközzel, hasonló teljes időtartam mellett.
+- A jelben stabil, ismétlődő kijelzőciklus figyelhető meg, körülbelül 4,011 ms (kb. 249,3 Hz). A felvétel kezdőfázisa eltérhet, ezért az összehasonlításhoz ciklusfázis szerinti hajtogatás és körkörös fáziseltolás szükséges.
+- A CH5 a korábban vizsgált felvételekben végig alacsony volt. Ez önmagában nem bizonyítja, hogy a fizikai vezeték nincs bekötve vagy nem használatos.
+- A csatornák időbeli sorrendje és fázishelyes állapota fontosabb, mint a csatornánkénti magas szintű kitöltési tényező önmagában.
+- A jelenlegi feldolgozás jelanalízis és ismert felvételek hullámforma-összehasonlítása. A hasonlósági pontszám nem hőmérséklet-dekódolás, és nem azonosít biztosan fizikai LED-szegmenst.
+- A kijelző nem csak hőmérsékletet mutathat: a Cool, Heat és Set jelzők, az F1–F4 paraméterképernyők, valamint hibajelzések is külön képernyőállapotot alkothatnak.
+- A Charlieplexelés lehetséges magyarázat, de a CSV-k csak logikai szinteket tartalmaznak. A GPIO-kimeneti/bemeneti iránya és a Hi-Z állapot nincs rögzítve, ezért a Charlieplexelés jelenleg nem bizonyított.
 
-```bash
-python stc1000_decoder.py uj_felvetel.csv --calibration-dir .
-```
+## Eszközök
 
-Ket meres fazisprofiljanak kozvetlen osszehasonlitasa:
+Python 3.10+ szükséges. A Python elemzőprogramok külső csomag nélkül futnak.
 
-```bash
-python stc1000_decoder.py stc1000_capture_21_8.csv --compare stc1000_capture_21_9.csv --no-match
-```
+- `stc1000_decoder.py` – CSV beolvasása, ciklus becslése, fázisprofil készítése és referencia-összehasonlítás.
+- `stc1000_profile_diagnostics.py` – fázisprofil- és állapoteloszlás-diagnosztika.
+- `stc1000_capture_report.py` – egy felvétel rangsorolása a referenciafelvételekhez képest.
+- `stc1000_repeatability.py` – több CSV ismételhetőségi elemzése ZIP-archívumból; az archívumot nem bontja ki a fájlrendszerbe.
+- `esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino` – ESP32-C3 rögzítőprogram.
+- `tests/` – az elemző eszközök automatizált tesztjei.
 
-Tíz új, 21,4 °C-os ismétlődő felvétel ZIP-elemzése:
-
-```bash
-python stc1000_repeatability.py Downloads.zip --include-substring "stc1000_capture (" --reference stc1000_capture_21_4.csv
-```
-
-A program a tíz számozott CSV-t fázisprofil szerint csoportosítja, kitöltési tényezőt és ciklusidőt mér, továbbá összehasonlítja a korábbi 21,4 °C-os referenciával. A ZIP-ben szereplő külön `stc1000_capture_0_0.csv` fájlt a tíz ismétlésből kizárja a megadott szűrő.
-
-## Fontos korlát
-
-Az STC-1000 kijelzőjén nem kizárólag hőmérséklet szerepel: a Cool, Heat és Set állapotjelzők, az F1–F4 beállítási képernyők, valamint hibakódok is megjelenhetnek. Ezeket külön képernyőállapotként kell kezelni; részletek a visszafejtési jegyzetekben.
-
-Ez jelenleg jelanalizáló és referencia-illesztő prototípus, nem teljes számjegydekóder. A CSV-k csak a vezetékek logikai szintjét tartalmazzák, a kontroller I/O-lábainak irányát és Hi-Z állapotát nem. Ezért a Charlieplexelés még hipotézis, és a program még nem garantálja az új felvételekből a hőmérséklet pontos kiolvasását.
-
-A mérési eredményeket, a ciklusidőket és a következő szükséges lépéseket a [STC1000 visszafejtési jegyzetek](STC1000_REVERSE_ENGINEERING.md) dokumentálják.
-
-## ESP32-C3 rögzítőprogram
-
-Az új Arduino sketch itt található: [esp32c3_stc1000_recorder.ino](esp32c3_stc1000_recorder/esp32c3_stc1000_recorder.ino). ESP32-C3 SuperMini laphoz, **Arduino-ESP32 3.x** core-hoz készült; a GitHub Actions Arduino-ESP32 3.3.1 core-ral is ellenőrzi.
-
-A feltöltés előtt a sketch elején állítsd be a saját Wi-Fi SSID-t és jelszót. Ha ezek nincsenek beállítva, vagy a router nem érhető el, a készülék a külön megadott tartalék hozzáférési pontot indítja el. A tartalék AP jelszavát is cseréld le.
-
-### Módosítások a korábbi rögzítőhöz képest
-
-- A mintavételt a GPTimer hardveres időzítő indítja; az alapérték 25 µs, és a `SAMPLE_INTERVAL_US` 50 µs-ra állítható.
-- A rögzítés időtartama automatikusan állandó, kb. 1 228 800 µs: 25 µs esetén 49 152 minta, 50 µs esetén 24 576 minta készül. Így a két mintavételi mód ugyanannyi kijelzőciklust fed le.
-- A hét bemenet egyetlen GPIO-bemeneti regiszterolvasásból készül, így ugyanahhoz a pillanathoz tartoznak.
-- Az ISR minden minta tényleges időközét méri az `esp_timer_get_time()` órával. A memóriaigény csökkentésére a program 16 bites mintaközöket tárol, majd azokat a CSV `Time_us` oszlopának előállításakor visszaösszegzi.
-- A weboldal dinamikusan jelzi a célmintaszámot, a mért mintaköz minimumát, átlagát és maximumát, valamint a beállított mintaközhöz képesti ±5 µs tűrésen kívüli intervallumok számát.
-- A mintaköz 16 biten felüli kimaradása külön számlálót kap; ez megakadályozza, hogy egy nagy késés észrevétlenül hibás időbélyegként jelenjen meg.
-- A diagram és a CSV a visszaépített, tényleges időbélyegeket használja; a letöltött CSV továbbra is kompatibilis a Python elemzőprogrammal.
-- A mintavételi megszakítás nem végez hálózati műveletet, szövegformázást vagy dinamikus memóriafoglalást.
-
-**Mérési korlát:** a GPTimer pontos periódikus megszakítást állít elő, de a GPIO-leolvasás továbbra is egy szoftveres ISR-ben történik. Ha a CPU éppen hosszabb, megszakítást tiltó szakaszban van, a tényleges leolvasás késhet; ezt az új időbélyegek kimutatják, de nem állítják vissza az elmulasztott pillanat GPIO-állapotát. A nagyon pontos, jittermentes felvételhez később DMA/perifériás mintavétel vagy külső logikai analizátor lehet a következő lépés.
-
-A GPTimer az Espressif dokumentációja szerint hardveres periódikus riasztást és ISR callbacket biztosít; az `esp_timer_get_time()` ISR-ből is hívható, mikroszekundumos időalappal. Lásd az [ESP32-C3 GPTimer leírását](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/timer.html) és az [ESP Timer időbélyegzési dokumentációját](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/esp_timer.html).
-
-
-A repó két új ESP32-C3 mérését is tartalmazza (19,5 °C és 19,7 °C). Ezek közvetlen összehasonlítása különösen fontos: a 0,2 °C különbség mellett a CH4, CH6 és CH7 aktivitása jelentősen változik. A pontos értelmezéshez a Cool/Heat/Set jelzők állapotát is fel kell jegyezni; részletek a visszafejtési jegyzetekben.
-
-
-A két felvétel teljes, 128 állapotból álló fáziseloszlásának és a 40/80/160/320 rekeszes érzékenységnek a vizsgálata:
+Példa parancsok:
 
 ```bash
-python stc1000_profile_diagnostics.py --compare stc1000_capture_19_5.csv stc1000_capture_19_7.csv
+python stc1000_decoder.py uj_felvetel.csv --no-match
+python stc1000_decoder.py uj_felvetel.csv --calibration-dir ./references
+python stc1000_profile_diagnostics.py --compare meres_a.csv meres_b.csv
+python stc1000_capture_report.py uj_felvetel.csv
+python stc1000_repeatability.py meresek.zip
 ```
 
+A referenciaillesztéshez megadott könyvtárban `stc1000_capture_*.csv` nevű CSV-ket keres a program.
 
-Új 19,4–20,0 °C-os felvételek, valamint 25 µs-os mintavételi sorozat is bekerült. A részletes keresztösszehasonlítást, jitter-elemzést és a képernyőállapotokra vonatkozó hipotéziseket a visszafejtési jegyzetek tartalmazzák.
+## Rögzítő
 
+Az ESP32-C3 sketch Arduino-ESP32 3.x core-hoz készült. A GPTimer hardveres periódikus riasztást ad; a hét GPIO állapotát a megszakításkezelő egyidejűleg olvassa. A rögzítő tényleges időbélyegeket tárol, így a mintavételi eltérések/jitter kimutathatók.
 
-A V3-as 25 µs-os felvételek teljes rangsorolása és a teljes 128 állapotú fáziseloszlás összehasonlítása:
+A GPIO-olvasás továbbra is szoftveres ISR-ben történik. Egy késői megszakítás időben későbbi állapotot olvashat, és az időbélyeg nem tudja visszaállítani az elmulasztott pillanat állapotát. Nagy pontosságú, jittermentes rögzítéshez később perifériás/DMA-alapú mintavétel vagy külső logikai analizátor lehet szükséges.
 
-```bash
-python stc1000_capture_report.py stc1000_capture_23_3_v3recorder.csv
-```
+## Új minták felvételi protokollja
 
-A riport minden többi CSV-vel összeveti a felvételt, külön rangsorolva a móduszprofil és a teljes állapoteloszlás szerinti egyezést.
+Minden új CSV-hez rögzítsük külön:
+
+1. a kijelzőn látható teljes értéket és a °C jelzést;
+2. Cool, Heat és Set állapotát (ki/be/villog);
+3. képernyőállapotot: normál mérés, F1/F2 gyors lekérdezés, F1–F4 menü vagy egyéb;
+4. a mintavételi periódust, a rögzítő verzióját és a tényleges mintaszámot;
+5. a mérés sorszámát és a vele időben párosítható előlapfotót.
+
+Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos működési állapotot legalább háromszor rögzítsünk. A fájlnév ne legyen az egyetlen címke: a méréshez tartozó metaadatot is őrizzük meg.
+
+## Következő lépések
+
+1. Új, címkézett mérési sorozat felvétele az egységes protokoll szerint.
+2. A hét MCU-láb irányának és Hi-Z állapotának rögzítése, ha ez biztonságosan és műszakilag lehetséges.
+3. A fázisprofilok és az előlapfotók szinkron párosítása.
+4. A kijelzőszegmensek és státuszjelzők kísérleti azonosítása.
+5. Csak a fenti lépések után külön számjegy- és állapotdekóder kialakítása.
+
+## Megjegyzés
+
+A régi mintafájlok eltávolítása nem törli a korábbi Git-előzményeket. A régi adatok a korábbi commitokban továbbra is elérhetők lehetnek.
