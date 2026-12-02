@@ -1610,3 +1610,108 @@ A felhasználó egyelőre bizonytalan a következő lépésben. A jelenlegi elem
 A legjobban alátámasztott modell egy irányított GPIO-párkapcsolatokból álló LED-hálózat, amelyet az eredeti kontroller többvonalas, időben multiplexelt maszkokkal hajt meg. Ez nem azonos azzal az egyszerűsítéssel, hogy a kontroller egyszerre csak egy HIGH→LOW párt kapcsol. A meglévő 20 pár a több-GPIO-s mérések jelentős részét megmagyarázza, de a teljes kijelző pinout és az eredeti meghajtás minden részlete még nincs bizonyítva.
 
 **Következő konkrét feladat:** új firmware írása előtt a hullámforma-CSV-k fázisprofiljának és a 20 pármodellnek a közös, időalapú elemzése.
+
+## Időbeli maszkok és a 20 ismert LED-pár összevetése – 2026-12-02
+
+A felhasználó kérésére a két eredeti, 35,6 °C-os felvételt (stc1000_capture_35_6.csv, stc1000_capture_35_6_v2.csv) teljes mintaszámban újra feldolgoztam. A cél az volt, hogy az eredeti vezérlő által kiadott hétbites logikai maszkokat fázis szerint rendezzem, majd minden maszkhoz kiszámítsam a 20 ismert irányított LED-párból következő feltételes LED-halmazt.
+
+### 1. A két felvétel közötti ismételhetőség
+
+Mindkét CSV 49 152 mintát tartalmaz, 50 µs körüli mintavételezéssel, kb. 1,229 s időtartamban.
+
+| Mutató | 35,6 °C COOL ON | 35,6 °C második felvétel |
+|---|---:|---:|
+| Minták | 49 152 | 49 152 |
+| Különböző 7 bites maszkok | 30 | 31 |
+| Becsült scan-periódus | 4014,6 µs | 4013,5 µs |
+| Scan-frekvencia | kb. 249,09 Hz | kb. 249,16 Hz |
+| CH5 magas kitöltése | 0% | 0% |
+
+A saját periódusával 80 fázisrekeszre hajtogatott móduszprofilok legjobb illesztése 0 rekesznyi eltolásnál adódott:
+- súlyozott bit-hasonlóság: **99,728%**;
+- pontos hétbites móduszmaszk-egyezés: **99,049%**;
+- egyetlen eltérő fázisrekesz volt: a 48. rekeszben az első felvétel 0x22, a második 0x00 móduszt adott; az eltérés kizárólag CH2 és CH6.
+
+Ez erős bizonyíték arra, hogy a két felvétel vezérlési ciklusa és fázissorrendje gyakorlatilag azonos. A CH2+CH6 kombináció gyakorisága a második felvételben csökkent; ez az egyetlen lokalizált eltérés összhangban van a korábban megfigyelt COOL ON/BLINK különbséggel, de önmagában nem azonosítja a fizikai COOL LED-et.
+
+### 2. A leggyakoribb maszkok
+
+| Maszk | Jelentése (CH1…CH7) | COOL ON | Második felvétel |
+|---|---|---:|---:|
+| 0x00 | 0000000 – mind a hét logikai szint LOW | 40,59% | 41,87% |
+| 0x08 | 0001000 – csak CH4 HIGH | 11,44% | 11,41% |
+| 0x2F | 0101111 – CH1, CH2, CH3, CH4, CH6 HIGH | 10,46% | 10,54% |
+| 0x20 | 0100000 – csak CH6 HIGH | 8,90% | 8,83% |
+| 0x40 | 1000000 – csak CH7 HIGH | 8,65% | 8,64% |
+| 0x04 | 0000100 – csak CH3 HIGH | 5,72% | 5,73% |
+| 0x03 | 0000011 – CH1 és CH2 HIGH | 3,07% | 3,09% |
+| 0x22 | 0100010 – CH2 és CH6 HIGH | 2,94% | 1,64% |
+| 0x02 | 0000010 – csak CH2 HIGH | 2,91% | 2,91% |
+| 0x60 | 1100000 – CH6 és CH7 HIGH | 2,89% | 2,90% |
+
+A CH5 mindkét teljes felvételben végig LOW logikai szintű. Ez nem bizonyítja, hogy a hozzá tartozó GPIO kimenetként LOW-ra van állítva: a CSV nem rögzíti a GPIO irányát, így a kimeneti LOW és a nagyimpedanciás állapot elektromosan nem különíthető el belőle.
+
+### 3. A 80 rekeszes fázisciklus
+
+A 35,6 °C-os első felvétel 4014,6 µs-os periódusával hajtott 80 rekeszes móduszprofilja (egy rekesz kb. 50,2 µs). A táblázat a móduszmaszkot és az ismert 20 párból feltételesen előrejelzett LED-eket mutatja. A 48. rekesz a második felvételben már 0x00.
+
+| Fázisrekesz | Maszk | Ismert pármodell szerinti LED-jelöltek |
+|---:|---|---|
+| 0 | 0x40 | D1_c, D1_f, D1_g, D3_d |
+| 1–3 | 0x2F | D1_a, D1_b, D1_e |
+| 4–5 | 0x08 | D1_b, D2_a, D3_e, D3_f |
+| 6–8 | 0x00 | nincs ismert párból előrejelzett LED |
+| 9–10 | 0x20 | D1_a, D2_f, D2_g |
+| 11–13 | 0x03 | D1_dp, D2_d, unit_degree |
+| 14–15 | 0x00 | nincs ismert párból előrejelzett LED |
+| 16–20 | 0x20 | D1_a, D2_f, D2_g |
+| 21–25 | 0x04 | AUX3, D1_e, D2_b, D2_dp |
+| 26–30 | 0x00 | nincs ismert párból előrejelzett LED |
+| 31–33 | 0x60 | D1_c, D1_g, D2_f, D2_g, D3_d |
+| 34–40 | 0x08 | D1_b, D2_a, D3_e, D3_f |
+| 41–45 | 0x00 | nincs ismert párból előrejelzett LED |
+| 46–48 | 0x22 | AUX1, D1_a, D1_dp, D2_f, D2_g, unit_degree |
+| 49–58 | 0x00 | nincs ismert párból előrejelzett LED |
+| 59–60 | 0x02 | AUX1, D1_dp, D2_d, unit_degree |
+| 61–63 | 0x00 | nincs ismert párból előrejelzett LED |
+| 64–68 | 0x2F | D1_a, D1_b, D1_e |
+| 69–73 | 0x40 | D1_c, D1_f, D1_g, D3_d |
+| 74–78 | 0x00 | nincs ismert párból előrejelzett LED |
+| 79 | 0x40 | D1_c, D1_f, D1_g, D3_d |
+
+A móduszprofil fázisrekeszei nem egyenlő hosszú, digitális vezérlési parancsokat jelentenek: a felvétel mintavételezése nem teljesen egyenletes, és a profil statisztikai móduszt mutat. A táblázat ezért időbeli szerkezetet mutat, nem bizonyított firmware-utasításlistát.
+
+### 4. Mit jelent a 20 pármodell az eredeti maszkokra?
+
+A CH1…CH7 sorrend a dokumentált bekötés szerint GPIO {6,7,0,1,10,20,21}. A 20 pármodell csak a hat nem-CH5 vezetéket tartalmazza. A feltételes előrejelzésnél minden logikai HIGH vonalat lehetséges forrásnak, minden logikai LOW vonalat lehetséges nyelőnek vettem, majd az összes ismert HIGH→LOW párhoz tartozó LED-címkét egyesítettem.
+
+Néhány különösen fontos maszk:
+
+- **0x2F**: öt vonal HIGH egyszerre (CH1, CH2, CH3, CH4, CH6). A ismert pármodell ebből D1_a, D1_b és D1_e egyidejű aktiválását jósolja. Ez jól szemlélteti, hogy az eredeti vezérlő nem egyetlen párt kapcsol: egy maszk több ismert LED-áramutat is létrehozhat.
+- **0x08**: csak CH4/GPIO1 HIGH, a többi hat logikai szint LOW. A modell D1_b, D2_a, D3_e és D3_f jelölteket ad.
+- **0x20**: csak CH6/GPIO20 HIGH. A modell D1_a, D2_f és D2_g jelölteket ad.
+- **0x40**: csak CH7/GPIO21 HIGH. A modell D1_c, D1_f, D1_g és D3_d jelölteket ad.
+- **0x04**: csak CH3/GPIO0 HIGH. A modell AUX3, D1_e, D2_b és D2_dp jelölteket ad.
+- **0x03**: CH1 és CH2 HIGH. A modell D1_dp, D2_d és unit_degree jelölteket ad.
+
+Ezek nem optikai méréssel megerősített LED-listák: a hullámforma CSV nem tartalmaz egyidejű fényképet vagy LED-fényerő-címkézést. A számított LED-halmaz azt jelenti, hogy az adott logikai maszkban a 20 ismert pár közül melyek teljesítik a feltételezett HIGH→LOW feltételt.
+
+### 5. Műszaki következtetés
+
+1. **A többvonalas, időben multiplexelt meghajtás közvetlenül látható a hullámformákban.** A 0x2F maszkban öt vonal HIGH, más fázisokban két vonal HIGH, és sok fázisban minden logikai szint LOW.
+2. **A 20 ismert irányított pármodell alkalmas arra, hogy az eredeti vezérlő maszkjaihoz feltételes LED-jelölteket rendeljen.** A leggyakoribb maszkok mind több ismert párt aktiválnak egyszerre; ezért a több LED-es kijelzőkép nem ellentmondás a párhálózati modellnek.
+3. **A teljes kijelzőkép még nincs dekódolva.** A 20 pár nem tartalmazza a hat aktív vezeték mind a 30 lehetséges irányított párját, és a CH5/GPIO10 felé vezető esetleges áramutakat sem. A nem ismert párok miatt a fenti LED-halmazok hiányosak lehetnek.
+4. **A logikai HIGH/LOW nem egyenlő a GPIO kimeneti irányával.** A CSV-ből nem lehet megállapítani, hogy egy LOW vonal aktív nyelő, OUTPUT LOW vagy Hi-Z. Ezért a maszk→LED hozzárendelés feltételes modell, nem végleges elektromos bizonyítás.
+5. A két 35,6 °C-os felvétel közel azonos fázisprofilja azt mutatja, hogy a ciklus stabil és reprodukálható. A CH2+CH6 eltérés egyetlen fázisrekeszre koncentrálódik, és külön vizsgálandó állapotjelző/üzemmód-komponens lehet.
+
+### 6. Reprodukálható elemzőszkript
+
+Új, önálló szkript került a repó gyökerébe: stc1000_phase_pair_model.py. A CSV-ket fázisrekeszekre hajtja, kilistázza a leggyakoribb maszkokat, és minden maszkhoz hozzárendeli a 20 ismert párból következő feltételes LED-jelölteket.
+
+Példa futtatás a 35,6 °C-os első felvételre:
+
+~~~bash
+python stc1000_phase_pair_model.py stc1000_capture_35_6.csv --period-us 4014.6
+~~~
+
+A második felvételhez a periódusparaméter 4013.5. A szkript kimenete sem tekinti a GPIO-irányokat vagy a fizikai LED-fényeket bizonyítottnak; csak a jelenlegi pármodell következményeit számolja ki.
