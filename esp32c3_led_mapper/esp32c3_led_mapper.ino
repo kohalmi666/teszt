@@ -105,7 +105,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <g transform="translate(32 310)"><text class="indicator-text" data-key="unit_C" x="0" y="0">°C</text><text class="indicator-text" data-key="unit_F" x="65" y="0">°F</text><text class="indicator-text" data-key="COOL" x="145" y="0">COOL</text><text class="indicator-text" data-key="HEAT" x="260" y="0">HEAT</text><text class="indicator-text" data-key="SET" x="375" y="0">SET</text></g>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
-<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
+<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
 <p class="status" id="selectionStatus">Nincs kijelölve.</p>
 <div class="controls"><button id="prev" onclick="previousStep()">← Előző</button><button class="primary" id="next" onclick="nextStep()">Mentés és következő →</button></div>
 </section>
@@ -122,6 +122,7 @@ function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · 1 ms / 10 ms";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
@@ -138,6 +139,8 @@ function clearSelection(){selected.clear();special=null;render()}
 function markNothing(){selected.clear();special="none";render()}
 function markMultiple(){special="multiple";render()}
 function saveCurrent(){records[String(step)]={step:step+1,items:labels(),special:special,updated_at:new Date().toISOString()};persist()}
+async function driveStep(n){try{await fetch("/api/drive?step="+n,{method:"POST"})}catch(e){}}
+async function stopDrive(){try{await fetch("/api/stop",{method:"POST"})}catch(e){}}
 function loadStep(){const r=records[String(step)];selected=new Set(r?.items||[]);special=r?.special||null;driveStep(step);render()}
 function nextStep(){saveCurrent();if(step<TOTAL_STEPS-1)step++;loadStep()}
 function previousStep(){if(step>0){saveCurrent();step--;loadStep()}}
