@@ -609,3 +609,26 @@ A két próba között csak a forrás és a nyelő cserélődjön; így a polari
 ### Firmware-korlátozás ellenőrzése
 
 A esp32c3_stc1000_display_test.ino fájlból eltávolítottam az összes Serial-alapú naplózást. A Wi-Fi mód továbbra is kizárólag kliens (STA/CL); AP mód nincs. A p.c include és a benne használt hálózati változók változatlanok.
+
+
+## CH4→CH5 ismételt mérés – halvány D1_g (2026-12-02)
+
+A felhasználó a 42-páros tesztfirmware-rel ismét a **CH4 / GPIO1 HIGH → CH5 / GPIO10 LOW** irányt vizsgálta. A webes státusz:
+
+- `timer_ready=true`
+- `drive_enabled=true`
+- `source=CH4 GPIO1`
+- `sink=CH5 GPIO10`
+- `pulse_width_us=100`
+- `frame_period_us=4000`
+- `duty_percent=2.5`
+- `pulse_count=18144`
+- `all_other_lines=Hi-Z`
+
+A felhasználó most azt figyelte meg, hogy **halványan világít az első nagy számjegy középső vízszintes LED-szegmense**. A pozíció/szegmens alapján ez **D1_g**.
+
+Ez a közvetlen fizikai megfigyelés azt jelenti, hogy a CH4→CH5 irány legalább egy LED-et ténylegesen meghajt a megadott időzítés mellett. A korábbi 42-páros CSV-ben szereplő `multiple` és a régebbi üres annotáció nem írja le megfelelően a halvány fényt; a felhasználó korábbi jelzése szerint a halvány LED-ek a korábbi mérések során nem mindig kerültek feljegyzésre.
+
+**Bizonyossági megjegyzés:** a D1_g az észlelt fizikai hely alapján azonosított szegmens. Ez még nem bizonyítja, hogy a CH4→CH5 kizárólag D1_g-t kapcsol, illetve hogy más kijelzőállapotban nincs további LED ugyanazon a párkapcsolaton.
+
+**Következő mérési javaslat:** ugyanazt a CH4→CH5 párt változatlan beállítással ismételd meg, és a teljes háromjegyű kijelzőt figyeld, különösen a halvány LED-eket. Ne változtass egyszerre a polaritáson és az impulzusidőn; a mostani D1_g megfigyelést rögzítsük stabilan, mielőtt új elektromos beállítást próbálunk.
