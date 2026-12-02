@@ -545,3 +545,8 @@ A firmware forrásfájlja a repó `main` ágán található: `esp32c3_stc1000_di
 A CH4→CH5 párt nem a forráskódban kell kiválasztani. A firmware feltöltése után az ESP32-C3 saját Wi-Fi hozzáférési pontot indít `STC-1000-Display-Test` néven; a jelszó `stc1000test`. Telefonról vagy számítógépről erre a Wi-Fi-re csatlakozva a böngészőben a `http://192.168.4.1` címet kell megnyitni. A weboldalon a Forrás listában `CH4 · GPIO1`, a Nyelő listában `CH5 · GPIO10` választandó, majd a `Kiválasztott pár indítása` gombbal indul a mérés. A `AZONNALI LEÁLLÍTÁS` gomb leállítja a meghajtást.
 
 A firmware a 7 vezeték mind a 42 irányított párját képes kézzel kiválasztva tesztelni; nem futtatja automatikusan végig a teljes sort. A CH4→CH5 az előre kiválasztott első vizsgálati pár, nem automatikusan elinduló lépés. Feltöltés előtt ellenőrizni kell a megfelelő ESP32-C3 boardot és portot az Arduino IDE-ben. A mérés csak az eredeti vezérlő kijelzővezetékektől való elektromos leválasztása vagy igazolt Hi-Z állapota mellett végezhető biztonságosan.
+
+
+## Firmware kezelőfelület – hálózati mód korrekciója
+
+A `esp32c3_stc1000_display_test` első változata SoftAP módot használt. Ez eltér a projekt korábbi, elvárt használatától. A következő firmware-verziót Wi-Fi kliens (STA) módban kell elkészíteni, a projekt meglévő Wi-Fi konfigurációját (`p.c`) felhasználva. Nem indíthat saját AP-t, és nem kérheti a felhasználótól külön Wi-Fi hálózatra csatlakozást. A mérési funkció és a kiválasztandó CH4/GPIO1 → CH5/GPIO10 pár változatlan.
