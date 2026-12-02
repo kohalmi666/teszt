@@ -769,3 +769,28 @@ Ez a közvetlen újraszámolás megerősíti, hogy a 0x22 nem egyszeri véletlen
 
 **Buszhipotézis szempontjából:** a 35,6 °C-os kontrollpárban sem jelent meg a CH5 aktivitása, sem a 0x22-n kívül új, egyértelműen keretezett adatimpulzus-sorozat. Ez a mintavételezett tartományban a hagyományos soros busz magyarázatát nem erősíti; ugyanakkor a 25 µs-os mintaköz miatt a néhány µs-os vagy gyorsabb alréteg hiánya továbbra sem bizonyítható. A megfigyelés erősebben támogatja a kb. 4 ms-os, többfázisú LED-scan modellt, mint a külön adat/órajel busz modelljét.
 
+
+
+
+## Kiterjesztett 0x22 keresztellenőrzés négy független felvételen – 2026-12-02
+
+A 0x22 állapotot (CH2 és CH6 HIGH, a többi csatorna LOW) nemcsak a 35,6 °C-os COOL ON/BLINK párban, hanem két V3 felvételben is újraszámoltam a teljes nyers mintasorozaton:
+
+| Felvétel | Minták | Egyedi maszkok | Pontos 0x22 esemény | Eseményköz mediánja | Impulzusszélesség mediánja | >10 ms szünet |
+|---|---:|---:|---:|---:|---:|---:|
+| 35.6 COOL ON | 49 152 | 30 | 306 | 4 025 µs | 125 µs | nincs |
+| 35.6 COOL BLINK | 49 152 | 31 | 172 | 4 025 µs | 125 µs | 252 850 és 256 875 µs |
+| 22.4 V3 | 49 152 | 29 | 306 | 4 000 µs | 125 µs | nincs |
+| 23.3 V3 | 49 152 | 29 | 306 | 4 000 µs | 125 µs | nincs |
+
+Mind a négy felvételben a CH5 HIGH mintáinak száma nulla. A 0x22 események impulzusszélessége a felvételek között jellemzően 100–150 µs tartományú.
+
+### Mit módosít ez az értelmezésen?
+
+A 0x22 ismétlődése a 22.4 és 23.3 V3 felvételekben is 306 alkalommal, kb. 4 ms-onként jelentkezik. Ezekhez a CSV-khez nem áll rendelkezésre olyan státusz-metaadat, amelyből megállapítható lenne, hogy a COOL jelző éppen ON, BLINK vagy OFF állapotban volt. Ezért a 0x22-t nem szabad kizárólag a COOL LED fizikai meghajtásával azonosítani.
+
+A 35.6 COOL BLINK felvételben ugyanennek a periodikus eseménynek a vonata két, kb. negyedmásodperces szünettel megszakad. Ez továbbra is erős bizonyíték arra, hogy a 0x22 egy kijelzőciklushoz kötött, státuszállapottal is befolyásolt scan-fázis lehet. A négy felvétel együttesen viszont pontosabban úgy támasztja alá a következtetést, hogy a 0x22 egy általános, kb. 4 ms-onként ismétlődő fázisállapot, amelynek előfordulását bizonyos kijelzőállapotok – például a COOL villogása – módosíthatják. Nem bizonyított, hogy egyetlen konkrét LED-et jelent.
+
+A 0x22 egyetlen mintavételezett állapot, nem bitfolyam: a kb. 125 µs-os impulzusok között nem látszik szabályos, nagy sűrűségű bitórajel. Ez a megfigyelés tovább erősíti a periodikus multiplexelt meghajtás magyarázatát a hagyományos folyamatos soros buszhoz képest. Ugyanakkor a 25 µs körüli mintavétel nem alkalmas néhány µs-os vagy gyorsabb adat/órajel alréteg kizárására.
+
+**Frissített következtetés:** a 0x22 nem önálló bizonyíték egy Cool LED-hez rendelt vezetékkapcsolatra. A legerősebb közös állítás az, hogy a hét vonalon egy kb. 4 ms-os ismétlődő scan-fázis látható; a fázis egyes státuszállapotokban kimaradhat. Ez a meglévő adatokkal összhangban van egy többvonalas, multiplexelt LED-hálózattal, de nem zárja ki teljesen, hogy a háttérben gyorsabb kommunikációs vezérlés is működik.
