@@ -1715,3 +1715,39 @@ python stc1000_phase_pair_model.py stc1000_capture_35_6.csv --period-us 4014.6
 ~~~
 
 A második felvételhez a periódusparaméter 4013.5. A szkript kimenete sem tekinti a GPIO-irányokat vagy a fizikai LED-fényeket bizonyítottnak; csak a jelenlegi pármodell következményeit számolja ki.
+
+## CH5/GPIO10 bevonása a fizikai szegmensmodellbe – 2026-12-02
+
+A későbbi, célzott fizikai meghajtási tesztek új információt adtak a korábbi 20 irányított párhoz. A felhasználó a CH5/GPIO10 vonalat HIGH forrásként, a másik vonalat LOW nyelőként hajtva az alábbi két kapcsolatot három-három alkalommal reprodukálta; mindkét esetben a kitöltés növelése erősítette a célzott LED fényét, és 400 us / 4000 us (10%) mellett sem jelent meg más látható LED:
+
+| Forrás GPIO / csatorna | Nyelő GPIO / csatorna | Megfigyelt szegmens | Bizonyíték |
+|---|---|---|---|
+| GPIO10 / CH5 HIGH | GPIO0 / CH3 LOW | D1_c – első nagy számjegy jobb alsó függőleges | 3/3 ismétlés + kitöltésfüggő fényerő |
+| GPIO10 / CH5 HIGH | GPIO1 / CH4 LOW | D1_g – első nagy számjegy középső vízszintes | 3/3 ismétlés + kitöltésfüggő fényerő |
+
+A két kapcsolat bekerült a `stc1000_phase_pair_model.py` `KNOWN_PAIRS` táblájába:
+- `(10, 0): "D1_c"`
+- `(10, 1): "D1_g"`
+
+A modell `SCAN_CHANNELS` listája most már mind a hét csatornát tartalmazza, beleértve a CH5/GPIO10-et is. Így egy olyan hétbites maszk esetén, ahol CH5 HIGH, CH3 vagy CH4 LOW, a modell már előrejelzi a megfelelő D1 szegmenst. A modell továbbra is csak feltételes HIGH→LOW pár-kiértékelés: a logikai szintekből nem következtet a GPIO tényleges kimeneti irányára vagy Hi-Z állapotára.
+
+### Fontos visszamenőleges korlátozás
+
+Az eredeti 11 hullámforma-CSV-ben és a korábban elemzett 35,6 °C-os felvételekben CH5 végig LOW volt. Emiatt az új CH5-forrású kapcsolatok **nem adnak új találatot ezekben a régi felvételekben**, és nem szabad a korábbi hullámforma-elemzést úgy átírni, mintha az eredeti kontroller ott CH5 HIGH állapotot használt volna. A fizikai párteszt és az eredeti vezérlő logikai felvételei két külön bizonyítékcsoport maradnak.
+
+A korábbi 20 párból származó modell és az új két CH5-kapcsolat így együtt **22 ismert irányított párt** tartalmaz. Ez még nem teljes pinout: a 42 lehetséges irányított pár közül további kapcsolatok ismeretlenek vagy nem igazoltak, és a régi scanek mérési korlátai továbbra is érvényesek.
+
+### Biztonsági megjegyzés
+
+A felhasználó 400 us impulzusszélességnél (4000 us periódus, 10% duty) tesztelte a két CH5-forrású párt. Ez a korábban műszeres árammérés nélkül kijelölt 200 us / 5% vizsgálati határ fölött van. A 400 us-os beállítás vizuális megfigyelése nem bizonyít biztonságos LED-áramot vagy tartós terhelhetőséget; további tesztelés legfeljebb 200 us-on történjen, amíg az áramkorlátozás nem igazolt.
+
+### Elemzőszkript futtatása
+
+A meglévő eredeti CSV-ken a parancs változatlan:
+
+~~~bash
+python stc1000_phase_pair_model.py stc1000_capture_35_6.csv --period-us 4014.6
+~~~
+
+Mivel ezekben CH5 végig LOW, a két új CH5-forrású pár nem aktiválódik a történeti maszkokban. Új, CH5 HIGH állapotot is tartalmazó hétcsatornás felvételnél a modell már figyelembe veszi a két új kapcsolatot.
+
