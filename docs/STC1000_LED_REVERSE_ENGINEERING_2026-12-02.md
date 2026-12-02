@@ -107,3 +107,24 @@ A lépésenkénti eredmények külön CSV-fájlokban is el vannak mentve. A fáj
 - [Négy-GPIO-s teszt – 210 lépés](measurements/2026-12-02_four_gpio_210.csv)
 
 A 180 lépéses, öt aktív GPIO-s teszt firmware-e elkészült, de ennek mérési eredménye még nincs.
+
+
+## Öt aktív GPIO + egy Hi-Z – 180 lépéses mérés (2026-12-02)
+
+A 180 lépéses teszt eredménye megérkezett. A teszt hat lehetséges ötös GPIO-csoportot vizsgál, csoportonként 30 vegyes HIGH/LOW mintával; az adott csoportból kimaradó GPIO Hi-Z. GPIO10 / CH5 végig fix LOW.
+
+### Első megfigyelések
+
+- A 180 rekordból 178-nál van felsorolt látható elem; a 31. és 60. lépés selected_elements mezője üres. Ezeket üres mezőként kell megőrizni, nem szabad automatikusan none-ra alakítani.
+- A 31–60. lépésblokkban 14 egymást követő pár azonos eredményt adott: 32–33, 34–35, 36–37, 38–39, 40–41, 42–43, 44–45, 46–47, 48–49, 50–51, 52–53, 54–55, 56–57 és 58–59. Ez arra utal, hogy ezeknél a mintáknál a Hi-Z-ra tett vezeték cseréje nem változtatta meg a megfigyelt LED-elemeket.
+- Több eredményben egyszerre több szegmens világított. Példák: 3. lépés (D1_dp; D1_e; D2_b; D2_d; D2_dp), 6. lépés (AUX3; D1_b; D1_e; D2_a; D2_b; D3_f), 17. lépés (D1_c; D1_dp; D1_f; D1_g; D2_d; unit_degree).
+- Az AUX3 több mintában megjelenik; az AUX1 és AUX2 is több helyen feltűnik. Ezek jelenléte nem bizonyít önálló, egyértelmű meghajtóvonalat.
+- A korábbi tesztekhez hasonlóan a mérést nem szabad a kijelző önálló, tiszta mátrixának tekinteni: az eredeti STC1000 hét GPIO-vezetéke a mérés alatt csatlakoztatva maradt.
+
+### Értelmezés
+
+Az öt aktív GPIO-s mérés megerősíti, hogy a jelenlegi bekötési környezetben több LED-szegmens kombináltan aktiválódik. A 31–60. lépésblokk páronként azonos eredménye különösen hasznos: az ott váltogatott Hi-Z vezeték az adott két állapotban nem volt megkülönböztethető hatással a látható eredményre. Ez azonban önmagában nem bizonyítja, hogy az adott vezeték a kijelzőben nincs használatban; a csatlakoztatott eredeti vezérlő kimenetei és a mérési topológia továbbra is befolyásoló tényezők.
+
+### 180 lépéses nyers adatok
+
+A felhasználó által megadott teljes 180 soros CSV-eredmény archiválása külön fájlban következik. A 31. és 60. lépés üres selected_elements mezőjét változatlanul kell megőrizni.
