@@ -959,3 +959,14 @@ A felhasználó nem részletezte, hogy pontosan melyik impulzusszélesség-vált
 **Értelmezés:** ez erősíti, hogy a CH4→CH3 út ténylegesen elektromosan hat a kijelzőre. A megfigyelt két szegmens együttes megjelenése továbbra sem illeszthető be egy egyszerű, egy irányított GPIO-pár = egy LED modellbe. A D1_c és D3_f kapcsolatot külön, több szegmenst eredményező megfigyelésként tartjuk nyilván; nem vesszük fel egyetlen LED-hozzárendelésként a `KNOWN_PAIRS` modellbe.
 
 A következő vizsgálatnál a CH4→CH3 párt kell elkülönítve kezelni, a teljes kijelzőképet figyelve. Műszeres árammérés hiányában a további tesztimpulzus legfeljebb 200 us legyen; 400 us / 10% duty tartós használata továbbra sem javasolt.
+
+
+## CH4→CH3: D1_c és D3_f azonos fényerőváltozása – 2026-12-02
+
+A felhasználó újabb pontosítása szerint a CH4 HIGH → CH3 LOW meghajtásnál a két halványan megjelenő elem, D1_c és D3_f **azonosan változtatja a fényerejét** a meghajtás változtatásakor.
+
+Ez a két szegmens fényerőváltozásának együttmozgását jelenti. A megfigyelés összeegyeztethető azzal, hogy ugyanaz az elektromos út vagy meghajtási feltétel közösen befolyásolja őket. Önmagában azonban nem bizonyít közös fizikai LED-et, közös anód-/katódhálózatot vagy konkrét paneltopológiát; ezekhez további elektromos bizonyíték kellene.
+
+A CH4→CH3 ezért továbbra is egyetlen tesztkombinációként, de **két együtt változó kijelzőelem megfigyeléseként** szerepel. Nem bontjuk két külön bizonyított LED-párra, és nem vesszük fel a jelenlegi egy-LED-per-pár `KNOWN_PAIRS` modellbe.
+
+A további elemzésnél fontos megőrizni a teljes kijelzőképet és a két elem együttmozgását. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
