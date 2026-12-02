@@ -798,3 +798,19 @@ Mindkét esetben a periódus 4000 us, a 400 us impulzusszélesség 10% kitölté
 
 **Biztonsági korlát változatlan:** a 400 us / 10% meghaladja a korábban műszeres árammérés nélkül kijelölt 200 us / 5% vizsgálati felső határt. A 400 us-os értéket ne használjuk tartós üzemi beállításként, és egyelőre ne folytassuk ezen vagy magasabb kitöltésen a tesztet. A következő vizsgálatok legfeljebb 200 us-on történjenek, amíg az áramkorlátozás és a terhelhetőség nincs igazolva.
 
+## A két igazolt CH5-kapcsolat beemelése a teljes pármodellbe – 2026-12-02
+
+A célzott fizikai tesztek alapján a fő LED-pármodell két új, reprodukálható irányított kapcsolatot kapott:
+- CH5 / GPIO10 HIGH → CH3 / GPIO0 LOW = D1_c
+- CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW = D1_g
+
+Mindkettőnél 3/3 ismétlésben megjelent a megnevezett szegmens; a kitöltés növelése a fényerőt növelte, és a felhasználó 400 us / 4000 us beállításnál sem látott más világító LED-et. Ezek a kapcsolatok közvetlen fizikai/optikai tesztből származnak, nem az eredeti analizátoros CSV-kből.
+
+A `main` ágon frissült:
+- `stc1000_phase_pair_model.py`: a `KNOWN_PAIRS` most 22 kapcsolatot tartalmaz, a `SCAN_CHANNELS` pedig mind a hét csatornát vizsgálja;
+- `docs/STC1000_LED_REVERSE_ENGINEERING_2026-12-02.md`: külön fejezet rögzíti az új kapcsolatokat, bizonyítéki eredetüket és korlátaikat.
+
+Visszamenőleges korlátozás: a régi hullámforma-CSV-kben CH5 végig LOW, ezért a két új, CH5-forrású pár nem aktiválódik a régi maszkokból számolt előrejelzésekben. Ez nem cáfolja a fizikai mérést, csak azt jelenti, hogy az eredeti felvételek nem tartalmaznak CH5 HIGH mintát.
+
+A 400 us / 10% vizuálisan működött, de továbbra sem igazolja az áramkorlátozást vagy a tartós terhelhetőséget. Műszeres árammérés nélkül a további vizsgálati felső határ maradjon 200 us / 5%.
+
