@@ -940,3 +940,83 @@ A 180 lépéses firmware sorrendje a kódból visszaállítható: a hat scan GPI
 5. A CH4-et továbbra is erős, tizedesjegy-változással korreláló közös meghajtási fázisjelöltként kezelni, nem közvetlen szegmens-hozzárendelésként.
 
 Új beszélgetésben ezt a korrekciós szakaszt kell elsődlegesnek tekinteni a korábbi, hibás közös periódussal számolt kiegészítő táblázattal szemben.
+
+
+## A 30 lépéses párteszt firmware-sorrendjének visszaállítása és a teljes számkép célvektora – 2026-12-02
+
+A Git-előzményekből visszakerestem a 30 lépéses, CH5-öt fix LOW-ra állító firmware-t: commit 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef, fájl: esp32c3_led_mapper/esp32c3_led_mapper.ino. A C++ pairForStep() függvény egyértelműen meghatározza a sorrendet:
+- scan GPIO-sorrend: {6, 7, 0, 1, 20, 21};
+- 6 forrásvonal, mindegyikhez az öt többi vonal egyenként nyelőként;
+- 30 lépés = 6 × 5 irányított pár;
+- GPIO10 / CH5 minden lépésben OUTPUT LOW, a hatos párvizsgálatból kimarad.
+
+A 0-indexelt step esetén source = step / 5; offset = step % 5; sink = offset, ha offset < source, egyébként offset + 1. A 1-indexelt, ember által látott sorrend:
+
+| Lépés | Forrás GPIO | Nyelő GPIO | Dokumentált 30-as teszteredmény |
+|---:|---:|---:|---|
+| 1 | 6 | 7 | AUX2 |
+| 2 | 6 | 0 | D3_c |
+| 3 | 6 | 1 | D3_b |
+| 4 | 6 | 20 | D2_e |
+| 5 | 6 | 21 | D3_c |
+| 6 | 7 | 6 | AUX1 |
+| 7 | 7 | 0 | unit_degree |
+| 8 | 7 | 1 | D1_dp |
+| 9 | 7 | 20 | D2_d |
+| 10 | 7 | 21 | none |
+| 11 | 0 | 6 | D3_dp |
+| 12 | 0 | 7 | AUX3 |
+| 13 | 0 | 1 | D2_dp |
+| 14 | 0 | 20 | D2_b |
+| 15 | 0 | 21 | D1_e |
+| 16 | 1 | 6 | D3_dp |
+| 17 | 1 | 7 | D3_e |
+| 18 | 1 | 0 | D3_f |
+| 19 | 1 | 20 | D2_a |
+| 20 | 1 | 21 | D1_b |
+| 21 | 20 | 6 | D3_dp |
+| 22 | 20 | 7 | unit_C |
+| 23 | 20 | 0 | D2_g |
+| 24 | 20 | 1 | D2_f |
+| 25 | 20 | 21 | D1_a |
+| 26 | 21 | 6 | D3_dp |
+| 27 | 21 | 7 | D3_d |
+| 28 | 21 | 0 | D1_c |
+| 29 | 21 | 1 | D1_g |
+| 30 | 21 | 20 | none |
+
+### A firmware kezelőfelületének figyelmeztetése
+
+Ugyanebben a 73ca57c commitban a C++ pairForStep() sorrendje helyes és a /api/drive válasz a ténylegesen meghajtott GPIO-kat ebből a függvényből állítja elő. A weboldal kiegészítő driveInfo felirata viszont eltérő osztásokat használ (step/5 és step/6), ezért egyes lépéseknél a szöveges CH/GPIO felirat hibás lehet. A mérési lépéshez tartozó fizikai párt ezért a C++ pairForStep() képletből kell venni, nem a driveInfo szövegéből. A felhasználó által elmentett CSV csak a lépésszámot és a kijelölt elemeket tárolja, így ez a firmware-sorrend a lépésszám helyes értelmezésének alapja.
+
+### A korábbi szigorú, karakterenkénti minősítés korrekciója
+
+A dokumentum korábbi „melyik számjegy rajzolható ki” táblája csak azt mutatta meg, hogy a 30-as egyedi pártesztben mely szegmensekhez találtunk önálló, egyetlen elemként feljegyzett párt. Az ott alkalmazott szigorú feltétel – minden szegmenshez külön pár kell, és semmilyen másik elem nem gyulladhat ki – **nem használható végső kijelző-képességi tesztként**. Ez figyelmen kívül hagyja a több GPIO együttes meghajtásakor megjelenő, több karakterre kiterjedő kombinációkat, és ellentétes a teljes kijelző együttes értelmezésével.
+
+A 30-as pártesztből származó pozíciónkénti készlet továbbra is csak egyedi pár-jelöltlista:
+- D1: a, b, c, e, g;
+- D2: a, b, d, e, f, g;
+- D3: b, c, d, e, f.
+
+Ez nem jelenti azt, hogy a hiányzó szegmensek kombinált meghajtással nem állíthatók elő. A többvonalas tesztben minden lépés teljes megfigyelt LED-halmazát kell értékelni, és a másik karakterben szükséges szegmens nem lehet automatikus büntetőfeltétel.
+
+### Teljes célkép-vektor példák
+
+A vizsgált hőmérsékletértékek három számjegyét egyetlen rendezett célvektorban kell tartani: (D1 szegmensei, D2 szegmensei, D3 szegmensei, pontok, fok/C jel, AUX1–AUX4 és Cool/Heat/Set). A két kontrollpárban az egészrész változatlan, ezért a szokásos hétszegmenses modellben:
+- 21,8 → 21,9: D1=2 és D2=1 változatlan; csak D3 változik 8-ról 9-re, vagyis a D3_e szegmensnek kell kialudnia.
+- 22,1 → 22,4: D1=2 és D2=2 változatlan; csak D3 változik 1-ről 4-re, vagyis a D3_f és D3_g szegmensnek kell bekapcsolnia.
+
+A pontok és státuszjelzők állapotát ettől függetlenül a teljes vektorban kell megőrizni; a CSV-hullámforma önmagában nem bizonyítja, hogy ezek közül melyik volt aktív. A CH4-es móduszablak változása mindkét párban a D3 szegmensmintájának változásával korrelál, de ez nem teszi CH4-et automatikusan a D3 egyetlen szegmensének vezetékévé. Lehetséges közös meghajtási/scan-vonal vagy irányított áramút egyik elektródája.
+
+### Jelenlegi adatkorlát és következő konkrét lépés
+
+A 30 lépéses firmware sorrendje visszaállítható és a 30 pár eredménye dokumentálva van. A 42 soros stc1000-led-map.csv egy korábbi, hét GPIO-t használó mérés exportja; nem a 30 lépéses CH5-LOW teszt eredménye, ezért nem szabad a két táblát összekeverni. A 60/180/210 kombinációs tesztek teljes nyers CSV-i a vizsgált ágak aktuális fájlfájában nem találhatók; a dokumentált összesítések és példák állnak rendelkezésre.
+
+**Következő munkafolyamat:**
+1. A 30 pár jelöltlistáját és a 60/180/210 tesztek dokumentált teljes elemhalmazait külön adatforrásként kezelni.
+2. A több-GPIO-s teszt minden ismert lépésénél a teljes LED-halmazt a teljes, háromkarakteres célvektorhoz illeszteni; nem szabad karakterenként izolálni vagy idegen karakter szegmensét automatikusan hibának venni.
+3. Külön megvizsgálni, hogy a D3_e (21,8→21,9) és a D3_f+D3_g (22,1→22,4) változásaihoz kapcsolódó CH4 fázisablak milyen más CH-állapotokkal társul.
+4. Ahol a nyers kombinációs CSV hiányzik, ott a következtetést „dokumentált összesítésből” származónak kell jelölni, nem szabad rekonstruált sorszintű mérésként bemutatni.
+5. Új mérés vagy CSV feltöltése esetén ugyanebbe a modellbe beemelni a teljes állapotokat, az időzítést és a felvételhez tartozó fotó/státusz-metaadatot.
+
+A következő beszélgetésnek innen kell folytatódnia. A dokumentum a projekt tartós kontextusforrása; minden új commitban frissíteni kell a legutóbbi eredményt, a korrigált állításokat, az ág/fájl/commit hivatkozásokat és a következő konkrét munkafolyamatot.
