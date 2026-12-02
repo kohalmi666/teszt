@@ -899,3 +899,30 @@ Ez tehát nem hét csatorna forrásként való próbája: **hat különböző fo
 Az eredmény erősíti, hogy a CH4 nyelővel és a jelenlegi mérési elrendezésben sokféle forráskombináció mellett is megjelenik D1_g. Mivel a fény minden esetben halvány, ebből még nem következik, hogy mind a hat forráscsatorna önálló, teljes értékű meghajtóútja ennek a LED-nek. A közös panelhálózat, parazita/kerülő áramút, Hi-Z viselkedés vagy az eredeti vezérlőhöz való csatlakozás hatása továbbra is lehetséges, de egyik sincs bizonyítva.
 
 A hat megfigyelést rögzítjük, de nem vesszük fel őket automatikusan hat külön, validált LED-párként a `KNOWN_PAIRS` modellbe. A további értelmezésnél a teljes kijelzőképet és a halvány fényeket is figyelembe kell venni. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us / 5% maradjon; a 400 us / 10% korábbi próba nem bizonyít biztonságos tartós áramot.
+
+
+## Következő célzott mérés: CH4 mint forrás, a többi csatorna mint nyelő – 2026-12-02
+
+A CH4 LOW nyelővel végzett előző mérési körben CH1, CH2, CH3, CH5, CH6 és CH7 forrás mellett egyaránt ugyanaz a halvány D1_g szegmens jelent meg. A következő logikus ellenőrzés a polaritás megfordítása: **CH4 legyen HIGH forrás, és egyenként a másik hat csatorna legyen LOW nyelő**.
+
+Javasolt sorrend:
+- CH4 → CH1
+- CH4 → CH2
+- CH4 → CH3
+- CH4 → CH5
+- CH4 → CH6
+- CH4 → CH7
+
+Minden próbánál:
+- 100 us impulzusszélesség, 4000 us periódus (2,5% duty);
+- csak a kiválasztott két vonal legyen aktív, a másik öt Hi-Z;
+- minden párt külön indítsunk, az előzőt leállítva;
+- a teljes kijelzőképet figyeljük, és a halvány elemeket is jegyezzük fel;
+- ha bármilyen rendellenes fény, melegedés vagy más szokatlan jelenség látszik, azonnal állítsuk le.
+
+**Fontos feltétel:** az eredeti STC1000 vezérlő kimenetei legyenek elektromosan leválasztva a tesztelt vonalakról, vagy bizonyítottan ne hajtsák azokat. A jelenlegi firmware kezelőfelülete 400 us-ig enged állítani, de ezt a felső tartományt ne használjuk: műszeres árammérés hiányában a további vizsgálat felső határa 200 us. A javasolt méréshez maradjunk 100 us-on.
+
+A mérés értelmezése:
+- Ha mind a hat fordított irány sötét, az a CH4 nyelő irányában megfigyelt jelenség erős polaritásfüggését támogatja, de a halvány fény elektromos okát még nem dönti el.
+- Ha egy vagy több fordított irány is világít, rögzíteni kell a pontos teljes kijelzőképet; ez tovább gyengítené az egyszerű, kizárólagos irányított LED-pár modellt.
+- Az eredményeket addig nem emeljük be bizonyított `KNOWN_PAIRS` elemként, amíg az ismételhetőség és a teljes kijelzőkép nincs tisztázva.
