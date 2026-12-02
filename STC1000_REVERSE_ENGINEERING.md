@@ -844,3 +844,19 @@ A felhasználó szerint a CH6→CH4 ugyanazt a látható eredményt adta, mint a
 A két párt és a „több más kombinációt” nem vesszük fel automatikusan a KNOWN_PAIRS modellbe. A jelenlegi információból még nem derül ki, hogy pontosan melyik LED vagy LED-kombináció világított, ezért a „ugyanazt csinálta” megfigyelés egyelőre csak a két próba közötti hasonlóságot rögzíti, nem konkrét szegmens-hozzárendelést.
 
 Következő tisztázandó adat: melyik konkrét szegmens(ek) vagy kijelzőelemek világítottak a CH6→CH4 és CH5→CH1 próbánál? A teljes kijelzőképet kell figyelembe venni, a halvány elemekkel együtt. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us maradjon.
+
+
+## Több forráscsatorna ugyanazt a D1_g szegmenst gyújtja – 2026-12-02
+
+A felhasználó pontosította a korábban említett hasonló eredményeket: **CH5→CH4, CH6→CH4 és CH7→CH4** mind ugyanazt az elemet, az első nagy számjegy középső vízszintes szegmensét (D1_g) gyújtja meg halványan.
+
+A csatorna/GPIO megfeleltetés:
+- CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW: halvány D1_g (korábban már 3/3 ismétléssel megfigyelt, majd nagyobb impulzusszélességnél fényesebb is lett).
+- CH6 / GPIO20 HIGH → CH4 / GPIO1 LOW: halvány D1_g (új felhasználói megfigyelés).
+- CH7 / GPIO21 HIGH → CH4 / GPIO1 LOW: halvány D1_g (új felhasználói megfigyelés).
+
+Ez azt jelenti, hogy a D1_g megvilágítása a jelenlegi kísérletben nem egyetlen forráscsatornához kötődik: legalább három különböző HIGH forrás mellett ugyanaz a CH4 LOW nyelő és ugyanaz a látható szegmens jelenik meg. Ez fontos bizonyíték arra, hogy az egyszerű, egy LED = egyetlen irányított GPIO-pár modell nem írja le teljesen a fizikai viselkedést. Lehetséges több elektromos út, közös hálózati út vagy a mérési környezet/kapcsolódó áramkörök hatása; ezek közül egyik ok sincs még igazolva.
+
+A CH5→CH4 eredmény korábbi ismételt és fényerő-változtatásos megfigyelései ettől függetlenül megmaradnak. A CH6→CH4 és CH7→CH4 új eredményét még nem tekintjük ismétlésekkel validáltnak. A három párt külön soron kell nyilvántartani, és nem szabad a további forráspárokat automatikusan ugyanilyen viselkedésűnek feltételezni.
+
+A modellben egyelőre nem bővítjük a bizonyított LED-párokat: a több forráscsatorna miatt előbb kontrollált ismétlés szükséges azonos impulzusbeállítással. Minden esetben a teljes kijelzőképet kell figyelni, a halvány elemeket is beleértve. Műszeres árammérés nélkül a további vizsgálat impulzusszélessége legfeljebb 200 us legyen.
