@@ -1,8 +1,10 @@
 /*
-  STC-1000 LED mapper UI for ESP32-C3 SuperMini.
-  Arduino-ESP32 core 3.x.
-  SAFETY: this version does NOT drive GPIOs. The 42 steps are annotation slots,
-  not electrical patterns. Verify current limiting and isolation before adding drive.
+  STC-1000 LED mapper with REAL GPIO pair drive.
+  ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
+  Seven display lines: GPIO {6, 7, 0, 1, 10, 20, 21}.
+  No Serial/UART logging or serial peripheral initialization.
+  Each of the 42 steps drives one directed pair: source HIGH, sink LOW.
+  1 ms pulse every 10 ms; all other lines remain high impedance.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -44,7 +46,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
-<p class="status">A lépések jelenleg csak címkézési sorszámok; nem kapcsolnak GPIO-t.</p>
+<p class="status" id="driveInfo">A kiválasztott lépés ténylegesen meghajt egy GPIO-párt.</p>
 <div class="display-wrap"><svg viewBox="0 0 720 340" role="group" aria-label="Kattintható háromjegyű hét szegmenses kijelző">
 <g transform="translate(40 20)">
 <polygon class="segment" data-key="D1_a" points="24,8 116,8 106,20 34,20"/><polygon class="segment" data-key="D1_b" points="120,12 132,24 132,105 120,116 110,105 110,24"/>
@@ -71,7 +73,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 42 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">Ez a firmware nem hajtja meg a kijelzőt, és nem állítja kimenetre a GPIO-kat. A 42 lépés csak kézi címkézési hely. A tényleges elektromos mintagenerátort csak a LED-ek áramkorlátozásának és az eredeti vezérlő leválasztásának ellenőrzése után szabad hozzáadni.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, 1 ms impulzus 10 ms-onként. A másik öt vezeték Hi-Z. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
 const TOTAL_STEPS=42, STORAGE_KEY="stc1000-led-mapper-v1";
@@ -94,10 +96,10 @@ function render(){
 function toggle(key){if(selected.has(key))selected.delete(key);else selected.add(key);special=null;render()}
 elements.forEach(el=>el.addEventListener("click",()=>toggle(el.dataset.key)));
 function clearSelection(){selected.clear();special=null;render()}
-function markNothing(){selected.clear();special="none";render()}
+function markNothing(){selected.clear();special="none";stopDrive();render()}
 function markMultiple(){special="multiple";render()}
 function saveCurrent(){records[String(step)]={step:step+1,items:labels(),special:special,updated_at:new Date().toISOString()};persist()}
-function loadStep(){const r=records[String(step)];selected=new Set(r?.items||[]);special=r?.special||null;render()}
+function loadStep(){const r=records[String(step)];selected=new Set(r?.items||[]);special=r?.special||null;if(special==="none")stopDrive();else driveStep(step);render()}
 function nextStep(){saveCurrent();if(step<TOTAL_STEPS-1)step++;loadStep()}
 function previousStep(){if(step>0){saveCurrent();step--;loadStep()}}
 function undoStep(){const keys=Object.keys(records).sort((a,b)=>Number(b)-Number(a));if(!keys.length)return;delete records[keys[0]];persist();if(Number(keys[0])===step)loadStep();else render()}
@@ -110,31 +112,42 @@ loadStep();
 </script></body></html>
 )rawliteral";
 
-static bool connectNetwork() {
-  const bool configured = WIFI_SSID[0] != '\0' && strcmp(WIFI_SSID, "YOUR_WIFI_SSID") != 0;
-  if (configured) {
-    WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    const uint32_t started = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - started < WIFI_TIMEOUT_MS) delay(100);
-    if (WiFi.status() == WL_CONNECTED) return true;
-    WiFi.disconnect(true); delay(100);
-  }
-  WiFi.mode(WIFI_AP);
-  return WiFi.softAP(AP_SSID, AP_PASSWORD);
-}
+ 
 static void handleRoot() {
   server.sendHeader("Cache-Control", "no-store");
   server.send_P(200, "text/html; charset=utf-8", webpage);
 }
 void setup() {
-  Serial.begin(115200);
-  // Deliberately do not configure or drive any display GPIO.
-  if (!connectNetwork()) while (true) delay(1000);
+  allLinesHiZ();
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleep(false);
+  if (!WiFi.softAP(AP_SSID, AP_PASSWORD)) {
+    while (true) { allLinesHiZ(); delay(1000); }
+  }
   server.on("/", HTTP_GET, handleRoot);
-  server.on("/health", HTTP_GET, [](){server.send(200,"text/plain","STC1000 LED mapper UI ready; GPIO drive disabled");});
+  server.on("/health", HTTP_GET, [](){server.send(200,"text/plain","STC1000 mapper GPIO ready");});
+  server.on("/api/drive", HTTP_POST, [](){
+    if (!server.hasArg("step")) { server.send(400,"text/plain","missing step"); return; }
+    const int step = server.arg("step").toInt();
+    uint8_t source, sink;
+    if (!pairForStep(step, source, sink)) { server.send(400,"text/plain","invalid step"); return; }
+    selectDriveStep(step);
+    server.send(200,"text/plain","Driving step "+String(step+1)+": GPIO"+String(DISPLAY_PINS[source])+" HIGH -> GPIO"+String(DISPLAY_PINS[sink])+" LOW");
+  });
+  server.on("/api/stop", HTTP_POST, [](){
+    driveRunning = false; activeStep = -1; allLinesHiZ();
+    server.send(200,"text/plain","STOP: all seven GPIOs are Hi-Z");
+  });
   server.begin();
-  Serial.println(); Serial.println("STC-1000 LED mapper UI ready.");
-  Serial.print("Open: http://");
-  Serial.println(WiFi.getMode()==WIFI_AP?WiFi.softAPIP():WiFi.localIP());
 }
-void loop(){server.handleClient();delay(2);}
+void loop() {
+  server.handleClient();
+  if (driveRunning) {
+    const uint32_t elapsed = micros() - pulseCycleStart;
+    const bool pulseOn = (elapsed % PULSE_PERIOD_US) < PULSE_ON_US;
+    applyPair(pulseOn);
+  } else {
+    allLinesHiZ();
+  }
+  delayMicroseconds(100);
+}
