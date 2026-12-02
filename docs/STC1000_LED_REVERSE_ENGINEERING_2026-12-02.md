@@ -830,3 +830,67 @@ Minden elemzési válasz végén:
 - egyértelműen meg kell kérdezni a felhasználótól, hogy commitoljam-e az aktuális eredményt.
 
 Ha a felhasználó jóváhagyja a commitot, a dokumentációba bele kell írni a commit után következő konkrét feladatot is. A következő beszélgetésnek a dokumentum „Kötelező folytatási munkafolyamat” pontjaiból kell folytatnia, nem újraindítani az elemzést.
+
+
+## Három karaktert együtt kezelő hullámforma-ellenőrzés – 2026-12-02
+
+A felhasználó pontosítása alapján a kijelzőt minden esetben egyetlen közös állapotként kell értelmezni: a három számjegy (D1, D2, D3), az összes tizedes-/felső pont és az indikátorok együtt alkotják a célképet. Egy elektromos kombináció nem minősíthető hibásnak pusztán azért, mert több karakterben is felkapcsol egy-egy szegmenst; csak a teljes célképhez viszonyítva lehet eldönteni, hogy megfelelő-e.
+
+### Közvetlenül újraszámolt kontrollpárok
+
+A `analysis/phase-diff-diagnostics` ág négy, egyenként 24 576 mintás, 50 µs mintaközű CSV-jét közvetlenül feldolgoztam:
+- `stc1000_capture_21_8.csv`
+- `stc1000_capture_21_9.csv`
+- `stc1000_capture_22_1.csv`
+- `stc1000_capture_22_4.csv`
+
+Mind a négyben CH5 végig LOW. A teljes maszk-eloszlásban 29–33 különböző 7 bites állapot fordul elő. A 80 rekeszes, kb. 4,0117 ms-os fázisprofilok körkörös illesztése után:
+
+| Összehasonlítás | Módusz bit-hasonlóság | Pontos módusz-egyezés | Eltérő rekeszek | Fázisillesztés |
+|---|---:|---:|---:|---:|
+| 21,8 → 21,9 | 98,10% | 92,27% | 8/80 | 51/80 |
+| 22,1 → 22,4 | 96,96% | 85,45% | 13/80 | 45/80 |
+
+A csatornánkénti HIGH-mintaarány:
+
+| Vonal | 21,8 | 21,9 | Változás | 22,1 | 22,4 | Változás |
+|---|---:|---:|---:|---:|---:|---:|
+| CH1 | 15,80% | 15,71% | −0,09 pp | 18,45% | 18,47% | +0,01 pp |
+| CH2 | 21,02% | 20,75% | −0,26 pp | 23,65% | 23,66% | +0,02 pp |
+| CH3 | 22,91% | 22,45% | −0,46 pp | 19,79% | 19,47% | −0,32 pp |
+| CH4 | 23,06% | 20,04% | **−3,02 pp** | 17,37% | 23,10% | **+5,74 pp** |
+| CH5 | 0% | 0% | 0 pp | 0% | 0% | 0 pp |
+| CH6 | 24,44% | 24,24% | −0,21 pp | 21,16% | 21,39% | +0,23 pp |
+| CH7 | 8,55% | 8,70% | +0,15 pp | 5,64% | 5,81% | +0,17 pp |
+
+### Fontos korrekció: nem csak CH4 változik
+
+A korábbi munkaválasz azon megfogalmazása, hogy a 21,8→21,9 összehasonlításban „csak CH4” változik, **túlzó és a teljes fázisprofilra nem igaz**. A körkörösen illesztett móduszprofil 8 eltérő rekeszében CH1, CH2, CH3, CH4, CH6 és CH7 is szerepel. CH4 HIGH-kitöltése valóban a legnagyobb változást mutatja ebben a párban, de nem kizárólagos.
+
+A 22,1→22,4 párban CH4 kitöltése még nagyobb, 5,74 százalékponttal nő; a móduszprofil különbségei ugyanakkor CH2-t, CH3-at és CH6-ot is érintik. Ez arra utal, hogy a CH4 erősen együtt változhat a kijelzett tizedesjeggyel, de nem rendelhető hozzá egyetlen konkrét szegmenshez pusztán ezekből a CSV-kből.
+
+### A teljes háromkarakteres modell követelménye
+
+A számjegy-összehasonlítás helyes modellje:
+
+1. A célállapot egyetlen vektora legyen: `(D1, D2, D3, pontok, státuszjelzők)`.
+2. Minden számjegyet hétszegmenses bitmintaként kell kódolni, de a pontokat és indikátorokat külön, ugyanabban a teljes kijelzővektorban kell tartani.
+3. A két hőmérséklet közötti elvárt vizuális különbséget a teljes kijelzővektorok XOR-ja adja; nem elegendő kizárólag a tizedesjegy standard Hamming-távolságát használni.
+4. A mért hétvezetékes maszkoknál a teljes 7 bites állapotot és a fázisrekeszen belüli teljes eloszlást kell összevetni. A CH1–CH4, CH6–CH7 vezetékek nem rendelhetők önálló szegmensekhez a maszkok puszta megfigyelése alapján.
+5. A 30 irányított GPIO-pár teszt egyedi elemcímkéi csak jelölt-hozzárendelések. A 60/180/210 kombinációs tesztek több elem együttes felvillanásait teljes halmazként kell kezelni, nem szabad a nem célkarakterben megjelenő szegmenst automatikusan hibának venni.
+6. Az ismert hőmérsékletcímkék önmagukban nem rögzítik a teljes fotózott kijelzőállapotot vagy a Cool/Heat/Set jelzők állapotát. Ahol ilyen kép/metaadat nincs, a teljes célvektor nem rekonstruálható biztosan.
+
+**Következtetés:** a CH4 jelenleg erős, karakterváltozásokkal együtt mozgó vezetékjelölt, különösen a 22,1→22,4 párban. Nem bizonyított, hogy a tizedesponté vagy bármelyik egyedi szegmensé. A korábbi „csak CH4” állítást vissza kell vonni.
+
+### Állapot és folytatás új beszélgetéshez
+
+A munka a `kohalmi666/teszt` repó `main` ágán vezetett dokumentációban folytatandó; az elemzett hullámforma-CSV-k a `analysis/phase-diff-diagnostics` ágon vannak. A hardveres korlátozás változatlan: az eredeti STC1000 vezérlő jelvezetékei a GPIO-pár- és kombinációs tesztek alatt csatlakoztatva maradtak, a CSV-k pedig nem tartalmaznak GPIO-irány/Hi-Z információt.
+
+**Következő konkrét munkafolyamat:**
+1. A `measurements/2026-12-02_pair_scan_30.csv`, `measurements/2026-12-02_triple_scan_60.csv`, `measurements/2026-12-02_four_gpio_210.csv` és `measurements/2026-12-02_five_gpio_180.csv` adatokat a firmware pontos lépéssorrendjével együtt betölteni.
+2. A 30 irányított párból kiindulva létrehozni egy elemenkénti jelöltmátrixot, de a többvonalas tesztek minden egyes lépésének teljes megfigyelt elemhalmazát megtartani.
+3. A 3 számjegy, a pontok és a státuszjelzők teljes célvektoraira felépíteni a kombinációs illesztést; egy másik karakterben szükséges szegmens jelenléte nem büntetendő.
+4. Külön vizsgálni a 21,8→21,9 és 22,1→22,4 teljes célkép-változásait, és csak a ténylegesen ismert kijelzőképekkel/állapotmetaadatokkal korrelált vonalakat értelmezni.
+5. Ezután frissíteni a CH4 szerepének bizonyossági szintjét, és összevetni a közös meghajtóvonal, tizedespont és más multiplex-fázis hipotéziseket.
+
+Minden további elemzési válasz végén kötelező megnevezni az elvégzett munkát, a következő konkrét munkafolyamatot, és megkérdezni, hogy az aktuális eredményt commitoljam-e. Minden jóváhagyott commit dokumentációjába kerüljön bele a teljes folytatási kontextus, az aktuális repo/ág/fájlok, a bizonytalanságok és a következő feladat.
