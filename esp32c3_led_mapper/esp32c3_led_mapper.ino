@@ -2,19 +2,58 @@
   STC-1000 LED mapper with REAL GPIO pair drive.
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
   Seven display lines: GPIO {6, 7, 0, 1, 10, 20, 21}.
-  No Serial/UART logging or serial peripheral initialization.
   Each of the 42 steps drives one directed pair: source HIGH, sink LOW.
   1 ms pulse every 10 ms; all other lines remain high impedance.
 */
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
-static const char* WIFI_SSID = "YOUR_WIFI_SSID";
-static const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 static const char* AP_SSID = "STC1000-LED-Mapper";
-static const char* AP_PASSWORD = "CHANGE-ME-1234";
-static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
+static const char* AP_PASSWORD = "stc1000test";
+static constexpr uint8_t LINE_COUNT = 7;
+static constexpr uint32_t PULSE_PERIOD_US = 10000;
+static constexpr uint32_t PULSE_ON_US = 1000;
+static const uint8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 10, 20, 21};
 WebServer server(80);
+static int activeStep = -1;
+static bool driveRunning = false;
+static uint32_t pulseCycleStart = 0;
+
+static void allLinesHiZ() {
+  for (uint8_t i = 0; i < LINE_COUNT; ++i) pinMode(DISPLAY_PINS[i], INPUT);
+}
+static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
+  if (step < 0 || step >= 42) return false;
+  source = step / 6;
+  const uint8_t offset = step % 6;
+  sink = offset >= source ? offset + 1 : offset;
+  return true;
+}
+static void applyPair(bool on) {
+  uint8_t source, sink;
+  if (!driveRunning || !pairForStep(activeStep, source, sink) || !on) {
+    allLinesHiZ();
+    return;
+  }
+  allLinesHiZ();
+  digitalWrite(DISPLAY_PINS[source], HIGH);
+  digitalWrite(DISPLAY_PINS[sink], LOW);
+  pinMode(DISPLAY_PINS[source], OUTPUT);
+  pinMode(DISPLAY_PINS[sink], OUTPUT);
+}
+static void selectDriveStep(int step) {
+  uint8_t source, sink;
+  allLinesHiZ();
+  if (!pairForStep(step, source, sink)) {
+    driveRunning = false;
+    activeStep = -1;
+    return;
+  }
+  activeStep = step;
+  driveRunning = true;
+  pulseCycleStart = micros();
+  applyPair(true);
+}
 
 const char webpage[] PROGMEM = R"rawliteral(
 <!doctype html><html lang="hu"><head>
