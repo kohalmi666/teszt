@@ -1088,3 +1088,12 @@ Nem bizonyított, hogy CH3 közvetlenül D1_c, CH4 pedig közvetlenül D1_g elek
 - A következő lépés továbbra is a meglévő mérések körülményeinek és a régi páros scanek adatainak összevetése, nem újabb véletlenszerű GPIO-párteszt.
 
 Új aktív teszt előtt az eredeti vezérlő kimeneteit elektromosan le kell választani a vizsgált vonalakról, vagy igazolni kell, hogy nem hajtanak egymás ellen. Műszeres árammérés nélkül a tesztimpulzus legfeljebb 200 us lehet.
+
+
+## Matematikai szűkítés a hiányzó szegmensekhez – 2026-12-02
+
+Hét GPIO között 42 irányított HIGH→LOW pár lehetséges. A jelenlegi `KNOWN_PAIRS` 22 kapcsolatot tartalmaz, így 20 nem szerepel benne. Ezek közül a GPIO10-et nem érintő tíz irányt a régi 30-as párteszt már vizsgálta, de más címkét vagy eltérő/üres eredményt adott; a GPIO10-et érintő irányokat a 30-as teszt nem fedte le. A 42-es hétcsatornás teszt külön eredményei miatt a modellből kimaradó párok nem minősíthetők automatikusan új, még nem tesztelt kombinációknak.
+
+A négy közös hiányzó szegmens: **D1_d, D2_c, D3_a, D3_g**. Egyik sem szerepel a 30-as célzott párteszt címkéi között, és egyikhez sincs hozzárendelés a jelenlegi 22 elemű modellben. A kombinatorika önmagában nem tudja kiválasztani, melyik nem igazolt pár tartozna hozzájuk. A történeti hullámformákban CH5 végig LOW, ezért a CH5-forrású irányok aktivitása azokból nem számolható ki; a logikai szintek nem bizonyítják a GPIO-k kimeneti irányát sem.
+
+**Döntés:** a `KNOWN_PAIRS` változatlan marad; a négy hiányzó szegmenshez nem rendelünk spekulatív párt. Új fizikai mérés csak az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota után jöhet szóba, legfeljebb 200 us impulzusszélességgel műszeres árammérés hiányában.
