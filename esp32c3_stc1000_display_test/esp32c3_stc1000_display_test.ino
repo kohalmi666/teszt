@@ -3,7 +3,7 @@
   Target: ESP32-C3 SuperMini, Arduino-ESP32 core 3.x
 
   A firmware 7 vezetek mind a 42 iranyitott parjat egyenkent teszteli.
-  Egyetlen par aktiv egyszerre; 100 us impulzus 4000 us-onkent (2.5% duty).
+  Egyetlen par aktiv egyszerre; allithato 100-400 us impulzus 4000 us-onkent (2.5-10% duty).
   Bootkor es letiltott allapotban minden kijelzo-GPIO nagyimpedancias bemenet.
 
   Nincs kommunikacios debug. A GPIO20 es GPIO21 kijelzovezetekkent vannak hasznalva.
@@ -104,7 +104,7 @@ button.stop{background:#b91c1c}button:disabled{opacity:.45}
 <input id="pulse" type="range" min="100" max="400" step="25" value="100" style="width:100%;accent-color:#3b82f6">
 <div><button id="start" onclick="startTest()">Kiválasztott pár indítása</button>
 <button class="stop" onclick="stopTest()">AZONNALI LEÁLLÍTÁS</button></div>
-<p class="muted">A kiválasztott pár a beállított ideig aktív minden 4 ms-os ciklusban. Állítható tartomány: 100–400 µs (2,5–10%). A másik öt vezeték bemenet / Hi-Z. Kezdés mindig 100 µs-ról; csak kis lépésekben emeld.</p>
+<p class="muted">A kiválasztott pár a beállított ideig aktív minden 4 ms-os ciklusban. Állítható tartomány: 100–400 µs (2,5–10%). A másik öt vezeték bemenet / Hi-Z. Alapérték 100 µs; csak kis lépésekben emeld.</p>
 <div class="grid" id="pairs"></div>
 </section>
 <section>
