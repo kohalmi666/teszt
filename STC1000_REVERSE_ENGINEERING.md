@@ -970,3 +970,15 @@ Ez a két szegmens fényerőváltozásának együttmozgását jelenti. A megfigy
 A CH4→CH3 ezért továbbra is egyetlen tesztkombinációként, de **két együtt változó kijelzőelem megfigyeléseként** szerepel. Nem bontjuk két külön bizonyított LED-párra, és nem vesszük fel a jelenlegi egy-LED-per-pár `KNOWN_PAIRS` modellbe.
 
 A további elemzésnél fontos megőrizni a teljes kijelzőképet és a két elem együttmozgását. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
+
+
+### Következő összehasonlító mérés
+
+A CH5→CH3 korábban D1_c-t eredményezett, míg CH4→CH3 D1_c-t és D3_f-et is. Ezt a két forrást kell azonos feltételekkel közvetlenül összehasonlítani:
+
+1. CH5 HIGH → CH3 LOW, 100 us impulzus.
+2. CH4 HIGH → CH3 LOW, ugyanúgy 100 us impulzus.
+3. Ha a fény túl halvány az értékeléshez, mindkettőt külön-külön 200 us-on is meg lehet ismételni; 200 us fölé ne menjünk.
+4. Mindkét esetben a teljes kijelzőt figyeljük, és külön jegyezzük fel D1_c és D3_f jelenlétét/fényerejét.
+
+Ha azonos impulzus mellett a CH5→CH3 csak D1_c-t, a CH4→CH3 pedig továbbra is D1_c + D3_f-et ad, akkor a D3_f megjelenése a CH4 forrás használatához kötött különbségként erősödik meg. Ez még mindig nem bizonyítja a belső áramköri topológiát, de jól elkülöníti a két megfigyelést.
