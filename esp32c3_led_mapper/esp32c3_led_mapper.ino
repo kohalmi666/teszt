@@ -2,7 +2,7 @@
   STC-1000 LED mapper with REAL GPIO pair drive.
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
   Six scanned display lines: GPIO {6, 7, 0, 1, 20, 21}; GPIO10 (CH5) is held LOW as a possible enable line.
-  Each of the 30 steps drives one directed pair among six lines: source HIGH, sink LOW. GPIO10 (CH5) stays OUTPUT LOW.
+  Each of the 60 steps drives one three-line combination among six lines: one source HIGH and two sinks LOW. GPIO10 (CH5) stays OUTPUT LOW.
   Static drive: one directed GPIO pair remains active until the next step or STOP.
 */
 #include <Arduino.h>
@@ -30,33 +30,44 @@ static void allLinesHiZ() {
     digitalWrite(DISPLAY_PINS[i], LOW); // INPUT + LOW latch: internal pull-up disabled
   }
 }
-static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
-  if (step < 0 || step >= 30) return false;
-  source = step / 5;
-  const uint8_t offset = step % 5;
-  sink = offset >= source ? offset + 1 : offset;
-  return true;
+static bool tripleForStep(int step, uint8_t &source, uint8_t &sink1, uint8_t &sink2) {
+  if (step < 0 || step >= 60) return false;
+  source = step / 10;
+  uint8_t pairIndex = step % 10;
+  for (uint8_t i = 0; i < 5; ++i) {
+    for (uint8_t j = i + 1; j < 5; ++j) {
+      if (pairIndex == 0) {
+        sink1 = i >= source ? i + 1 : i;
+        sink2 = j >= source ? j + 1 : j;
+        return true;
+      }
+      --pairIndex;
+    }
+  }
+  return false;
 }
-static void applyPair() {
-  uint8_t source, sink;
+static void applyTriple() {
+  uint8_t source, sink1, sink2;
   allLinesHiZ();
-  if (!driveRunning || !pairForStep(activeStep, source, sink)) return;
+  if (!driveRunning || !tripleForStep(activeStep, source, sink1, sink2)) return;
   pinMode(DISPLAY_PINS[source], OUTPUT);
   digitalWrite(DISPLAY_PINS[source], HIGH);
-  pinMode(DISPLAY_PINS[sink], OUTPUT);
-  digitalWrite(DISPLAY_PINS[sink], LOW);
+  pinMode(DISPLAY_PINS[sink1], OUTPUT);
+  digitalWrite(DISPLAY_PINS[sink1], LOW);
+  pinMode(DISPLAY_PINS[sink2], OUTPUT);
+  digitalWrite(DISPLAY_PINS[sink2], LOW);
 }
 static void selectDriveStep(int step) {
-  uint8_t source, sink;
+  uint8_t source, sink1, sink2;
   allLinesHiZ();
-  if (!pairForStep(step, source, sink)) {
+  if (!tripleForStep(step, source, sink1, sink2)) {
     driveRunning = false;
     activeStep = -1;
     return;
   }
   activeStep = step;
   driveRunning = true;
-  applyPair();
+  applyTriple();
 }
 
 const char webpage[] PROGMEM = R"rawliteral(
@@ -88,8 +99,8 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </style></head><body><main>
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
-<div class="step" id="stepTitle">Tesztlépés 1 / 30</div>
-<p class="status" id="driveInfo">A kiválasztott GPIO-pár aktív; GPIO10 (CH5) folyamatosan LOW, a többi nem kiválasztott vonal Hi-Z.</p>
+<div class="step" id="stepTitle">Tesztlépés 1 / 60</div>
+<p class="status" id="driveInfo">Egy GPIO HIGH, két GPIO LOW; GPIO10 (CH5) fix LOW, a többi vonal Hi-Z.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
 <g transform="translate(95 52) scale(1.25)">
@@ -134,17 +145,20 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 30 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 30 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik négy vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 60 lépés mindegyike tényleges GPIO-meghajtás: egy vonal HIGH, két vonal LOW, és ez az állapot a következő lépésig vagy STOP-ig fennmarad. A másik három vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
-const TOTAL_STEPS=30, STORAGE_KEY="stc1000-led-mapper-ch5low-v1";
+const TOTAL_STEPS=60, STORAGE_KEY="stc1000-led-mapper-ch5low-triple-v1";
 const elements=[...document.querySelectorAll("[data-key]")];
 let step=0, selected=new Set(), special=null, records=loadRecords();
 function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch(e){return {}}}
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/5)]+") → CH"+((step%5 >= Math.floor(step/5) ? step%5+2 : step%5+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
+ const pins=[6,7,0,1,20,21], src=Math.floor(step/10), pair=step%10;
+ let idx=0, lo1=0, lo2=1;
+ outer: for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){if(idx++===pair){lo1=i>=src?i+1:i;lo2=j>=src?j+1:j;break outer}}
+ document.getElementById("driveInfo").textContent="HIGH: GPIO"+pins[src]+" · LOW: GPIO"+pins[lo1]+" és GPIO"+pins[lo2]+" · CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
@@ -218,14 +232,14 @@ void setup() {
   server.on("/api/drive", HTTP_POST, [](){
     if (!server.hasArg("step")) { server.send(400,"text/plain","missing step"); return; }
     const int step = server.arg("step").toInt();
-    uint8_t source, sink;
-    if (!pairForStep(step, source, sink)) { server.send(400,"text/plain","invalid step"); return; }
+    uint8_t source, sink1, sink2;
+    if (!tripleForStep(step, source, sink1, sink2)) { server.send(400,"text/plain","invalid step"); return; }
     selectDriveStep(step);
-    server.send(200,"text/plain","Driving step "+String(step+1)+": GPIO"+String(DISPLAY_PINS[source])+" HIGH -> GPIO"+String(DISPLAY_PINS[sink])+" LOW");
+    server.send(200,"text/plain","Step "+String(step+1)+": GPIO"+String(DISPLAY_PINS[source])+" HIGH; GPIO"+String(DISPLAY_PINS[sink1])+" and GPIO"+String(DISPLAY_PINS[sink2])+" LOW");
   });
   server.on("/api/stop", HTTP_POST, [](){
     driveRunning = false; activeStep = -1; allLinesHiZ();
-    server.send(200,"text/plain","STOP: all seven GPIOs are Hi-Z");
+    server.send(200,"text/plain","STOP: six scan GPIOs Hi-Z; CH5/GPIO10 LOW");
   });
   server.begin();
 }
