@@ -2,9 +2,9 @@
 
 ## Jelenlegi allapot
 
-A repóban 25 címkézett CSV-felvétel található; a négy új V3-mérés 25 µs-os, teljes hosszúságú rögzítés. A `stc1000_decoder.py` fazisalapu jelanalizalo es referencia-illeszto prototipus.
+A jelenlegi `main` gyökérkönyvtárában két teljes hosszúságú 25 µs-os mérés található: `stc1000_capture_35_6.csv` és `stc1000_capture_35_6_v2.csv`. A korábbi minták egy része a main történetében megmaradt, de a jelenlegi faállapotból eltávolításra került. A felhasználó által megadott `a2e28c2` commit a main történetének része; az ottani két 35,4 °C-os ON/BLINK CSV-t külön történeti kontrollpárként elemeztük, de ezek már nem részei a jelenlegi gyökérkönyvtárnak.
 
-Fontos: ez meg nem teljes szamjegdekoder. A legkozelebbi ismert hullamformat keresi meg; a hasonlosagi szazalekbol onmagaban nem szabad uj homerseklet-erteket allitani.
+A `stc1000_decoder.py` fázisalapú jelanalizáló és referencia-illesztő prototípus. Fontos: ez még nem teljes számjegydekóder. A legközelebbi ismert hullámformát keresi meg; a hasonlósági százalékból önmagában nem szabad új hőmérséklet-értéket állítani. A Cool LED-hez kapcsolódó `0x22` mintázat jelenleg korrelációs jelölt, nem igazolt fizikai LED-hozzárendelés.
 
 ## A dumpok formatuma
 
@@ -651,3 +651,128 @@ A felhasználó jelezte, hogy a chat ideiglenes feltöltési korlátja miatt a k
 
 
 A felhasználó 2026-12-02-én a repó gyökerébe commitolta a kijelzőfotót: `20261202_073903.jpg` (GitHub blob: https://github.com/kohalmi666/teszt/blob/main/20261202_073903.jpg). A fájl létezését és letölthető base64 tartalmát a GitHub eszköz visszaigazolta, de a jelenlegi képfeldolgozó csatorna a nagy (kb. 2,3 MB-os) JPEG-et nem tudta képként megnyitni. Következő próbálkozás: kisebb, tömörített másolat feltöltése (JPEG, kb. 1200–1600 px hosszabbik oldal, 80–85% minőség), vagy PNG helyett JPG. Az eredeti fájlt meg kell őrizni.
+
+
+## COOL LED ON/BLINK kontrollpárok – 2026-12-01/02
+
+### Forrás és ágviszony
+
+Az elemzés kizárólag a main ág állapotára és annak Git-előzményeire támaszkodik. Az elemzés induló main HEAD-je: 4f0ac694dbb90e8b9604d590e95cfd2b5e5a9247. A felhasználó által megadott a2e28c27fb3d6a687f4b2beaea4183ef046f38e1 (a2e28c2) commit a main történetének őse; a GitHub összehasonlítás szerint a jelenlegi main 52 commit-tal előrébb van, eltérés/visszafordulás nélkül. A benne szereplő két CSV-t ebből a main-történeti commitból olvastuk ki. Ezeket a fájlokat a későbbi main-commitok eltávolították a jelenlegi gyökérkönyvtárból.
+
+Történeti fájlok:
+- stc1000_capture (10).csv — blob SHA: 7b81e25f5afad1a568e1585e4cb44c9b732fa40c
+- stc1000_capture (15).csv — blob SHA: 87397229c62c0fb351ccc20ee56f5357976c4166
+
+A jelenlegi main-fában megmaradt összehasonlító pár:
+- stc1000_capture_35_6.csv — blob SHA: 525d86fb5e5889f3669c9660d1e5ea978612af4b
+- stc1000_capture_35_6_v2.csv — blob SHA: f06c8d9d7d2579330fcec14e025ec02665e8c1b4
+
+### 35,4 °C-os pár – a2e28c2
+
+A két CSV metaadata:
+- mindkettő: kijelzett érték 35,4 °C; üzemmód COOL; HEAT_LED=OFF; SET_LED=OFF; kompresszor UNKNOWN; setpoint és környezeti hőmérséklet nincs megadva; megjegyzés üres; névleges mintaköz 25 µs; timestamp overflow 0;
+- (10).csv: COOL_LED=ON, UTC 2026-12-01T20:24:39.957Z;
+- (15).csv: COOL_LED=BLINK, UTC 2026-12-01T20:23:11.767Z.
+
+A metaadatokban a COOL_LED mellett csak a felvételi időpont és a jitter-statisztikák változnak (min/max intervallum, tolerancián kívüli intervallumok száma). A metadata mezők a fájlokon belül minden adatsorban állandók.
+
+| Mutató | COOL ON – (10) | COOL BLINK – (15) |
+|---|---:|---:|
+| Minták | 49 152 | 49 152 |
+| Időtartam | 1 228 775 µs | 1 228 772 µs |
+| Medián mintaköz | 25 µs | 25 µs |
+| Mintaköz minimuma–maximuma | 17–32 µs | 12–37 µs |
+| Mediánnal pontosan egyező intervallum | 44 684 / 49 151 | 47 043 / 49 151 |
+| Mediántól több mint 5 µs eltérés | 30 | 33 |
+| Becsült scan-periódus | 4 010,6 µs | 4 011,4 µs |
+| Becsült scan-frekvencia | 249,339 Hz | 249,290 Hz |
+| 80 rekeszes móduszstabilitás | 89,90% | 88,09% |
+| Egyedi 7 bites maszkok száma | 28 | 28 |
+
+Csatorna-kitöltés (%):
+
+| Csatorna | COOL ON | COOL BLINK |
+|---|---:|---:|
+| CH1 | 15,7898 | 15,7979 |
+| CH2 | 21,0286 | 19,3420 |
+| CH3 | 13,9872 | 14,0218 |
+| CH4 | 20,2433 | 20,2555 |
+| CH5 | 0,0000 | 0,0000 |
+| CH6 | 24,4344 | 22,7519 |
+| CH7 | 8,6385 | 8,6202 |
+
+### 0x22 jelölt impulzusai
+
+A stc1000_status_led_decoder.py jelenlegi main-verziójával egyező szabályt alkalmaztuk: az egymás melletti pontos 0x22 minták egy impulzusnak számítanak; legalább négy esemény kell; a hosszú szünet küszöbe max(40 ms, medián eseményköz × 10).
+
+- COOL ON: 307 esemény, medián impulzusszélesség 100 µs, medián kezdőpont-köz 4 000 µs, 3 996–4 050 µs tartomány; hosszú szünet nincs.
+- COOL BLINK: 133 esemény, medián impulzusszélesség 100 µs; a normál kezdőpont-közök 3 999–4 026 µs, emellett két hosszú szünet: 252 750 és 252 700 µs. A rögzítésben három impulzuscsoport látszik: 62, 63 és 8 esemény.
+
+A teljes felvételben a pontos 0x22 maszk 1 446 mintában (ON, 2,942%) és 627 mintában (BLINK, 1,276%) szerepel. Ez a maszk CH1 bit0-sorrend mellett CH2+CH6 magas állapotát jelenti; nem bizonyítja, hogy ezek közvetlenül a fizikai COOL LED lábai.
+
+### Fázisprofil- és teljes eloszlás-összehasonlítás
+
+A legjobb 80 rekeszes körkörös móduszprofil-illesztés:
+- bitmintázat-hasonlóság: 97,272%;
+- pontos dominánsállapot-egyezés: 90,483%;
+- eltolás: 53/80 rekesz;
+- eltérő domináns rekesz: 10/80.
+
+Az eltérő móduszok (ON → BLINK, az illesztés után):
+- 2: 0x00 → 0x08
+- 7: 0x08 → 0x00
+- 13 és 14: 0x22 → 0x00
+- 27: 0x02 → 0x00
+- 47: 0x40 → 0x2F
+- 52: 0x08 → 0x00
+- 57: 0x20 → 0x03
+- 62: 0x00 → 0x20
+- 67: 0x20 → 0x04
+
+A teljes, fázisonkénti 128 állapotú eloszlás legjobb hasonlósága 83,971% (súlyozott TVD=0,160287; eltolás 52/80). Ez külön mutató a domináns állapotok hasonlóságától.
+
+| Rekesz | Módusz bit-hasonlóság | Pontos móduszegyezés | Teljes 128 állapotú eloszlás |
+|---:|---:|---:|---:|
+| 40 | 98,168% | 90,888% | 86,611% |
+| 80 | 97,272% | 90,483% | 83,971% |
+| 160 | 99,477% | 98,170% | 92,923% |
+| 320 | 99,421% | 97,973% | 92,101% |
+
+A 160/320 rekeszes eredmény jobb, de az eltolás arányosan kb. fél ciklusrekesznyi marad (105/160, illetve 210/320). A felbontásfüggés miatt a 80 rekeszes eltérő móduszokat nem szabad önmagukban külön fizikai LED-eknek tekinteni.
+
+### 35,6 °C-os kontrollpár – jelenlegi main
+
+A jelenlegi main-fában lévő pár metaadata szerint mindkét felvétel 35,6 °C, COOL mód, HEAT/SET OFF; a COOL_LED ON, illetve BLINK. Mindkét fájl 49 152 mintás, 1 228 775 µs hosszú, 25 µs medián mintaközű.
+
+| Mutató | COOL ON | COOL BLINK |
+|---|---:|---:|
+| Mintaköz minimuma–maximuma | 13–39 µs | 13–37 µs |
+| Mediántól több mint 5 µs eltérés | 45 | 25 |
+| Becsült scan-periódus | 4 014,6 µs | 4 013,5 µs |
+| Becsült scan-frekvencia | 249,091 Hz | 249,159 Hz |
+| 80 rekeszes móduszstabilitás | 89,48% | 88,67% |
+| Egyedi maszkok száma | 30 | 31 |
+| Pontos 0x22 impulzusesemény | 306 | 172 |
+| Medián impulzusszélesség | 100 µs | 100 µs |
+| Hosszú 0x22 szünet | nincs | 256 875 és 252 850 µs |
+
+A 80 rekeszes profil itt 99,728% bit-hasonlóságot és 99,049% pontos móduszegyezést ad, 0 eltolással. Egyetlen domináns móduszrekesz tér el: a 48. rekeszben 0x22 → 0x00. A teljes 128 állapotú eloszlás hasonlósága 88,950% (TVD=0,110497).
+
+| Rekesz | Módusz bit-hasonlóság | Pontos móduszegyezés | Teljes 128 állapotú eloszlás |
+|---:|---:|---:|---:|
+| 40 | 100,000% | 100,000% | 90,433% |
+| 80 | 99,728% | 99,049% | 88,950% |
+| 160 | 99,902% | 99,656% | 91,242% |
+| 320 | 99,736% | 99,159% | 95,018% |
+
+A 35,6-os pár tisztább kontroll: a domináns móduszprofil egyetlen fázisrekeszben változik, és ott pontosan a 0x22 jelölt tűnik el BLINK állapotban. A teljes eloszlás különbsége itt is nagyobb, mert a villogási szünetek alatt a korábban ismétlődő impulzusok hiányoznak.
+
+### Fotók párosítása és következtetés
+
+A a2e28c2 commitban található 20261201_142130.jpg és 20261201_144612.jpg képek kijelzett értéke a fotón 21,1, illetve 21,4; nem egyeznek a két CSV 35,4 °C metaadatával. A képfájl-nevek 14:21 és 14:46 időpontot jeleznek, míg a CSV-k UTC-idői 20:23Z és 20:24Z (magyar téli idő szerint 21:23 és 21:24). Ezeket ezért nem tekintjük a két CSV szinkron fotóinak.
+
+A jelenlegi main 20261202_073903.jpg képe a 35,6-os CSV-k 06:19–06:20 magyar helyi idejéhez képest későbbi (07:39), és a képen egy számjegyszegmens látszik világítani, nem egyértelmű COOL állapotjelző. Ez sem szinkron bizonyíték.
+
+**Következtetés:** mindkét mérési párban a 0x22 rövid impulzussorozat szorosan együtt jár a COOL_LED ON/BLINK metaadattal: ON alatt kb. 4 ms-onként folyamatosan ismétlődik, BLINK alatt kb. 253–257 ms-os szünetek szakítják meg. A 35,6-os pár ezt a kapcsolatot különösen tisztán mutatja. Ez erős jelölt a COOL állapotjelzés meghajtási mintájára, de a fizikai LED-hozzárendelés nem bizonyított, mert a rögzítő csak logikai szinteket tárol, GPIO-irányt és Hi-Z állapotot nem. A 35,4-es pár 10 eltérő móduszrekesze miatt nem állítható, hogy annak teljes hullámforma-különbsége kizárólag a Cool LED villogásából ered.
+
+A hullámforma-hasonlóság nem hőmérséklet-dekódolás. A CH2/CH6 maszkot nem szabad fizikai LED-ként vagy konkrét szegmensként megnevezni addig, amíg külön elektromos/optikai azonosítás nem történik.
