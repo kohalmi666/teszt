@@ -948,3 +948,14 @@ A CH4→CH3 esetben a felhasználó az első nagy számjegy jobb alsó függőle
 A fordított irányú próba öt sötét eredménye összhangban van azzal, hogy a CH4 nyelővel korábban tapasztalt D1_g halvány jelenség polaritásfüggő. A CH4→CH3 kivétel viszont külön, több szegmenst érintő jelenség, amelynek okát a jelenlegi vizuális adatok nem döntik el. A következő elemzésben a teljes három karakteres kijelzőképet kell együtt kezelni, a halvány elemeket is beleértve.
 
 A mérési impulzusszélességet és ismétlésszámot a felhasználó ebben a visszajelzésben nem pontosította; ezért ezekről nem teszünk feltevést. A korábbi biztonsági korlát változatlan: műszeres árammérés nélkül legfeljebb 200 us impulzusszélességgel folytatható a teszt, a 400 us / 10% beállítást nem szabad tartósan használni.
+
+
+## CH4→CH3 halvány fényének fényerőfüggő megerősítése – 2026-12-02
+
+A felhasználó pontosította a CH4 HIGH → CH3 LOW fordított polaritású mérés eredményét: a korábban észlelt halvány D1_c és D3_f fény **fényerőssége is reagál a meghajtás változtatására**. Ez azt jelenti, hogy a két elem nem pusztán statikus háttérfényként vagy a kijelzőn véletlenül látható derengésként jelent meg; a CH4→CH3 teszt meghajtási feltételei befolyásolják a látható fényerőt.
+
+A felhasználó nem részletezte, hogy pontosan melyik impulzusszélesség-változtatásra, milyen mértékben és külön-külön mennyire reagált a D1_c és D3_f, ezért ezekről nem teszünk számszerű vagy külön szegmensenkénti állítást.
+
+**Értelmezés:** ez erősíti, hogy a CH4→CH3 út ténylegesen elektromosan hat a kijelzőre. A megfigyelt két szegmens együttes megjelenése továbbra sem illeszthető be egy egyszerű, egy irányított GPIO-pár = egy LED modellbe. A D1_c és D3_f kapcsolatot külön, több szegmenst eredményező megfigyelésként tartjuk nyilván; nem vesszük fel egyetlen LED-hozzárendelésként a `KNOWN_PAIRS` modellbe.
+
+A következő vizsgálatnál a CH4→CH3 párt kell elkülönítve kezelni, a teljes kijelzőképet figyelve. Műszeres árammérés hiányában a további tesztimpulzus legfeljebb 200 us legyen; 400 us / 10% duty tartós használata továbbra sem javasolt.
