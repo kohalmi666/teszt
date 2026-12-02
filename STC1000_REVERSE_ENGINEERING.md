@@ -726,3 +726,19 @@ Ez a CH5 forrású vizsgálattal együtt:
 **Értelmezés:** az eddigi fizikai tesztben a két halvány jelenség csak a CH5 HIGH → CH3/CH4 LOW polaritásnál jelentkezett. A fordított irányok teljes sötétsége alátámasztja, hogy a megfigyelt fény polaritásfüggő. Ez azonban önmagában nem bizonyítja, hogy CH5 klasszikus közös anód vagy katód, és nem azonosítja a teljes kijelző meghajtási topológiáját.
 
 **Következő lépés:** ne indítsunk újabb teljes kombinációs keresést, és egyelőre ne változtassunk impulzusparamétereket. A két pozitív esetet (CH5→CH3 és CH5→CH4) kell kontrolláltan megismételni, azonos 100 us / 4000 us beállításokkal, legalább három alkalommal, közben a teljes kijelzőt és a halvány fény erősségét rögzítve. Ha reprodukálhatóak, külön mérjük meg a CH5→CH3 és CH5→CH4 vonalpár feszültségét/áramát vagy ellenőrizzük a tényleges kimeneti állapotokat, mielőtt nagyobb kitöltési tényezővel kísérleteznénk. Az eredeti kontroller legyen leválasztva vagy bizonyítottan Hi-Z állapotban a teszt alatt.
+
+
+## CH5→CH3 és CH5→CH4 reprodukálhatósági ellenőrzése – 2026-12-02
+
+A felhasználó mindkét korábban pozitív, halvány fényt adó CH5-forrású irányt három-három alkalommal megismételte. **Mind a hat ismétlés pozitív volt**:
+
+| Forrás → nyelő | Ismétlések | Eredmény |
+|---|---:|---|
+| CH5 / GPIO10 HIGH → CH3 / GPIO0 LOW | 3/3 | halvány, de látható D1_c |
+| CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW | 3/3 | halvány, de látható D1_g |
+
+A korábban mért fordított irányok (CH3→CH5 és CH4→CH5) sötétek voltak; a CH5 forrású többi irány (CH5→CH1, CH2, CH6, CH7) szintén teljesen sötét volt.
+
+**Frissített következtetés:** a CH5→CH3 / D1_c és CH5→CH4 / D1_g megfigyelés reprodukálható, nem egyszeri felvillanás. A két jelenség a vizsgált polaritásban jelentkezik, a fordított polaritásban nem. Ez megerősíti, hogy CH5/GPIO10 aktív forrásként részt vesz a kijelző meghajtásában, ezért nem hagyható ki és nem kezelhető automatikusan fix LOW vonalként.
+
+A halvány fényerő okát, az egyes vonalpárok kizárólagos szegmens-hozzárendelését és az eredeti vezérlő kimeneti állapotainak szerepét ez az ismétlés önmagában nem dönti el. A következő lépés ezért ne az impulzusidő növelése legyen: előbb a két pozitív eset elektromos viselkedését kell célzottan vizsgálni, változatlan meghajtási paraméterek mellett, az eredeti vezérlőtől elektromosan biztonságosan leválasztott kijelzőn.
