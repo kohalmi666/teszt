@@ -639,3 +639,46 @@ A meglévő adatokból elvégzendő elemzések:
 5. A következtetések bizonyossági szintjének szétválasztása: közvetlenül mért tény, adatokkal erősen támogatott modell, illetve több lehetséges magyarázat közül még el nem dönthető hipotézis.
 
 A meglévő 50 µs-os mintaköz korlátját továbbra is figyelembe kell venni: az adatokból nem lehet kizárni a mintavételnél rövidebb impulzusokat. Ugyanakkor a rövid impulzusok puszta lehetőségét nem szabad bizonyítékként kezelni. A további válaszokban a meglévő adatokból levonható legerősebb pozitív következtetést kell keresni, nem pedig automatikusan új mérésre hivatkozni.
+
+
+## A 11 nyers hullámforma időbeli állapotszerkezetének részletes vizsgálata (2026-12-02)
+
+A 11 CSV-felvétel nyers mintáit ismételten feldolgoztuk, nem csak a korábban számolt periódus- és profilhasonlósági mutatókat vettük át.
+
+### Megfigyelt időbeli szerkezet
+
+- Mind a 11 felvétel 24 576 mintát tartalmaz, 50 µs-os mintaközzel; a teljes rögzítési idő kb. 1,229 s.
+- A felvételekben 27–36 különböző 7 bites állapotmaszk fordul elő.
+- A CH5 bit mind a 11 felvételben végig 0.
+- A mintasorozatban sok rövid, 50–150 µs-os állapotfutam van, de hosszabb, több száz mikroszekundumos állapotblokkok és nullás szakaszok is előfordulnak. A mintavétel miatt a rövidebb, 50 µs-nál rövidebb impulzusok nem láthatók.
+- A 4 011 µs körüli periódusra hajtogatott profil nem egyetlen folyamatos órajel- vagy adatbit-sorozatot mutat, hanem különböző hosszúságú, meghatározott fázisokban ismétlődő állapotblokkokat.
+
+### Konkrét fázisprofil – 21,9 °C-os felvétel
+
+A 4 011,2 µs-os ciklus 80 darab, egyenként kb. 50,14 µs-os fázisrekeszre bontásakor a leggyakoribb állapotok például:
+
+| Ciklusfázis-rekesz | Leggyakoribb maszk | Jelentés |
+|---:|---|---|
+| 0–1 | `0x2F` | CH1, CH2, CH3, CH4, CH6 HIGH |
+| 2–3 | `0x00` | mind a hét csatorna LOW |
+| 4–6 | `0x40` | csak CH7 HIGH |
+| 7–8 | `0x2F` | CH1, CH2, CH3, CH4, CH6 HIGH |
+| 12–13 | `0x04` | csak CH3 HIGH |
+| 14–16 | `0x20` | csak CH6 HIGH |
+| 27–31 | `0x04` | csak CH3 HIGH |
+| 37–38 | `0x60` | CH6 és CH7 HIGH |
+| 42–46 | `0x08` | csak CH4 HIGH |
+| 52–53 | `0x22` | CH2 és CH6 HIGH |
+| 64–66 | `0x02` | csak CH2 HIGH |
+| 69–73 | `0x2F` | CH1, CH2, CH3, CH4, CH6 HIGH |
+| 77–78 | `0x40` | csak CH7 HIGH |
+
+A felsorolás a 80 rekesz teljes profiljának kiemelt szakaszait mutatja; a szomszédos rekeszekben a tényleges állapot bizonytalanabb lehet. A fázisrekeszek tipikus leggyakoribb állapotának aránya változó, ezért a határpontok nem tekinthetők pontos elektromos élidőpontoknak.
+
+### Mit mond ez a buszhipotézisről?
+
+A felvételekben nincs egyértelműen felismerhető, szabályos, állandó periódusú bitórajel, start/stop keret vagy azonos hosszúságú adatbit-sorozat. A megfigyelt állapotok inkább ismétlődő, fázisokra rendezett meghajtási szakaszok. Ez jobban illik egy periodikus, multiplexelt vagy többvonalas kijelzőmeghajtási modellhez, mint egy hagyományos I²C/SPI/UART jellegű buszhoz.
+
+Ez azonban nem bizonyítja, hogy nincs kommunikációs protokoll vagy kijelzővezérlő IC. A 50 µs-os mintavétel 20 kS/s-nak felel meg, ezért a néhány µs-os, ns-os vagy más gyors impulzusok, illetve egy ennél gyorsabb alréteg nem vizsgálható ezekből a CSV-kből. A csatornák logikai szintje látható, de a GPIO-kimeneti iránya és a Hi-Z állapot nem.
+
+**Jelenlegi következtetés:** a rendelkezésre álló adatok alapján a legjobb magyarázat egy kb. 249,3 Hz-es, ismétlődő fázisciklus, amelyben a vezérlő több vezetéken, időben rendezett állapotblokkokat hoz létre. A busz/IC lehetősége nyitva marad, de a meglévő felvételek nem szolgáltatnak közvetlen bizonyítékot soros adatátvitelre.
