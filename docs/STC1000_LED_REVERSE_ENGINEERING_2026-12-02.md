@@ -1109,3 +1109,35 @@ A 30-as firmware HTML/JavaScript `driveInfo` felirata hibás osztásokat vegyít
 3. Ha új mérés lehetséges, azonos impulzusidővel külön futtatni a közös párokat CH5 Hi-Z és CH5 LOW állapotban; külön kísérletben összehasonlítani a pulzált és statikus meghajtást. Egy változót szabad egyszerre módosítani.
 4. A 30-as webes `driveInfo` hibás feliratát a jövőbeli firmware-verzióban a C++ `pairForStep()` logikájával egyező képletre javítani, hogy a mérési napló lépésszáma és a felhasználói felirat ne térhessen el.
 5. A teljes háromkarakteres célvektor és a több-GPIO-s megfigyelt elemhalmazok együttes értékelését folytatni; a jelenleg hiányzó 60/180/210 nyers CSV-ket nem szabad rekonstruáltnak feltüntetni.
+
+
+## A jelenlegi 180 lépéses firmware ellenőrzése és a hat-GPIO-s teszt hiánya – 2026-12-02
+
+A main ág aktuális `esp32c3_led_mapper/esp32c3_led_mapper.ino` fájlját közvetlenül ellenőriztem. A firmware `quintForStep()` függvénye pontosan a dokumentált 180 állapotot állítja elő:
+- scan GPIO-sorrend: {6,7,0,1,20,21};
+- `groupIndex = step / 30`, tehát hat, egyenként 30 lépéses blokk;
+- blokkonként az adott indexű GPIO marad Hi-Z, a másik öt aktív;
+- `highMask = (step % 30) + 1`, így az öt aktív GPIO 1–30 közötti maszkjai futnak; a 0 (mind LOW) és a 31 (mind HIGH) kimarad;
+- GPIO10 / CH5 minden lépésben OUTPUT LOW;
+- a meghajtás statikus, a következő lépésig vagy STOP-ig tart.
+
+A kezelőfelület az aktuális lépéshez a HIGH, LOW és Hi-Z GPIO-kat közvetlenül a fenti képletből írja ki. Ez a 30-as firmware hibás `driveInfo` feliratával ellentétben konzisztens a C++ lépésszámítással.
+
+### Mit fed le, és mit nem fed le a 180 lépéses mérés?
+
+A 180-as teszt minden olyan ötös csoportot megvizsgál, amelyben a hat scan GPIO közül pontosan egy Hi-Z. Nem vizsgálja azonban azt az esetet, amikor mind a hat scan GPIO egyszerre OUTPUT. A hat aktív vonal összes vegyes HIGH/LOW állapota:
+
+- 2^6 = 64 teljes bináris állapot;
+- a mind LOW és mind HIGH állapot elhagyásával 62 vegyes állapot.
+
+Ez a 62 állapot új, nem redundáns tesztosztály a 180-as ötös méréshez képest: itt nincs Hi-Z scan-vonal, tehát a hat vonal mindegyikének van meghatározott HIGH vagy LOW kimeneti állapota. Ezzel vizsgálható, hogy a teljes hatvonalas meghajtás létrehoz-e olyan LED-elemhalmazokat, amelyek az öt aktív vonal + egy Hi-Z tesztben nem jelentek meg.
+
+**Korlát:** a 62 állapot kimeneteit nem lehet a jelenleg elérhető dokumentációból megjósolni. A 180-as mérés több elemes eredményeiből nem szabad a hat-GPIO-s viselkedést lineárisan vagy egyszerű unióval extrapolálni. A hat-GPIO-s tesztet új mérésként kell kezelni, a CH5 fix LOW feltételt változatlanul tartva, és az eredeti vezérlő kimeneteinek csatlakoztatottságát külön dokumentálva.
+
+### Következő munkafolyamat
+
+1. A hat-GPIO-s, 62 állapotú teszt firmware-sorrendjét megtervezni a meglévő 180-as kód konzisztens mintájára: hat kimenet, 1–62 maszkok, a mind LOW és mind HIGH állapot kihagyásával; CH5 továbbra is fix LOW.
+2. A teszt előtt tisztázni és rögzíteni az eredeti STC1000 hét jelvezetékének csatlakoztatottságát, valamint a kijelző áramkorlátozásának és a meghajtás biztonságának feltételeit. Ne induljon hosszú statikus teszt ellenőrizetlen áramkorlátozással.
+3. Az új CSV minden sorához megőrizni a teljes kijelzőelem-halmazt, az üres és explicit none állapotokat külön kezelve.
+4. A 62 állapot eredményeit a 30-as párteszt és a 60/180/210 tesztek dokumentált eredményei mellé, külön mérési sorozatként illeszteni; a teljes háromkarakteres célvektor maradjon az értékelés alapja.
+5. A hat-GPIO-s tesztből csak ténylegesen megfigyelt kombinációkra szabad következtetni; a hiányzó nyers 60/180/210 CSV-k továbbra sem tekinthetők elérhetőnek.
