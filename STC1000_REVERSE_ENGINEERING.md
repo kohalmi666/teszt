@@ -1055,3 +1055,36 @@ Ez a két megfigyeléscsoport arra utal, hogy a látható eredmény erősen öss
 A következő elemzési lépés nem újabb találomra kiválasztott GPIO-pár, hanem a régi 30-as párteszt, a 42-es teszt és a célzott hétcsatornás próbák körülményeinek összevetése: melyik mérésnél volt CH5 fix LOW, melyiknél volt Hi-Z, és melyiknél maradt az eredeti vezérlő csatlakoztatva. A különböző mérési környezetek eredményeit nem szabad egyetlen tiszta LED-pár táblába összeolvasztani.
 
 A `KNOWN_PAIRS` modellben a CH1→CH3, CH2→CH3 és CH6→CH3 megfigyeléseket egyelőre nem rögzítjük külön bizonyított párként; a forrásfüggetlen D1_c jelenség inkább külön mérési megfigyelés, amelynek elektromos oka még nem ismert. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
+
+
+## Elemzési következtetés: CH3 és CH4 nyelőcsatorna-függő optikai mintázata – 2026-12-02 17:20
+
+A célzott, két aktív vonallal végzett mérések eddigi eredményeit nyelőcsatornánként összegezve két markáns mintázat látszik:
+
+| LOW nyelő | HIGH források | Megfigyelt teljes kijelzőkép |
+|---|---|---|
+| CH3 | CH1, CH2, CH5, CH6, CH7 | D1_c |
+| CH3 | CH4 | D1_c + D3_f; a két elem fényereje azonosan változik |
+| CH4 | CH1, CH2, CH3, CH5, CH6, CH7 | halvány D1_g |
+
+A CH3-nyelőnél tehát öt különböző forrás mellett ugyanaz a D1_c jelenik meg; a CH4-nyelőnél mind a hat másik forrás mellett ugyanaz a halvány D1_g. A CH4→CH3 eset kivétel: ott D1_c mellett D3_f is megjelenik, és a két elem együtt változtatja a fényerejét.
+
+### Mit támaszt alá ez az összesítés?
+
+1. A célzott mérésekben a látható eredmény erősen együtt jár a LOW nyelőcsatornával: CH3 nyelőhöz D1_c, CH4 nyelőhöz D1_g társul a legtöbb forrás esetén.
+2. Ez nem illeszkedik jól az egyszerű, kizárólagos „egy irányított GPIO-pár = egy LED” modellhez, mert ugyanaz a látható elem több különböző HIGH forrással is megjelenik.
+3. A CH4→CH3 kettős megfigyelése azt is mutatja, hogy egyetlen meghajtási kombináció több kijelzőelemet befolyásolhat.
+4. A halvány D1_g megfigyeléseket nem szabad teljes értékű, azonos áramú LED-meghajtásként kezelni. A fényerő és az ismételhetőség forrásonként nincs minden esetben számszerűen validálva.
+
+### Amit ebből még nem lehet kijelenteni
+
+Nem bizonyított, hogy CH3 közvetlenül D1_c, CH4 pedig közvetlenül D1_g elektródájára csatlakozik. A célzott tesztfirmware a nem kiválasztott ESP32-C3 vonalakat Hi-Z állapotba teszi, de a korábbi dokumentált próbáknál az eredeti STC1000 vezérlő jelvezetékei csatlakoztatva maradtak. Emiatt az eredeti vezérlőn vagy a panelen keresztüli kerülő áramút, illetve a csatlakoztatott áramkör kölcsönhatása továbbra is lehetséges magyarázat. Ezek közül egyik sincs bizonyítva.
+
+### Modellkezelési döntés
+
+- A CH1/CH2/CH6→CH3 és CH1/CH2/CH3/CH5/CH6/CH7→CH4 megfigyeléseket nem emeljük be automatikusan különálló, bizonyított LED-párként a `KNOWN_PAIRS` táblába.
+- A CH4→CH3 eredmény egyetlen tesztkombináció marad, két együtt mozgó optikai elemmel; nem bontjuk két külön LED-párra.
+- A jelenlegi 22 elemű pármodell feltételes modell marad, a fenti célzott megfigyelések pedig külön optikai megfigyeléscsoportot alkotnak.
+- A következő lépés továbbra is a meglévő mérések körülményeinek és a régi páros scanek adatainak összevetése, nem újabb véletlenszerű GPIO-párteszt.
+
+Új aktív teszt előtt az eredeti vezérlő kimeneteit elektromosan le kell választani a vizsgált vonalakról, vagy igazolni kell, hogy nem hajtanak egymás ellen. Műszeres árammérés nélkül a tesztimpulzus legfeljebb 200 us lehet.
