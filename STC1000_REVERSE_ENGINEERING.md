@@ -783,3 +783,18 @@ A felhasználó ebben a visszajelzésben nem nevezte meg külön a kiválasztott
 
 **Biztonsági megjegyzés:** a 400 us / 10% érték meghaladja a korábban javasolt, műszeres árammérés nélküli 200 us / 5% vizsgálati korlátot. A további tesztelést egyelőre legfeljebb 200 us-on folytassuk; 400 us-on ne hagyjuk tartósan működni a meghajtást. Ha bármilyen melegedés, szokatlan fényerő-változás vagy nem kívánt szegmens jelenik meg, azonnal állítsuk le.
 
+## CH5→CH4 és CH5→CH3 megerősített 400 us-os vizuális próba – 2026-12-02
+
+A felhasználó pontosította az előző, 400 us-os mérés forrás–nyelő párját, és a másik pozitív CH5-forrású párt is ellenőrizte. A két megfigyelés:
+
+| Forrás → nyelő | Megfigyelt szegmens | 400 us-os vizuális eredmény |
+|---|---|---|
+| CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW | D1_g – első nagy számjegy középső vízszintes szegmense | A fényerő nő; más LED nem világít |
+| CH5 / GPIO10 HIGH → CH3 / GPIO0 LOW | D1_c – első nagy számjegy jobb alsó függőleges szegmense | A fényerő nő; más LED nem világít |
+
+Mindkét esetben a periódus 4000 us, a 400 us impulzusszélesség 10% kitöltésnek felel meg. A felhasználó szerint a két célzott szegmens fényereje így már jól látható / megfelelő, és egyik próbában sem jelent meg más világító LED.
+
+**Pontosított értelmezés:** a CH5→CH4 / D1_g és CH5→CH3 / D1_c kapcsolatot a korábbi 3/3 ismétléses, halvány megfigyelések, valamint a mostani kitöltésfüggő fényerő-növekedés egyaránt támogatja. A két párnál a vizsgált 400 us-os beállításon nem észleltek látható mellékvilágítást. Ez erős fizikai bizonyíték a két megfigyelt szegmens és a két irányított lábpár kapcsolatára, de nem bizonyítja a teljes kijelzőmátrixot, az áramkorlátozást vagy az LED-ek biztonságos tartós áramát.
+
+**Biztonsági korlát változatlan:** a 400 us / 10% meghaladja a korábban műszeres árammérés nélkül kijelölt 200 us / 5% vizsgálati felső határt. A 400 us-os értéket ne használjuk tartós üzemi beállításként, és egyelőre ne folytassuk ezen vagy magasabb kitöltésen a tesztet. A következő vizsgálatok legfeljebb 200 us-on történjenek, amíg az áramkorlátozás és a terhelhetőség nincs igazolva.
+
