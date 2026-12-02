@@ -95,3 +95,15 @@ A 6 aktív GPIO-s tesztnél mind a hat scan GPIO egyszerre kimenetként HIGH vag
 ## Állapot röviden
 
 A két-GPIO-s 30 lépéses teszt adott eddig viszonylag tiszta, egyedi LED-megfigyeléseket. A három- és négy-GPIO-s tesztekben sok kombinált felvillanás jelent meg. A 210 lépéses teszt hasznos mintázatokat adott, de az eredeti vezérlő hét jelvezetéke végig csatlakoztatva maradt, ezért a kijelző végleges bekötése még nem állapítható meg biztonsággal.
+
+
+## Nyers mérési adatok – CSV archívum
+
+A lépésenkénti eredmények külön CSV-fájlokban is el vannak mentve. A fájlok a felhasználó által megadott méréseket őrzik; a 210 soros mérés üres `selected_elements` mezői üresen maradtak, nem lettek automatikusan `none` értékre átírva.
+
+- [Első párteszt – 42 lépés](measurements/2026-12-02_pair_scan_42.csv)
+- [Második párteszt – 30 lépés](measurements/2026-12-02_pair_scan_30.csv)
+- [Három-GPIO-s teszt – 60 lépés](measurements/2026-12-02_triple_scan_60.csv)
+- [Négy-GPIO-s teszt – 210 lépés](measurements/2026-12-02_four_gpio_210.csv)
+
+A 180 lépéses, öt aktív GPIO-s teszt firmware-e elkészült, de ennek mérési eredménye még nincs.
