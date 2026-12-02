@@ -1028,3 +1028,30 @@ Ez kiegészíti a korábban ismert CH5 HIGH → CH3 LOW = D1_c eredményt. A CH4
 A jelenlegi felhasználói megfigyelések szerint tehát CH3 LOW mellett CH1, CH2, CH5, CH6 és CH7 forrásból is D1_c látható; CH4 forrásból D1_c + D3_f látható. Ez a forráscsatornától függő, de több különböző forrásnál azonos optikai eredmény nem illik az egyszerű, kizárólagos egy-LED–egy irányított GPIO-pár modellbe. Nem következtetünk ebből még konkrét belső kapcsolásra vagy arra, hogy ezek teljes értékű, azonos áramú LED-meghajtó utak.
 
 A négy új megfigyelést rögzítjük, de a KNOWN_PAIRS modellbe nem vesszük fel őket automatikusan bizonyított, különálló LED-párként. A teljes kijelzőképet és a halvány elemeket továbbra is együtt kell értékelni. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
+
+
+## Korrekció: CH7→CH3 már szerepelt a korábbi 30-as pártesztben – 2026-12-02
+
+A későbbi CH3-nyelős eredmények újraellenőrzésekor összevetettem azokat a régi, 30 lépéses párteszt dokumentált sorrendjével. A 30-as tesztben a GPIO21 HIGH → GPIO0 LOW kombináció (CH7→CH3) már szerepelt, és az eredménye D1_c volt. Ezért a mostani CH7→CH3 megfigyelés nem új kombináció, hanem a régi eredmény megerősítése.
+
+A CH3 LOW mellett jelenleg dokumentált források:
+- CH1→CH3: D1_c (új célzott megfigyelés)
+- CH2→CH3: D1_c (új célzott megfigyelés)
+- CH5→CH3: D1_c (korábbi célzott fizikai mérés)
+- CH6→CH3: D1_c (új célzott megfigyelés)
+- CH7→CH3: D1_c (a 30-as pártesztben már szerepelt; most megerősítve)
+- CH4→CH3: D1_c + D3_f együtt, a két elem fényereje azonosan változik
+
+Így a CH3-nyelővel kapcsolatos eredmény nem hat új pár felfedezése: a hat forrásból több korábban is ismert volt. A három új célzott megfigyelés CH1, CH2 és CH6 forrásra vonatkozik. A korábbi és új tesztek eltérő mérési körülményeit nem tekintjük automatikusan azonosnak; a régi 30-as tesztben a GPIO10 fix LOW volt, és az eredeti vezérlő jelvezetékei csatlakoztatva maradtak.
+
+## CH3 és CH4 mint közös nyelők: a jelenlegi adatokból levonható óvatos következtetés
+
+Két külön nyelőnél is forráscsatornától függetlenül ugyanaz a kijelzőelem jelent meg:
+- CH4 LOW nyelő mellett CH1, CH2, CH3, CH5, CH6 és CH7 HIGH forrásból egyaránt halvány D1_g látszott.
+- CH3 LOW nyelő mellett CH1, CH2, CH5, CH6 és CH7 HIGH forrásból D1_c látszott; CH4 HIGH esetén D1_c mellett D3_f is megjelent.
+
+Ez a két megfigyeléscsoport arra utal, hogy a látható eredmény erősen összefügg a kiválasztott LOW nyelőcsatornával, nem csak a forráscsatornával. Ez azonban nem bizonyítja, hogy a CH3 vagy CH4 közvetlenül egyetlen szegmens elektródájára csatlakozik. A célzott tesztfirmware a nem kiválasztott vonalakat Hi-Z-ra állítja, de a korábbi dokumentált méréseknél az eredeti STC1000 vezérlő jelvezetékei csatlakoztatva maradtak; az eredeti vezérlőn vagy a panelen keresztüli kerülő áramút ezért továbbra is lehetséges magyarázat.
+
+A következő elemzési lépés nem újabb találomra kiválasztott GPIO-pár, hanem a régi 30-as párteszt, a 42-es teszt és a célzott hétcsatornás próbák körülményeinek összevetése: melyik mérésnél volt CH5 fix LOW, melyiknél volt Hi-Z, és melyiknél maradt az eredeti vezérlő csatlakoztatva. A különböző mérési környezetek eredményeit nem szabad egyetlen tiszta LED-pár táblába összeolvasztani.
+
+A `KNOWN_PAIRS` modellben a CH1→CH3, CH2→CH3 és CH6→CH3 megfigyeléseket egyelőre nem rögzítjük külön bizonyított párként; a forrásfüggetlen D1_c jelenség inkább külön mérési megfigyelés, amelynek elektromos oka még nem ismert. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
