@@ -1309,3 +1309,40 @@ Ez a módosítás csak a félrevezető kezdeti feliratokat javította; a meghajt
 3. A D2_c/D2_e és a korábban pártesztben megfigyelt D3_b, D3_c, D3_dp, unit_C elemek célzott megismétlése, az eredeti vezérlő kimeneteinek leválasztását és a meghajtás áramkorlátait előzetesen ellenőrizve.
 4. A teljes háromkarakteres kijelzőképet és az összes pont/státuszjelzőt együtt értékelni; egyetlen karakter különálló szegmenskészlete alapján ne minősítsünk kombinációt hibásnak.
 5. A teljes nyers 62 soros CSV-t archiválni, ha a felhasználó ismét megadja; a jelenlegi dokumentációs összesítésből nem szabad hiányzó nyers sorokat rekonstruáltnak állítani.
+
+
+## Célzott, kétvonalas izolált párteszt firmware – 2026-12-02
+
+A D2_e ellentmondásának (korábbi 30-as pártesztben GPIO6→GPIO20 mellett megjelent, a 62 állapotú mérésben nem szerepelt) és a D2_c ismeretlen meghajtási útjának célzott vizsgálatához új, külön firmware készült.
+
+- Fájl: `esp32c3_led_mapper_targeted/esp32c3_led_mapper_targeted.ino`
+- Commit: `36cfd3e92401a0975253b1b2334364b99cd3c74c`
+- Külön könyvtárban van; a meglévő 62 lépéses firmware-t nem írja felül.
+- 30 irányított párt vizsgál: minden forrás GPIO HIGH, minden másik GPIO közül pontosan egy LOW.
+- A maradék négy scan GPIO minden lépésben INPUT/Hi-Z.
+- GPIO10 / CH5 fix OUTPUT LOW.
+- A kimeneti latch-eket a két pin OUTPUT-ra kapcsolása előtt állítja be.
+- Webes felülete a meglévő kijelző-rajzot és címkéző/export funkciót használja, de külön localStorage kulccsal: `stc1000-led-mapper-targeted-pair-isolation-v1`.
+- 0..29 API indexek; a 30 lépéses UI minden irányított párhoz kiírja a HIGH, LOW és Hi-Z GPIO-kat.
+- A STOP mind a hat scan GPIO-t Hi-Z állapotba teszi, CH5 LOW marad.
+
+### Mit kell vele csinálni
+
+1. A repóból töltsd le a `esp32c3_led_mapper_targeted` könyvtárat, és Arduino IDE-ben nyisd meg a `esp32c3_led_mapper_targeted.ino` fájlt. A `p.c` Wi-Fi konfigurációs fájlt ugyanabba a sketch könyvtárba másold be.
+2. Válaszd ki az ESP32-C3 SuperMini lapot és a megfelelő portot, majd fordítsd le és töltsd fel.
+3. **Ne indítsd el a mérést, amíg az eredeti STC1000 vezérlő kimenetei elektromosan össze vannak kötve az ESP32 által hajtott vonalakkal, vagy nem bizonyított, hogy nagyimpedanciásak.** A korábbi dokumentáció szerint a hét eredeti jelvezeték csatlakoztatva maradt, és a felhasználó korábban azt jelezte, hogy nem tudja őket leválasztani. Két kimenet egyidejű, ellentétes meghajtása is okozhat kimeneti fokozat-károsodást. A CH5 fix LOW beállítása sem bizonyítja, hogy az eredeti vezérlő kimenete biztonságosan elviseli ezt.
+4. Ha a vonalak biztonságosan izoláltak, csatlakozz a `STC1000-LED-Mapper` Wi-Fi hálózathoz (jelszó: `stc1000test`), és nyisd meg a `http://192.168.4.1` címet. Ha a `p.c` fájlban beállított otthoni Wi-Fi-hez csatlakozik, a soros monitoron megjelenő IP-címet használd.
+5. A 30 pár mindegyikénél várd meg, amíg a kijelző stabilan beáll, és jelöld be az összes világító elemet a rajzon. A három számjegyet, a pontokat és minden státuszjelzőt együtt rögzítsd. Ha semmi nem világít, használd a „Semmi nem világít” gombot; ne hagyd üresen a sort.
+6. A 30. lépés után exportáld a CSV-t, és küldd vissza. Különösen fontos a 4. lépés (GPIO6 HIGH → GPIO20 LOW), ami a korábbi D2_e megfigyelés célzott ismétlése.
+7. Ha bármelyik állapotnál rendellenes áramfelvétel, melegedés vagy bizonytalan viselkedés jelentkezik, azonnal nyomd meg a GPIO STOP gombot, majd kapcsold le a tápot.
+
+### Mit fog eldönteni a mérés
+
+- Ha a GPIO6→GPIO20 pár ismét D2_e-t gyújt, akkor a korábbi kétvonalas eredmény reprodukálható, és a 62-es mérés eltérése a többi négy scan GPIO aktív meghajtásával vagy a mérési körülményekkel függhet össze.
+- Ha nem gyújt D2_e-t, akkor a korábbi párteszt eredménye nem reprodukálódott; a kábelezést, a mérési topológiát és a címkézést kell újra ellenőrizni.
+- A többi 29 irányított pár új, egységes Hi-Z háttér mellett rögzített kontrolladatot ad. Ha D2_c valamelyik egyedi párból előállítható, ez a mérés megmutatja a jelölt párt. Ha egyikben sem jelenik meg, az még nem bizonyítja, hogy csak többvonalas kombinációval vezérelhető.
+- Ez a teszt nem próbálja ki a 62-féle hatvonalas kombinációt újra; célja kifejezetten az egyedi, kétvonalas meghajtás izolált ellenőrzése.
+
+### Validációs státusz
+
+A létrehozott fájlt GitHubról visszaolvastam; ellenőriztem a 30 lépéses határt, a párok képletét, a négy Hi-Z vonalat, az egyedi tárolókulcsot és a biztonsági figyelmeztetést. Arduino-fordítás és hardveres próba még nem történt.
