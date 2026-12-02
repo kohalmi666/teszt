@@ -1837,3 +1837,101 @@ A 30-as célzott pártesztben egyik címke sem jelent meg. A dokumentált 180-as
 5. Új fizikai tesztet nem tervezünk addig, amíg az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota nem megoldott. Műszeres árammérés nélkül a tesztimpulzus felső határa 200 us.
 
 A további matematikai elemzésnek akkor van értelme, ha a nyers 42-es párteszt és az eredeti hullámformák lépés-/időbeli adatai közös táblába rendezhetők, és a mérési körülmények külön jelölve vannak. A jelenlegi adatokból a négy hiányzó szegmens GPIO-párja nem azonosítható egyértelműen.
+
+
+## A 42-es párteszt, a több-GPIO-s mérések és az eredeti hullámformák közös összevetése – 2026-12-02
+
+Az összevetéshez a 42-es és 30-as páros mérés, a 60-as hármas mérés, a 210-es négyes mérés, a 180-as ötös mérés nyers CSV-it, továbbá az analysis ágon tárolt 11 eredeti STC1000 logikai analizátoros felvételt dolgoztam fel. A fizikai tesztek és az eredeti vezérlő felvételei külön adatcsoportok maradnak: az utóbbiak nem tartalmaznak LED-megfigyelést vagy GPIO-irányinformációt.
+
+### 1. A 42-es páros teszt teljes lefedettsége
+
+A 42-es firmware forráskódja szerint a lépésszámítás:
+- pin-sorrend: `{6, 7, 0, 1, 10, 20, 21}`;
+- forrásindex = `step / 6`;
+- a nyelő a forrásindexet kihagyó, soron következő pin;
+- forrás HIGH, nyelő LOW, a másik öt pin Hi-Z;
+- 1 ms bekapcsolási impulzus 10 ms periódusonként.
+
+Ez a 42 lehetséges irányított GPIO-párt mind lefedi. Következésképpen a korábban felsorolt, `KNOWN_PAIRS`-ban nem szereplő 20 irány **nem tekinthető automatikusan meg nem mért párnak**: a 42-es tesztben mind a 42 irányt meghajtották, bár egyesek eredménye none vagy többes megfigyelés volt.
+
+A `docs/measurements/2026-12-02_pair_scan_42.csv` fájl 42 rekordja:
+- 32 rekordnál van nem üres kijelzőcímke (ebből 30 egyedi címkézés és 2 `multiple` jelölés);
+- 10 rekord explicit `none`;
+- a négy jelenleg hiányzó szegmens – D1_d, D2_c, D3_a, D3_g – egyik rekordban sem szerepel.
+
+### 2. A 42-es és 30-as párteszt páronkénti keresztellenőrzése
+
+A két CSV közös 30 irányított párját a firmware tényleges sorrendje alapján egyeztettem. **25/30 esetben a teljes címke/státusz pontosan egyezik.** Az öt eltérés:
+
+| GPIO-forrás → nyelő | 30-as teszt | 42-es teszt |
+|---|---|---|
+| 6 → 20 | D2_e | D3_e |
+| 7 → 6 | AUX1 | AUX1;COOL |
+| 7 → 21 | none | unit_degree |
+| 1 → 6 | D3_dp | multiple;D3_dp |
+| 21 → 20 | none | D1_f |
+
+Ez megerősíti, hogy a 30-as és 42-es páros teszt nagy részben hasonló eredményt adott, de a címkék nem teljesen stabilak. Különösen a D2_e/D3_e eltérés és a D1_f 30-as none → 42-es D1_f eltérése fontos: az egyedi páreredmények mérési körülményektől vagy kézi címkézéstől is függhetnek.
+
+### 3. Két különböző 42-es export eltérése
+
+A repóban két, 42 lépéses eredményt hordozó fájl van:
+- `docs/measurements/2026-12-02_pair_scan_42.csv`: 32 nem üres címke, 10 explicit none;
+- gyökérbeli `stc1000-led-map.csv`: 20 nem üres rekord, 22 üres rekord.
+
+A két fájl 24/42 lépésben eltér. A gyökérbeli fájl üres mezőit nem szabad none-nak tekinteni, és a két export nem olvasztható össze automatikusan. A páronkénti összevetéshez a részletes, explicit none értékeket is tartalmazó `docs/measurements` CSV-t használtam, de a két export közötti eredet-/verziókülönbség feloldatlan adatminőségi probléma marad.
+
+### 4. A négy hiányzó szegmens a teljes optikai mérési adathalmazban
+
+A négy célzott hiányzó címke előfordulásszáma:
+
+| Mérési adatkészlet | D1_d | D2_c | D3_a | D3_g |
+|---|---:|---:|---:|---:|
+| 42-es páros teszt | 0 | 0 | 0 | 0 |
+| 30-as páros teszt | 0 | 0 | 0 | 0 |
+| 60-as hármas teszt | 0 | 0 | 0 | 0 |
+| 210-es négyes teszt | 0 | 0 | 0 | 0 |
+| 180-as ötös teszt | 0 | 0 | 0 | 0 |
+
+A 60/210/180 tesztek több-LED-es sorait teljes címkelistaként kezeltem; nem tekintettem hibának, ha egy állapot több számjegy vagy indikátor LED-jeit kapcsolta. Ennek ellenére a négy hiányzó szegmens egyetlen felsorolt teljes kijelzőképen sem jelenik meg. Ez a jelenleg archivált optikai adatokban valódi, ismétlődő hiány, nem pusztán az egyedi pármodell hiányossága.
+
+### 5. A 42-es teszt és a későbbi célzott CH3/CH4/CH5 próbák közti ellentmondások
+
+A 42-es CSV és a későbbi, külön célzott optikai mérések néhány fontos iránynál nem egyeznek:
+- CH4→CH3 (GPIO1→GPIO0), 42-es teszt 21. lépés: D3_f; a későbbi célzott tesztben D1_c + D3_f jelent meg halványan, a két elem fényereje együtt változott.
+- CH5→CH3 (GPIO10→GPIO0), 42-es teszt 27. lépés: none; a későbbi célzott tesztben D1_c jelent meg.
+- CH5→CH4 (GPIO10→GPIO1), 42-es teszt 28. lépés: none; a későbbi célzott tesztben D1_g jelent meg.
+
+Ezeket nem szabad úgy összevonni, mintha azonos mérési feltételek mellett ugyanazt a párt vizsgálták volna. A 42-es firmware 1 ms / 10 ms meghajtást használt, míg a későbbi célzott tesztek más impulzus-/periódusbeállítással futottak. A különbség oka nem bizonyított, de azt bizonyítja, hogy a korábbi none címkéből nem lehet végleges elektromos „nincs kapcsolat” következtetést levonni.
+
+### 6. A 11 eredeti hullámforma és a 42 irány logikai lehetősége
+
+A 11 eredeti STC1000 CSV mindegyike 24 576 mintát tartalmaz; összesen **270 336 mintát** elemeztem. Mind a 11 felvételben:
+- CH5 minden mintában LOW (összesen 0 HIGH minta);
+- felvételenként 27–36 különböző hétbites maszk fordul elő;
+- a leggyakoribb maszkok között ismételten megjelenik a `0x2F` (CH1, CH2, CH3, CH4, CH6 HIGH; CH5 és CH7 LOW), továbbá a `0x04`, `0x08`, `0x20`, `0x40` és `0x03`.
+
+A mintákból kiszámítottam, hogy egy adott logikai maszkban hányszor állt egyszerre HIGH-on egy forrásbit és LOW-on egy másik bit. Ez csak **logikai HIGH/LOW együttállás mintaszáma**, nem bizonyított GPIO-kimeneti meghajtás és nem LED-aktiválási eseményszám. A 11 felvétel összesített, gyakori nem-CH5 irányai például:
+- CH2→CH7: 58 968 minta;
+- CH6→CH7: 58 583;
+- CH4→CH7: 56 077;
+- CH3→CH7: 55 654;
+- CH1→CH7: 45 302;
+- CH6→CH3: 29 097;
+- CH6→CH4: 27 378;
+- CH6→CH1: 26 170.
+
+A CH5 LOW állapota miatt CH1/CH2/CH3/CH4/CH6/CH7 → CH5 logikai HIGH/LOW együttállások előfordulnak, de CH5→másik csatorna irányú HIGH-forrás együttállás **egyetlen mintában sem** fordul elő. Ez nem cáfolja a későbbi célzott CH5-forrású optikai teszteket: azok más mérési környezetben, külső meghajtással készültek.
+
+Az eredeti hullámformák nem tartalmazzák a GPIO-kimeneti irányt, a Hi-Z állapotot vagy az adott időpillanat optikai LED-címkéjét. Emiatt a maszkokból nem lehet a négy hiányzó szegmenshez GPIO-párt rendelni. A CH4 fázisprofilban korábban azonosított, hőmérsékletértékek között változó impulzus továbbra is a tizedesjegy környezetének jelöltje; nem ad új bizonyítékot D1_d, D2_c, D3_a vagy D3_g meghajtására.
+
+### 7. Összesített következtetés
+
+1. A 42-es páros teszt mind a 42 irányt lefedte; a `KNOWN_PAIRS`-on kívüli irányok nem automatikusan teszteletlenek.
+2. A 42-es és 30-as páros CSV 25/30 közös irányban egyezik, ötben eltér.
+3. A két külön 42-es export 24 lépésben különbözik; ezt adatminőségi eltérésként kell megőrizni.
+4. D1_d, D2_c, D3_a és D3_g egyetlen 30/42/60/210/180 optikai CSV-ben sem szerepel.
+5. A 11 eredeti hullámforma CH5-öt végig LOW-on tartalmazza, és nem ad GPIO-irány/Hi-Z vagy optikai címkeinformációt; ezért nem tudja megkülönböztetni a négy hiányzó szegmens lehetséges párjait.
+6. A CH4→CH3 és CH5→CH3/CH4 42-es és későbbi célzott teszteredményei közti eltérések miatt a mérési feltételeket külön kell tartani.
+
+**Döntés:** a `KNOWN_PAIRS` táblát nem bővítjük spekulatív kapcsolatokkal, és a négy hiányzó szegmenshez nem rendelünk párt. Új fizikai tesztet nem tervezünk addig, amíg az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota nincs megoldva; műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us.
