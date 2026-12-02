@@ -1277,3 +1277,35 @@ Ezért **a jelenleg rögzített 62 állapot címkéi alapján teljes háromjegy�
 3. Ha a 62 állapotú firmware-rel ismételhető mérés lehetséges, a címkéket legalább a kritikus hiányzó elemeknél külön ellenőrizni; a 44. lépés D3_f/D3_g anomáliáját is megismételni.
 4. A következő célzott tesztben lehetőleg egyetlen változót módosítani: például az adott két GPIO HIGH/LOW párját megtartva a többi négy GPIO állapotát vagy Hi-Z állapotát összehasonlítani.
 5. A teljes háromkarakteres célvektor és az összes pont/státuszjelző maradjon az értékelés egysége; másik karakterben szükséges szegmens nem minősíthető hibának önmagában.
+
+
+
+## A 62 állapotú firmware webes felületének konzisztencia-javítása – 2026-12-02
+
+A `main` ág aktuális firmware-forrásának ellenőrzésekor a hardveres meghajtás már helyesen a hat aktív GPIO 62 vegyes maszkját használta, de két kezdeti UI-felirat a korábbi öt-GPIO-s tesztből maradt vissza:
+- a `driveInfo` kezdeti szövege tévesen hat öt-GPIO-csoportról és 30 mintáról beszélt, továbbá Hi-Z scan vonalat említett;
+- a mentési számláló kezdeti HTML-szövege `0 / 210` értéket mutatott.
+
+A két szöveget javítottam:
+- a meghajtási tájékoztató most egyértelműen hat scan GPIO 62 vegyes HIGH/LOW állapotát írja le, mind a hat vonal aktív OUTPUT, CH5/GPIO10 fix LOW;
+- a kezdeti mentési számláló most `0 / 62`.
+
+Firmware módosítás commitja: `4979edffe8547d07f916c4c5604bfe314b8ba005` (`4979edf`).
+Fájl: `esp32c3_led_mapper/esp32c3_led_mapper.ino`.
+
+A forrásellenőrzés során megerősítve:
+- `LINE_COUNT = 6` és `DISPLAY_PINS = {6, 7, 0, 1, 20, 21}`;
+- `maskForStep()` csak 0..61 indexet fogad el, és `step + 1` maszkot képez, tehát a fizikai maszkok 1..62;
+- `selectDriveStep()` minden érvényes lépésben mind a hat scan GPIO-t OUTPUT-ra kapcsolja;
+- a `GPIO10` / CH5 fix LOW marad;
+- a webes `TOTAL_STEPS` értéke 62, a léptetés és az API indexelése 0-indexelt.
+
+Ez a módosítás csak a félrevezető kezdeti feliratokat javította; a meghajtási logikát nem változtatta. A firmware továbbra sincs ebben a munkamenetben Arduino/ESP32-C3 fordítással vagy hardveres méréssel validálva.
+
+### Következő munkafolyamat
+
+1. A friss firmware fordítása a tényleges ESP32-C3 SuperMini és Arduino-ESP32 core 3.x célra, a `p.c` Wi-Fi konfigurációs fájllal.
+2. A webes UI-n ellenőrizni, hogy 1/62-től 62/62-ig helyes a HIGH/LOW lista, a számláló 62-es maximumot mutat, és a STOP után a hat scan GPIO Hi-Z, CH5 pedig LOW.
+3. A D2_c/D2_e és a korábban pártesztben megfigyelt D3_b, D3_c, D3_dp, unit_C elemek célzott megismétlése, az eredeti vezérlő kimeneteinek leválasztását és a meghajtás áramkorlátait előzetesen ellenőrizve.
+4. A teljes háromkarakteres kijelzőképet és az összes pont/státuszjelzőt együtt értékelni; egyetlen karakter különálló szegmenskészlete alapján ne minősítsünk kombinációt hibásnak.
+5. A teljes nyers 62 soros CSV-t archiválni, ha a felhasználó ismét megadja; a jelenlegi dokumentációs összesítésből nem szabad hiányzó nyers sorokat rekonstruáltnak állítani.
