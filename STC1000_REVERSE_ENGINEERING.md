@@ -1010,3 +1010,21 @@ A meglévő esp32c3_stc1000_display_test firmware már képes e párok külön-k
 A felhasználó jelezte, hogy az egyik mostani CH3-nyelős próbánál az első nagy számjegy jobb alsó függőleges szegmense (D1_c) világít, de szerinte ezt a jelenséget már korábban is mértük. Ez összhangban van a már dokumentált CH5 HIGH → CH3 LOW = D1_c eredménnyel, valamint a CH4 HIGH → CH3 LOW esetben megfigyelt D1_c + D3_f kettős jelenséggel.
 
 A mostani visszajelzésből nem derül ki, melyik forráscsatorna (CH1, CH2, CH6 vagy CH7) volt HIGH. Ezért az eredményt egyelőre nem lehet új kombinációhoz rendelni, és nem szabad új mérési tényként vagy modellkapcsolatként rögzíteni. A forráscsatorna pontosítása szükséges; a korábban mért CH5→CH3 és CH4→CH3 kombinációkat nem kell megismételni.
+
+
+## CH3 LOW mellett a négy további forrás is D1_c-t eredményez – 2026-12-02
+
+A felhasználó pontosította a legutóbbi mérési eredményt: a CH3 LOW nyelő mellett mind a négy korábban még nem dokumentált forráscsatorna ugyanazt az elemet, az első nagy számjegy jobb alsó függőleges szegmensét (D1_c) gyújtja meg:
+
+| Forrás (HIGH) | Nyelő (LOW) | Megfigyelés |
+|---|---|---|
+| CH1 | CH3 | D1_c |
+| CH2 | CH3 | D1_c |
+| CH6 | CH3 | D1_c |
+| CH7 | CH3 | D1_c |
+
+Ez kiegészíti a korábban ismert CH5 HIGH → CH3 LOW = D1_c eredményt. A CH4 HIGH → CH3 LOW ettől eltérő eset: ott D1_c mellett D3_f is halványan megjelenik, és a két elem fényereje együtt változik.
+
+A jelenlegi felhasználói megfigyelések szerint tehát CH3 LOW mellett CH1, CH2, CH5, CH6 és CH7 forrásból is D1_c látható; CH4 forrásból D1_c + D3_f látható. Ez a forráscsatornától függő, de több különböző forrásnál azonos optikai eredmény nem illik az egyszerű, kizárólagos egy-LED–egy irányított GPIO-pár modellbe. Nem következtetünk ebből még konkrét belső kapcsolásra vagy arra, hogy ezek teljes értékű, azonos áramú LED-meghajtó utak.
+
+A négy új megfigyelést rögzítjük, de a KNOWN_PAIRS modellbe nem vesszük fel őket automatikusan bizonyított, különálló LED-párként. A teljes kijelzőképet és a halvány elemeket továbbra is együtt kell értékelni. Műszeres árammérés nélkül a további tesztimpulzus legfeljebb 200 us legyen.
