@@ -1469,3 +1469,126 @@ A jelenlegi adatokból nem állítható biztosan, hogy az eredeti kontroller egy
 4. A CH1–CH7 eredeti vezérlő és kijelző közötti elektromos kapcsolatának tisztázása nélkül ne készüljön újabb aktív, ellentétes kimeneteket használó mérőfirmware, és ne javasoljuk annak futtatását.
 5. A következő mérés tervezése előtt a meglévő hullámforma-CSV-ket és a 62 állapotú teljes címkézést kell újraelemezni; új hardveres teszt csak az elemzés után indokolt.
 
+
+
+## A meglévő mérések teljesebb újraelemzése – irányított párhálózat és multiplexelt vezérlés (2026-12-02)
+
+A felhasználó kérésére a meglévő nyers CSV-ket és a hozzájuk tartozó firmware-lépéssorrendeket újraértékeltem. A cél annak eldöntése volt, hogy az eddigi eredmények tényleg egy egyszerű, egy HIGH + egy LOW + négy Hi-Z vezetékkel működő, páronkénti meghajtást támasztanak-e alá, vagy a kijelző összetettebb többvonalas meghajtást használ.
+
+### Felhasznált és ellenőrzött fájlok
+
+A `main` ágból közvetlenül visszaolvasott nyers fájlok:
+- `docs/measurements/2026-12-02_five_gpio_180.csv` – 180 sor;
+- `docs/measurements/2026-12-02_four_gpio_210.csv` – 210 sor;
+- `docs/measurements/2026-12-02_pair_scan_30.csv` – korábbi 30-as párteszt;
+- `docs/measurements/2026-12-02_pair_scan_42.csv` – korábbi 42-es teszt;
+- `docs/measurements/2026-12-02_triple_scan_60.csv` – 60 soros három-GPIO-s teszt;
+- `measurements/2026-12-02_targeted_pair_isolation_30.csv` – célzott, új 30-as párteszt;
+- `stc1000_capture_35_6.csv` és `stc1000_capture_35_6_v2.csv` – két 49 152 mintás hullámforma;
+- az `analysis/phase-diff-diagnostics` ágból a 21.8, 21.9, 22.1 és 22.4 °C-os hullámforma-CSV-k.
+
+A 180-as és 210-es tesztek GPIO-sorrendjét a tényleges firmware-kódból állítottam vissza, nem a webes feliratból. A 180-as mérésnél a firmware 6 blokkban egy-egy GPIO-t hagyott Hi-Z-n, blokkonként 30 maszkot futtatva. A 210-es mérésnél a firmware lexikografikus sorrendben végigvette a 15 négyes GPIO-csoportot, csoportonként 14 vegyes HIGH/LOW maszkkal. A GPIO-sorrend mindkettőnél `{6,7,0,1,20,21}`, a CH5/GPIO10 fix LOW.
+
+**Adatkorlát:** a korábban a beszélgetésben megadott teljes 62 soros CSV jelenleg nem található a GitHub `main` fái között. A 62 állapotból származó 16 teljes és 4 közel teljes pár-hozzárendelést ezért a korábban kiszámított, dokumentált eredményből vettem át; ezt a részt nem állítom úgy be, mintha a hiányzó nyers CSV-t most újra feldolgoztam volna. A 62 soros nyers fájl későbbi archiválása szükséges a teljes reprodukálhatósághoz.
+
+### 1. A 20 irányított pár-hozzárendelés ellenőrzése a 4- és 5-GPIO-s nyers adatokon
+
+A korábbi 62 állapotú elemzésből 20 irányított pár jelöltje áll rendelkezésre (16 teljes, 4 közel teljes):
+
+| HIGH → LOW | Elem | 5 aktív GPIO: elem megjelent / pár aktív állapot | 4 aktív GPIO: elem megjelent / pár aktív állapot |
+|---|---|---:|---:|
+| 6 → 7 | AUX2 | 32 / 32 | 24 / 24 |
+| 7 → 6 | AUX1 | 31 / 32 | 22 / 24 |
+| 7 → 0 | unit_degree | 32 / 32 | 24 / 24 |
+| 7 → 1 | D1_dp | 32 / 32 | 24 / 24 |
+| 0 → 1 | D2_dp | 32 / 32 | 24 / 24 |
+| 0 → 20 | D2_b | 29 / 32 | 24 / 24 |
+| 0 → 21 | D1_e | 28 / 32 | 20 / 24 |
+| 1 → 0 | D3_f | 32 / 32 | 22 / 24 |
+| 1 → 20 | D2_a | 32 / 32 | 24 / 24 |
+| 1 → 21 | D1_b | 31 / 32 | 24 / 24 |
+| 20 → 0 | D2_g | 32 / 32 | 24 / 24 |
+| 20 → 1 | D2_f | 32 / 32 | 22 / 24 |
+| 20 → 21 | D1_a | 32 / 32 | 24 / 24 |
+| 21 → 0 | D1_c | 30 / 32 | 24 / 24 |
+| 21 → 1 | D1_g | 31 / 32 | 24 / 24 |
+| 21 → 20 | D1_f | 32 / 32 | 24 / 24 |
+| 7 → 20 | D2_d | 29 / 32 | 24 / 24 |
+| 0 → 7 | AUX3 | 28 / 32 | 20 / 24 |
+| 1 → 7 | D3_e | 30 / 32 | 18 / 24 |
+| 21 → 7 | D3_d | 29 / 32 | 24 / 24 |
+
+A táblázat azt mutatja, hogy a 20 jelöltből mind a 20 esetében az adott LED a megfelelő irányított párt tartalmazó állapotokban ismét megjelent. Az öt-GPIO-s mérésben páronként 32, a négy-GPIO-s mérésben páronként 24 olyan állapot van, ahol a pár HIGH→LOW feltétele fennáll. A címke néhány esetben kevesebb ilyen állapotban jelent meg, illetve néhány címke más állapotokban is felbukkant; ezért ez nem tökéletes, minden helyzetben kizárólagos kapcsolat.
+
+**Ez a 4- és 5-GPIO-s nyers adat a 20 pár-hozzárendelést erősen támogatja.** Különösen fontos, hogy a D1_f GPIO21→GPIO20 kapcsolat a 180-as mérésben 32/32, a 210-esben 24/24 megfelelő párállapotban megjelent. Ez összhangban van a célzott 30-as párteszt 30. lépésével és a 62 állapotú korábbi elemzéssel.
+
+### 2. A több-GPIO-s állapotok előrejelzése a 20 párból
+
+A következő próbában minden 4- és 5-GPIO-s állapothoz kiszámítottam a benne aktív összes irányított HIGH→LOW párt, és ezek 20 ismert LED-jelöltjének unióját hasonlítottam össze a teljes, egyidejűleg feljegyzett LED-halmazzal. Nem karakterenként, hanem a teljes kijelzővektort kezeltem.
+
+| Mérés | Pontosan egyező teljes LED-halmaz | Mért elemek mind az előrejelzésben | Előrejelzett elemek mind a mérésben | Címke-előfordulások precíziója | Visszahívás | Jaccard |
+|---|---:|---:|---:|---:|---:|---:|
+| 5 aktív GPIO, 180 állapot | 160 / 180 | 164 / 180 | 160 / 180 | 96,3% | 96,9% | 93,3% |
+| 4 aktív GPIO, 210 állapot | 191 / 210 | 191 / 210 | 194 / 210 | 95,8% | 95,0% | 91,3% |
+
+A 180-as adatsorban 636 mért LED-címke-előfordulásból 616-ot, a 210-esben 484-ből 460-at lefed a 20 párból számított unió. Ez erős bizonyíték arra, hogy a többvonalas állapotokban megjelenő LED-ek nagy része a 20 irányított párkapcsolat egyidejű aktiválásával magyarázható.
+
+Ez **nem** jelenti azt, hogy az eredeti kontroller minden időpillanatban csak egy párt kapcsol. Épp ellenkezőleg: a többvonalas mérésekben több HIGH és több LOW vonal aktív egyszerre, ezért egy állapotban több irányított pár is fennállhat, és több LED világíthat együtt. A több-LED-es eredmények tehát önmagukban nem cáfolják a páronkénti elektromos LED-hálózatot; a párok uniója sokkal jobban magyarázza őket, mint az a feltételezés, hogy egy állapotnak csak egyetlen LED-et szabadna adnia.
+
+### 3. A 60 állapotú, három-GPIO-s mérés orderfüggetlen ellenőrzése
+
+A 60 soros adat dokumentált tesztterve 20 három-GPIO-csoport és csoportonként 3 polaritás: egy HIGH, két LOW, a többi négy scan GPIO Hi-Z. Ez matematikailag lefedi mind a 60 lehetséges „egy forrás HIGH, két különböző nyelő LOW” konfigurációt (6 × C(5,2) = 60).
+
+Mivel a pontos, lépésenkénti három-GPIO firmware-sorrend nem áll rendelkezésre a jelenlegi `main` fában, nem állítok fel hamis step→GPIO táblázatot. Ehelyett a 60 mért LED-halmaz multihalmazát hasonlítottam a 20 pár-hozzárendelésből előálló mind a 60 lehetséges kombináció multihalmazához, sorrendtől függetlenül.
+
+- Mért eloszlás: 6 üres, 27 egy-LED-es, 27 két-LED-es állapot.
+- A 20 párból előrejelzett eloszlás: 7 üres, 26 egy-LED-es, 27 két-LED-es állapot.
+- A 60 eredményből **55 teljes LED-halmaz előfordulásszáma egyezik** a párokból előrejelzett multihalmazzal.
+
+Az öt eltérés kicsi, de valós: az AUX1 és AUX2 egyszeri előfordulásszám-eltérése, a D1_c/D1_g és D1_c/D2_d kombinációk eltérései, valamint egy D2_e címke, amelyet a 20 páros modell nem tartalmaz. Ez az eredmény erős, de nem tökéletes megerősítés; a hiányzó firmware-sorrend miatt csak multihalmaz-szinten értelmezhető.
+
+### 4. A két 30-as párteszt közötti ellentmondás
+
+A korábbi `2026-12-02_pair_scan_30.csv` és a későbbi `2026-12-02_targeted_pair_isolation_30.csv` soronkénti összevetése:
+- 19 / 30 lépésben pontosan ugyanaz a címke vagy státusz szerepel;
+- a korábbi CSV 28 pozitív címkéjéből 9 olyan van, amely a későbbi célzott tesztben nem reprodukálódott;
+- a későbbi CSV 20 lépésben tartalmaz címkét, 10 lépésben viszont üres a címke és a `special` mező is;
+- a 30. lépésben a korábbi `none` helyett a célzott teszt D1_f-et rögzített.
+
+Ez a különbség **nem magyarázható bizonyítottan** pusztán a halvány LED-ekkel. A felhasználó megfigyelése szerint a halvány fények száma nem volt nagy. Ezért a régi 30-as teszt 9 nem reprodukált pozitív címkéjét bizonytalan, esetleg mérési körülményhez vagy megfigyelési küszöbhöz kötődő eredményként kell kezelni, nem szabad mindet valós pár-hozzárendelésnek tekinteni.
+
+A korábbi 30-as teszt különösen gyanús része, hogy ugyanazt a D3_dp címkét négy különböző irányított párhoz, a D3_c címkét pedig két különböző párhoz rendelte. Ez nem illeszkedik az egy LED–egy irányított pár egyszerű modelljéhez. Ezzel szemben a célzott párteszt 20 pozitív címkéje megfelel a 62 állapotból korábban levezetett 16 teljes + 4 közel teljes párkapcsolatnak. A 10 üres rekord azonban nem explicit `none`, ezért nem tekinthető bizonyított negatív mérésnek.
+
+### 5. Mit mondanak az eredeti kontroller hullámformái?
+
+A 35,6 °C-os, COOL ON és COOL BLINK állapotban rögzített két 49 152 mintás felvétel:
+- 30, illetve 31 különböző hétbites GPIO-maszkot tartalmaz;
+- a becsült ismétlődő ciklus 4 014,6 és 4 013,5 µs (kb. 249,1 Hz);
+- a CH5 mindkét felvételben végig LOW;
+- a gyakori `0x2F` állapotban CH1, CH2, CH3, CH4 és CH6 egyszerre HIGH, CH5 és CH7 LOW;
+- a `0x40` állapotban csak CH7 HIGH;
+- a `0x22` (CH2 + CH6 HIGH) impulzusok medián szélessége 100 µs, kb. 4 ms-onként ismétlődnek COOL ON alatt, COOL BLINK alatt pedig kb. 253–257 ms-os szünetek jelennek meg.
+
+Ez a hullámforma **nem egy olyan eredeti vezérlőt mutat, amely egyszerre csak egy HIGH és egy LOW kimenetet használ, a többi négy vonalat pedig Hi-Z-ra teszi**. A kontroller időben változó, többvonalas logikai maszkokat használ. A 21.8/21.9 és 22.1/22.4 felvételek korábban periodusonként külön illesztett fázisprofil-elemzése is stabil, kb. 4,011 ms-os, 249 Hz-es scan-komponenst mutatott; a tizedesjegy változásakor a fázisprofilban lokalizált CH4-eltérés jelent meg.
+
+A hullámformákból GPIO-irány és Hi-Z állapot nem olvasható ki, ezért a logikai maszk nem árulja el önmagában, hogy egy vonal éppen OUTPUT HIGH, OUTPUT LOW vagy INPUT/Hi-Z volt-e. A 0x2F ezért nem közvetlen LED- vagy pinout-bizonyíték, de erős bizonyíték a többvonalas, időben multiplexelt vezérlési mintára.
+
+### 6. Módosított műszaki következtetés
+
+A korábbi „Charlieplexing-szerű” megállapítást pontosítani kell:
+
+1. **A kijelző elektromos hálózata erősen kompatibilis egy irányított GPIO-pár alapú LED-mátrixszal.** A 20 ismert párkapcsolat a 60-as teszt 55/60 kombinációját, a 180-as teszt címkéinek 96,9%-át, a 210-es teszt címkéinek 95,0%-át magyarázza.
+2. **Az eredeti kontroller nem egyszerűen egyetlen párt kapcsolgat.** A hullámformák többvonalas, ismétlődő, kb. 4 ms-os scan-ciklust mutatnak. Egy adott fázisban több HIGH és több LOW vezeték is jelen lehet, így egyszerre több irányított LED-út aktiválódhat.
+3. A legjobb jelenlegi modell tehát: **irányított párkapcsolatokból álló LED-hálózat, amelyet az eredeti kontroller többvonalas, időben multiplexelt maszkokkal hajt meg**. Ez pontosabb, mint az „egy LED = egy pár, és a kontroller mindig csak egy párt kapcsol” leegyszerűsítés.
+4. A 20 ismert pár nem a teljes kijelző pinoutja. A további 10 irányított pár, a hiányzó kijelzőelemek, a státuszjelzők és a CH5 szerepe továbbra is nyitott kérdés.
+5. A régi 30-as párteszt eltérései valós adatminőségi problémát jelentenek; a halvány fények lehetséges tényezők, de nem tekinthetők bizonyított teljes magyarázatnak.
+6. Az eredeti STC1000 hét vezetéke a korábbi ESP32-es mérések alatt csatlakoztatva maradt. Ezért a páros összefüggések a jelenlegi összekötött rendszerben erősen reprodukálódó viselkedést írnak le, de a kijelző leválasztott belső kapcsolását még nem bizonyítják véglegesen.
+
+### 7. Következő munka – új firmware nélkül
+
+1. A 20 párból építsünk szoftveres logikai modellt, amely bármely hatbites GPIO-maszkra előállítja a várható LED-halmazt.
+2. A 62 állapotú teljes CSV-t archiváljuk a repóba, hogy a 16 teljes és 4 közel teljes kapcsolat reprodukálható legyen.
+3. A régi 30-as párteszt 9 nem reprodukált pozitív címkéjét tartsuk külön bizonytalan listán; ne írjuk át őket és ne használjuk őket a fő modellben.
+4. Az eredeti hullámformák időbeli maszkjait a 20 pár modelljével vessük össze. Mivel a CSV nem tartalmaz GPIO-irányt, a következő lépés a fázisok és a lehetséges kimeneti állapotok óvatos értelmezése, nem újabb statikus párteszt.
+5. Új aktív hardveres tesztet ne futtassunk addig, amíg az eredeti kontroller kimeneteinek elektromos leválasztása vagy bizonyított nagyimpedanciás állapota nincs megoldva.
+
