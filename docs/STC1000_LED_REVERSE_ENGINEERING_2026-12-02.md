@@ -2082,3 +2082,72 @@ A 42-es CSV mind a hat CH5-forrású irányt `none`-ként címkézi, míg a kés
 - A legvalószínűbb vizsgálati probléma most nem a CSV-k sorrendje, hanem a tesztkörnyezetek elektromos különbsége: eredeti STC-vezérlő leválasztása/Hi-Z állapota, a panel más áramútjai, valamint a meghajtási időzítés és fényerő-küszöb. Ezek közül a jelenlegi adatok egyiket sem bizonyítják külön.
 
 **Biztonsági korlát:** további meghajtásos teszt előtt az eredeti STC-vezérlő kimeneteit le kell választani vagy igazolt Hi-Z állapotba kell hozni. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 µs / 5% legyen. Az adatelemzéshez most nem szükséges új hardveres próba.
+
+
+## Eredeti hullámformák: 4,011 ms-os ismétlődő ciklus és a D3 részleges fázisdekódolása – 2026-12-02
+
+Ez az elemzés már nem a mesterséges GPIO-pár meghajtásokból, hanem közvetlenül az eredeti STC1000 működése közben rögzített digitális hullámformákból indul ki.
+
+### Felhasznált felvételek
+
+- 11 felvétel az `analysis/phase-diff-diagnostics` ágon: 10.0, 20.9, 21.3, 21.4, 21.8, 21.9, 22.0, 22.1, 22.2, 22.4 és 35.4 °C címkékkel; 24 576 minta/felvétel, 50 µs névleges mintaköz.
+- Két további 35.6 °C-os felvétel a `main` ágon: `stc1000_capture_35_6.csv` és `stc1000_capture_35_6_v2.csv`; 49 152 minta/felvétel, 25 µs medián és átlagos mintaköz, 13–39 µs közötti mintaköz-ingadozással.
+- Mind a 13 felvételben CH5 végig LOW.
+
+### 1. Az eredeti vezérlő ismétlődő ciklusa
+
+A hét bites állapotvektorok 80 fázisrekeszbe hajtogatásával (a tényleges `Time_us` időbélyegek felhasználásával, nem egyszerű `sample_index % 80` szerint) a következő periódusok adódnak:
+
+| Adatcsoport | Becsült periódus | Fázisstabilitás |
+|---|---:|---:|
+| 11 db, 50 µs-os felvétel | 4010.7–4011.8 µs | 84.8–88.5% |
+| 35.6 °C, 25 µs-os felvételek | 4013.5 és 4014.6 µs | 88.67 és 89.48% |
+
+Az összesített tartomány körülbelül **4.011–4.015 ms**, azaz **248.9–249.3 Hz**. A 35.6 °C-os két felvétel fázisprofilja egymással 99.73%-os súlyozott bit-hasonlóságot és 99.05%-os pontos állapot-egyezést ad körfázis-illesztés után.
+
+**Fontos korrekció:** a 4 000 µs-os, pontosan 80 mintás illesztés nem a valódi ciklus. A tényleges periódus kb. 80.23 darab 50 µs-os minta, ezért a fázis a mintarácshoz képest ciklusról ciklusra elcsúszik. A 16.05 ms, 20.05 ms és 36.1 ms körüli autokorrelációs csúcsok a kb. 4.011 ms-os ciklus 4-szeres, 5-szörös, illetve 9-szeres környezetében jelennek meg; nem önálló, elsődleges ciklusként kell kezelni őket.
+
+A 80 fázisrekeszes móduszprofil átlagos stabilitása 84.8–89.5%, vagyis a felvételekben van egy erősen ismétlődő, időben rendezett vezérlési ciklus. Ez már tényleges, eredeti vezérlőből származó időzítési szerkezet, nem a GPIO-pár tesztekből kikövetkeztetett hipotézis.
+
+### 2. Első részleges dekódolás: a jobb oldali kis számjegy (D3)
+
+A fájlnevekben szereplő hőmérsékleti tizedesjegyeket a szokásos 7-szegmenses mintákkal összevetve a 12 különböző felvétel azonos fázisablakokban ismétlődő, szegmensállapottal egyező jeleket mutat. A profilokat körfázis-eltolással közös referenciához igazítottuk. A fázisindexek 80 rekeszre vonatkoznak; egy rekesz kb. 50 µs. A 0. fázis a közös illesztési referencia, nem abszolút hardveres cikluskezdőpont.
+
+| D3 szegmens | Fázisrekeszek | Jel | Egyezés a 12 felvételen |
+|---|---:|---|---:|
+| a vagy d | 0 | CH3 HIGH | 12/12 az elvárt állapot |
+| a vagy d | 7–8 | CH6 és CH7 HIGH | 12/12 az elvárt állapot |
+| e | 9–10 | CH4 HIGH | 12/12 |
+| f | 12–13 | CH4 HIGH | 12/12 |
+| g | 14–15 | CH4 HIGH | 12/12 |
+
+Az e/f/g megfeleltetés különösen erős: a CH4 a megfelelő fázisablakban pontosan akkor HIGH, amikor az adott szegmens a kijelzett tizedesjegyben világít, és LOW, amikor nem. Példák:
+- 0: e és f aktív, g inaktív.
+- 1: e, f, g mind inaktív.
+- 2: e és g aktív, f inaktív.
+- 3: csak g aktív ezek közül.
+- 4: f és g aktív.
+- 6 és 8: e, f és g aktív.
+- 9: f és g aktív, e inaktív.
+
+Az a/d jelölés szándékosan közös: a vizsgált számjegyek között nincs 7-es, amelynél az a és d szegmens eltérő állapotú lenne. Ezért a két fázisablak külön a-hoz és d-hez rendelése még nem bizonyított, csak az, hogy mindkettő ugyanazt a jelenlegi adatkészletben közös a/d állapotmintát követi.
+
+A D3 b és c szegmenséhez még nincs megbízható, kizárólag a tizedesjegyhez rendelhető fázisablak. A 59–63. fázis környékén látható eltérések több kijelzett számjeggyel is összefügghetnek, ezért ezeket nem szabad jelenleg D3-b vagy D3-c jelként rögzíteni.
+
+### 3. Mit bizonyít ez, és mit nem?
+
+1. Az eredeti vezérlő nem véletlenszerűen változtatja a hét vezetéket: kb. 249 Hz-es, stabil, ismétlődő fázisszerkezete van.
+2. A ciklus bizonyos fázisablakaiban a hét bites állapotvektor reprodukálhatóan változik a kijelzett D3 tizedesjegy szegmensképével. A CH4 9–15. fázisablakai az e/f/g szegmenseket 12 felvételen hibátlanul követik.
+3. Ez az első közvetlen bizonyíték arra, hogy a kijelzett számjegy információja a passzívan rögzített eredeti hullámformában, időbeli fázisok szerint kódolva van. Ez lényegesen közelebb visz az elektromos leolvasáshoz, mint a korábbi mesterséges LED-gyújtási párok.
+4. Ez még nem teljes dekóder: D3 a/d nem különíthető el 7-es minta nélkül; D3 b/c és a két nagy számjegy (D1/D2) teljes fázistérképe nincs lezárva.
+5. A logikai analizátor továbbra sem különbözteti meg az aktív LOW meghajtást a Hi-Z állapottól. A mostani eredmény a digitális jelsorozat időbeli kódolását fejti vissza, nem az elektromos kimeneti irányokat vagy az áramutakat.
+
+### 4. Következő elemzési feladat
+
+A további passzív elemzés célja a már azonosított 4.011–4.015 ms-os ciklus többi fázisablakának szétválasztása:
+- D3 b/c fázisainak megtalálása a több számjegyet érintő változások kizárásával.
+- D2 (második nagy számjegy) fázisablakainak feltérképezése.
+- D1 (első nagy számjegy) fázisablakainak feltérképezése.
+- A kapott részdekóderek összeillesztése a teljes, egyszerre értékelt háromjegyű kijelzőképpé.
+
+Nem indítunk újabb véletlenszerű GPIO-pár tesztet. A következő lépés a már meglévő eredeti hullámformák fázisprofiljainak célzott, számjegyhelyenkénti elemzése.
