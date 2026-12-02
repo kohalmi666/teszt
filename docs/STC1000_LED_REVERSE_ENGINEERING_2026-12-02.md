@@ -894,3 +894,49 @@ A munka a `kohalmi666/teszt` repó `main` ágán vezetett dokumentációban foly
 5. Ezután frissíteni a CH4 szerepének bizonyossági szintjét, és összevetni a közös meghajtóvonal, tizedespont és más multiplex-fázis hipotéziseket.
 
 Minden további elemzési válasz végén kötelező megnevezni az elvégzett munkát, a következő konkrét munkafolyamatot, és megkérdezni, hogy az aktuális eredményt commitoljam-e. Minden jóváhagyott commit dokumentációjába kerüljön bele a teljes folytatási kontextus, az aktuális repo/ág/fájlok, a bizonytalanságok és a következő feladat.
+
+
+## Korrekció: fázisprofilok külön-külön becsült periódussal – 2026-12-02
+
+A négy 21.x/22.x felvétel újraellenőrzésekor kiderült, hogy az előző, kiegészítő számításban hibásan ugyanazt a 4 011,7 µs periódust használtam mind a négy CSV-hez. Ez a közel azonos, de nem teljesen azonos ciklusidők mellett hamis fázisrekesz-eltéréseket hozott létre. A korábbi kiegészítő szakaszban közölt 8/80 és 13/80 eltérő rekesz, valamint a több csatornát érintő XOR-eredmény **érvénytelen, azt nem szabad használni**.
+
+A helyes eljárás: minden CSV-hez a saját, külön becsült ciklusidőt használni, utána a két fázisprofilt körkörösen illeszteni. A repo fő visszafejtési jegyzetében rögzített periódusok:
+- 21,8: 4 011,4 µs
+- 21,9: 4 011,0 µs
+- 22,1: 4 011,8 µs
+- 22,4: 4 010,9 µs
+
+A nyers CSV-k újbóli, külön periódussal végzett ellenőrzése a következő eredményt adta:
+
+| Összehasonlítás | Bit-hasonlóság | Pontos módusz-egyezés | Eltérő rekesz | Egyetlen móduszmaszk-változás |
+|---|---:|---:|---:|---|
+| 21,8 → 21,9 | 99,61% | 97,24% | 2/80 | 0x08 → 0x00 |
+| 22,1 → 22,4 | 99,06% | 93,41% | 5/80 | 0x00 → 0x08 |
+
+A két párban a móduszprofil eltérése kizárólag CH4-et érinti. A 21,8→21,9 párnál két egymás melletti rekeszben 0x08 tűnik el (konfidencia 97,1% és 94,1%); a 22,1→22,4 párnál öt egymás melletti rekeszben 0x08 jelenik meg (konfidencia kb. 73–99%). Ez egyezik a STC1000_REVERSE_ENGINEERING.md korábban dokumentált eredményével.
+
+**Fontos statisztikai különbség:** a teljes nyers CSV-k csatornánkénti HIGH-kitöltési százaléka több vonalon is kismértékben változik, de ez nem azonos a külön periódusokkal illesztett, 80 rekeszes móduszprofil XOR-eltérésével. A „csak CH4 változik” állítás kizárólag a két pár fázisillesztett móduszprofiljának eltérésére vonatkozik; nem állítja, hogy a nyers minták összes csatorna-kitöltése teljesen azonos.
+
+### A CH4-eredmény helyes értelmezése
+
+Ez a két kontrollpár valóban erősíti, hogy a CH4-hez kapcsolódó fázisablak együtt változik a tizedesjegy változásával:
+- 8 → 9 esetén a szabványos hétszegmenses mintából az e szegmens kialszik, és a CH4-es móduszablak eltűnik.
+- 1 → 4 esetén az f és g szegmens bekapcsol, és a CH4-es móduszablak megjelenik.
+
+Ez azonban **nem bizonyítja**, hogy CH4 közvetlenül az e, f vagy g szegmens vezetéke. Sokkal óvatosabb és jelenleg helyesebb állítás: CH4 egy olyan közös elektromos meghajtási/scan-fázis része, amelynek aktivitása együtt változik a tizedesjegy szegmensmintájával. A három karakter, a négy pont és a státuszjelzők együttes képe továbbra is a végső megfeleltetés alapja.
+
+### A kombinációs tesztfájlok elérhetőségének ellenőrzése
+
+A main, analysis/phase-diff-diagnostics és analysis/v3-capture-series ágak aktuális fájlfájában ellenőriztem a korábbi dokumentációban hivatkozott measurements/2026-12-02_pair_scan_30.csv, triple_scan_60.csv, four_gpio_210.csv és five_gpio_180.csv útvonalakat. Ezek a CSV-fájlok az ellenőrzött ágak jelenlegi fájlfájában nem találhatók; GitHub fájlkereséssel sem voltak visszakereshetők. A main gyökerében viszont elérhető a stc1000-led-map.csv (42 soros korai tesztadat), valamint az esp32c3_led_mapper/esp32c3_led_mapper.ino aktuális 180 lépéses, öt aktív GPIO-s firmware-e. A korábbi 30/60/210/180 teszteredmények részletes összefoglalói a dokumentációban megvannak, de a nyers 30/60/210/180 CSV-kre most nem lehet közvetlenül hivatkozni.
+
+A 180 lépéses firmware sorrendje a kódból visszaállítható: a hat scan GPIO {6,7,0,1,20,21}; hat blokkban mindig egy GPIO marad Hi-Z; minden blokkban a másik öt GPIO összes 30 vegyes HIGH/LOW mintája fut. A blokkindex a kihagyott GPIO sorrendje, a blokkon belüli öt bites maszk a megmaradó GPIO-k sorrendjét követi. A stc1000-led-map.csv 42 sora azonban nem ehhez a 180 lépéses futáshoz tartozik, ezért a két adatsort nem szabad összekeverni.
+
+### Következő munkafolyamat – frissítve
+
+1. A main ágon elérhető stc1000-led-map.csv 42 sorát összekapcsolni az eredeti, hét GPIO-t használó korai pair-scan firmware pontos lépéssorrendjével; a firmware korábbi commitjait szükség esetén a Git-előzményekből kell visszakeresni.
+2. A 30 irányított párra vonatkozó, dokumentációban szereplő jelölt-hozzárendeléseket külön táblában tartani a 42 soros korai mérés címkéitől és a 180 lépéses öt-GPIO-s teszt sorrendjétől.
+3. A jelenleg nem elérhető 60/210/180 nyers CSV-k helyett csak a dokumentált összesítéseket használni; ha a felhasználó később feltölti vagy újra commitolja ezeket a nyers fájlokat, akkor a teljes kombinációs mátrixot újra kell számolni.
+4. A három számjegy, a pontok és a státuszjelzők teljes célvektorát használni. Másik karakterben szükséges szegmens nem számít téves felvillanásnak.
+5. A CH4-et továbbra is erős, tizedesjegy-változással korreláló közös meghajtási fázisjelöltként kezelni, nem közvetlen szegmens-hozzárendelésként.
+
+Új beszélgetésben ezt a korrekciós szakaszt kell elsődlegesnek tekinteni a korábbi, hibás közös periódussal számolt kiegészítő táblázattal szemben.
