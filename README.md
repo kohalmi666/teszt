@@ -68,11 +68,29 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 
 ## Kijelzőszegmensek azonosításának állapota – 2026-12-02
 
-- **Biztosan fizikai LED-szegmenshez rendelt CH-kombináció: 0.**
-- A Library-ben található `20261202_073903.jpg` fotón egy világító szegmens látható, de a fotó önmagában nem rendeli hozzá ezt a hét csatorna egyik konkrét időbeli kombinációjához sem.
-- A kb. 4,011 ms-os multiplexciklus és a hét csatorna hullámformái ismertek; ezekből önmagukban még nem állapítható meg a fizikai szegmens.
-- A következő mérésnél a kijelzőfotót és a hétcsatornás felvételt azonos időpillanathoz kell kötni, majd kontrolláltan egyesével változtatni a kijelzett szegmenseket/állapotokat.
-- A „kombináció” számlálásába csak olyan minta kerülhet be, amelynél a CH1–CH7 állapot és a ténylegesen világító fizikai szegmens vagy ikon egyértelműen össze van párosítva.
+A `stc1000-led-map.csv` fájl a repó gyökerében található; a mapper sketch a `esp32c3_led_mapper/esp32c3_led_mapper.ino` útvonalon van.
+
+A CSV 42 tesztlépést tartalmaz. Ezek közül 20 lépésben van legalább egy kiválasztott kijelzőelem. A kiválasztott elemek között 18 különböző fizikai kijelzőelem szerepel; a `D3_dp` három lépésben is ismétlődik.
+
+### Azonosított elemek (18)
+
+- 1. számjegy: `D1_a`, `D1_b`, `D1_c`, `D1_e`, `D1_f`, `D1_g`, `D1_dp` (7/8)
+- 2. számjegy: `D2_a`, `D2_b`, `D2_d`, `D2_f`, `D2_g`, `D2_dp` (6/8)
+- 3. számjegy: `D3_d`, `D3_e`, `D3_f`, `D3_dp` (4/8)
+- Állapotjelző: `COOL` (1/5)
+
+### Még nem azonosított elemek (11)
+
+- 1. számjegy: `D1_d`
+- 2. számjegy: `D2_c`, `D2_e`
+- 3. számjegy: `D3_a`, `D3_b`, `D3_c`, `D3_g`
+- Állapotjelzők: `unit_C`, `unit_F`, `HEAT`, `SET`
+
+Összesen 29 kattintható kijelzőelem van a mapper felületén (3 × 8 számjegyelem és 5 állapotjelző), ebből 18 azonosított és 11 hiányzik.
+
+Fontos: a CSV üres `selected_elements` mezői nem tartalmaznak pozitív azonosítást. Ezeket nem számoljuk az azonosított elemek közé; önmagukban nem bizonyítják, hogy az adott lépésben fizikailag semmi nem világított.
+
+A következő feladat a fennmaradó 11 elem célzott azonosítása. A korábbi „0 azonosított elem” állapot elavult, a mapper CSV eredményei ezt felülírják.
 
 ## Megjegyzés
 
