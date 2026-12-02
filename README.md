@@ -71,11 +71,11 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 A Library `/images/kijelzo.webp` képét megvizsgáltuk. A kijelző tényleges geometriája:
 - két nagy, bal oldali hét szegmenses számjegy;
 - egy kisebb, jobb oldali hét szegmenses számjegy;
-- három számjegyhez tartozó tizedespont: az első és második nagy számjegy között felül, a második után alul, valamint a kisebb harmadik után alul; továbbá a °C jelzés pontja ettől különálló fizikai szegmens, a C betűtől balra és feljebb;
+- négy számjegyhez tartozó pont: az első nagy számjegy után két külön pont található (egy felső pont és egy alsó tizedespont), a második nagy számjegy után egy alsó tizedespont, valamint a kisebb harmadik számjegy után egy alsó tizedespont; továbbá a °C jelzés pontja ettől különálló fizikai szegmens, a C betűtől balra és feljebb;
 - négy külön bal oldali jelző (két kis kör felül, egy vízszintes téglalap középen, egy kör alul);
 - jobb felül külön C betű és attól messze balra/feljebb egy külön fokpont.
 
-A mapper SVG-ábráját ehhez igazítottuk. A négy bal oldali jelző ideiglenes `AUX1`–`AUX4` neveket kapott, mert a fotó alakjukat mutatja, de a funkciójukat még nem bizonyítja. A kijelzőfotó alapján tehát 3×7 szegmens + 3 számjegy-tizedespont + 1 külön Celsius-fokpont + 4 AUX + 1 C betű = 30 külön megfigyelhető elem.
+A mapper SVG-ábráját ehhez igazítottuk. A négy bal oldali jelző ideiglenes `AUX1`–`AUX4` neveket kapott, mert a fotó alakjukat mutatja, de a funkciójukat még nem bizonyítja. A kijelzőfotó alapján tehát 3×7 szegmens + 4 számjegyhez tartozó pont (köztük az első számjegy utáni felső és alsó pont) + 1 külön Celsius-fokpont + 4 AUX + 1 C betű = 31 külön megfigyelhető elem.
 
 ## LED mapper – második mérési kör
 
@@ -121,3 +121,12 @@ A következő feladat a fennmaradó 11 elem célzott azonosítása. A korábbi �
 ## Megjegyzés
 
 A régi mintafájlok eltávolítása nem törli a korábbi Git-előzményeket. A régi adatok a korábbi commitokban továbbra is elérhetők lehetnek.
+
+
+## Első nagy számjegy utáni kettős pont – 2026-12-02
+
+A kijelzőfotó pontosítása alapján az első nagy számjegy után nem egy, hanem két különálló pont van: egy felső pont és egy alsó tizedespont. A mapperben ezek külön azonosítók:
+- `D1_topdot` – felső pont az első nagy számjegy után;
+- `D1_dp` – alsó tizedespont az első nagy számjegy után.
+
+A második nagy számjegy utáni alsó pont `D2_dp`, a harmadik kis számjegy utáni alsó pont `D3_dp`. Így négy számjegyhez tartozó pont és a külön Celsius-fokpont szerepel a rajzon; a teljes fizikai elemkészlet 31 elem. A felső és alsó pontot a GPIO-mérésben külön kell azonosítani.
