@@ -632,3 +632,12 @@ Ez a közvetlen fizikai megfigyelés azt jelenti, hogy a CH4→CH5 irány legal�
 **Bizonyossági megjegyzés:** a D1_g az észlelt fizikai hely alapján azonosított szegmens. Ez még nem bizonyítja, hogy a CH4→CH5 kizárólag D1_g-t kapcsol, illetve hogy más kijelzőállapotban nincs további LED ugyanazon a párkapcsolaton.
 
 **Következő mérési javaslat:** ugyanazt a CH4→CH5 párt változatlan beállítással ismételd meg, és a teljes háromjegyű kijelzőt figyeld, különösen a halvány LED-eket. Ne változtass egyszerre a polaritáson és az impulzusidőn; a mostani D1_g megfigyelést rögzítsük stabilan, mielőtt új elektromos beállítást próbálunk.
+
+
+## CH4→CH5 ismételt próba – teljesen sötét kijelző (2026-12-02)
+
+A korábbi, egyszeri „halvány D1_g” megfigyelés után a felhasználó változatlan CH4 / GPIO1 HIGH → CH5 / GPIO10 LOW beállítással újra mérte a párt. Az új visszajelzés: **a kijelző teljesen sötét**.
+
+Ezért a korábbi halvány D1_g észlelés jelenleg nem reprodukálható. A CH4→CH5 párt nem tekintjük bizonyított D1_g-meghajtásnak, és nem rendeljük hozzá megbízhatóan egyetlen LED-hez sem. A régebbi CSV „multiple” annotációja és a változóan észlelt halvány fények mellett a pár eredménye **bizonytalan / nem reprodukálható**.
+
+Következő lépésként ne változzon egyszerre több meghajtási paraméter. A sötét ismétlés rögzítése után a párt csak kontrollált, egyváltozós vizsgálatban érdemes tovább tesztelni; a GPIO-k és az eredeti vezérlő közötti elektromos biztonsági feltételek maradjanak érvényben.
