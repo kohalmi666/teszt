@@ -66,6 +66,17 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 4. A kijelzőszegmensek és státuszjelzők kísérleti azonosítása.
 5. Csak a fenti lépések után külön számjegy- és állapotdekóder kialakítása.
 
+## Valós kijelzőfotó alapján pontosított előlap – 2026-12-02
+
+A Library `/images/kijelzo.webp` képét megvizsgáltuk. A kijelző tényleges geometriája:
+- két nagy, bal oldali hét szegmenses számjegy;
+- egy kisebb, jobb oldali hét szegmenses számjegy;
+- három tizedespont: az első és második nagy számjegy között felül, a második és a kisebb harmadik között alul, valamint a harmadik után alul;
+- négy külön bal oldali jelző (két kis kör felül, egy vízszintes téglalap középen, egy kör alul);
+- jobb felül a °C jelzés.
+
+A mapper SVG-ábráját ehhez igazítottuk. A négy bal oldali jelző ideiglenes `AUX1`–`AUX4` neveket kapott, mert a fotó alakjukat mutatja, de a funkciójukat még nem bizonyítja. A kijelzőfotó alapján tehát 3×7 szegmens + 3 tizedespont + 4 AUX + °C = 29 külön megfigyelhető elem.
+
 ## LED mapper – második mérési kör
 
 A mapper első verziója 7 GPIO-vonal összes irányított párját próbálta: 7 × 6 = 42. Ez matematikailag teljes a kétvezetékes, irányított LED-meghajtási párokra, de nem bizonyítja, hogy a fizikai kijelző minden szegmense ebben a modellben, a korábbi időzítéssel láthatóvá válik.
