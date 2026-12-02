@@ -601,3 +601,20 @@ A 2026-12-02-i tesztfirmware a `esp32c3_stc1000_display_test/esp32c3_stc1000_dis
 - A teszt kézzel indítható és azonnal leállítható; leállításkor mind a hét GPIO Hi-Z.
 - Fontos: a VCC/GND felé mért megaohmos ellenállás önmagában nem bizonyítja a LED-ek soros áramkorlátozását. A kijelzővonalakat az eredeti vezérlő kimeneteiről elektromosan le kell választani / garantáltan Hi-Z állapotba kell hozni, különben kimeneti ütközés lehetséges.
 - Ez diagnosztikai GPIO-párteszt, nem végleges szegmens-hozzárendelés és nem hőmérséklet-dekóder.
+
+
+## Eredeti LED mapper – valódi GPIO-meghajtás (2026-12-02)
+
+Az eredeti `esp32c3_led_mapper/esp32c3_led_mapper.ino` firmware át lett alakítva tényleges elektromos LED-pártesztre; nem készült külön tesztprogram a mapper helyett.
+
+- GPIO-sorrend: CH1..CH7 = `{6, 7, 0, 1, 10, 20, 21}`.
+- A 42 lépés a hét vonal összes irányított, önmagát kizáró párját járja be (7 × 6).
+- Az adott lépés forrásvezetéke HIGH, nyelővezetéke LOW; a maradék öt GPIO bemenet/Hi-Z.
+- Meghajtás: 1 ms bekapcsolás / 10 ms periódus (10% kitöltés).
+- A böngészős Előző/Következő léptetés a megfelelő GPIO-párt ténylegesen aktiválja.
+- Külön GPIO STOP gomb és `/api/stop` végpont állítja le a meghajtást; ilyenkor mind a hét vonal Hi-Z.
+- Induláskor mind a hét vonal Hi-Z; a firmware nem inicializál soros portot és nem végez soros kommunikációt.
+- Wi-Fi AP: SSID `STC1000-LED-Mapper`, jelszó `stc1000test`, kezelőfelület `http://192.168.4.1`.
+- A mapper kézi LED-jelölései és JSON/CSV exportja megmaradtak.
+
+**Hardveres óvintézkedés:** az eredeti STC vezérlő kimeneteit a teszt idejére le kell választani a hét kijelzővonalról, vagy garantáltan nagyimpedanciás állapotba kell hozni. A VCC/GND felé mért nagy ellenállás önmagában nem igazolja az áramkorlátozó ellenállás meglétét. Első bekapcsoláskor ellenőrizd az áramfelvételt és a melegedést. A firmware forrása GitHubra frissítve; fizikai hardvertesztről még nincs visszajelzés.
