@@ -490,3 +490,58 @@ Az eredeti STC1000 hét GPIO-vezetéke mindhárom mérés alatt csatlakoztatva m
 A CSV-k: [60](measurements/2026-12-02_triple_scan_60.csv), [210](measurements/2026-12-02_four_gpio_210.csv), [180](measurements/2026-12-02_five_gpio_180.csv).
 
 **Összegzés:** a teljes állapotú, globális háromjegyű újraelemzés eredménye **121, 421 és 721**. Ezek számított, időben kombinálható mért LED-halmazokból álló jelöltek, nem biztonságosan meghajtott, hardveren igazolt számok.
+
+
+## Teljes háromjegyű célhalmaz – újraszámítás az összes mérés bevonásával (2026-12-02)
+
+Ez a fejezet pontosítja és kibővíti az előző, kizárólag a 30-as pártesztre épülő globális vizsgálatot. A felhasználó által jelzett szempont szerint egyetlen teljes kijelzőképet vizsgálunk: a három számjegy kívánt szegmensei közös célhalmazt alkotnak, és egy mért GPIO-állapot több, akár különböző számjegyekhez tartozó LED-et is bekapcsolhat. Ez nem hiba, ha mindegyik bekapcsolt LED része a teljes célképnek.
+
+### Számítás
+
+A négy releváns nyers CSV-t együtt dolgoztam fel:
+- 30-as két-GPIO-s párteszt
+- 60-as három-GPIO-s teszt
+- 210-es négy-GPIO-s teszt
+- 180-as öt-GPIO-s teszt
+
+A 000–999 tartomány minden számához elkészítettem a D1, D2 és D3 szabványos hétszegmenses célhalmazát. Ezután a CSV-kben szereplő megfigyelt állapotokból olyan részhalmazt kerestem, amelynek LED-listái egyesítve pontosan a célhalmazt adják:
+- a célhalmaz minden szegmensét le kell fedni;
+- egy kiválasztott állapot sem kapcsolhat be a célhalmazon kívüli, rögzített LED-et;
+- egy állapot több számjegy szegmenseit is tartalmazhatja, és ezeket együtt értékeljük;
+- az AUX, pont és egységjelzéseket tartalmazó állapot nem használható fel egy pont nélküli, csak számjegyekből álló célképhez, mert azok nem kívánt extra világítások lennének;
+- az üres és a „multiple” jelölésű eredményeket nem alakítottam át kitalált LED-listává.
+
+A négy CSV-ből összesen 203 olyan megfigyelt állapot maradt, amelynek minden rögzített eleme a három számjegy valamelyik szegmense volt. A 210-es és 180-as több-GPIO-s állapotokat is bevontam, nem csak az egyedi páreredményeket.
+
+### Eredmény
+
+A teljes 000–999 tartományban **három** háromjegyű célhalmaz fedhető le pontosan a rendelkezésre álló, név szerint rögzített szegmens-eredményekből:
+
+| Szám | D1 | D2 | D3 | Megjegyzés |
+|---|---|---|---|---|
+| **121** | b,c | a,b,d,e,g | b,c | kizárólag a 30-as párteszt elemi eredményeiből lefedhető |
+| **421** | b,c,f,g | a,b,d,e,g | b,c | D1_f-hez a 60-as teszt 30. lépésének eredménye szükséges |
+| **721** | a,b,c | a,b,d,e,g | b,c | kizárólag a 30-as párteszt elemi eredményeiből lefedhető |
+
+A 121-hez használt pártesztlépések: 2, 3, 4, 9, 14, 19, 20, 23, 28. Ezek megfigyelt LED-jeinek uniója pontosan a 121 szegmensképe.
+
+A 721-hez ugyanezek mellett a 30-as párteszt 25. lépése (D1_a) is szükséges: 2, 3, 4, 9, 14, 19, 20, 23, 25, 28. Az unió pontosan a 721 szegmensképe.
+
+A 421-hez a fenti közös szegmenseken túl D1_f és D1_g szükséges. D1_g a 30-as párteszt 29. lépésében, D1_f pedig a 60-as három-GPIO-s teszt 30. lépésében jelent meg. A 42-es párteszt 42. lépése szintén D1_f-et rögzített, de az a korábbi, GPIO10-et is használó tesztből származik. Ezért a 421 lehetséges, de a D1_f meghajtási módja külön megerősítendő.
+
+### Miért fontos ez a korábbi vizsgálathoz képest?
+
+A vizsgálat nem tekintette hibának, ha egy kiválasztott GPIO-állapot több számjegy szegmenseit kapcsolja be. A több-LED-es 60/210/180 mérések is részei voltak a keresésnek. A cél az volt, hogy a kiválasztott állapotok teljes LED-uniója egyezzen a teljes háromjegyű célképpel, ne pedig az, hogy minden állapot csak egy számjegyet érintsen.
+
+A 210-es és 180-as több-GPIO-s állapotok bevonása nem adott további, negyedik vagy további háromjegyű számot. A teljes mért szegmenskészletből továbbra is hiányzik:
+- D1_d
+- D2_c
+- D3_a és D3_g
+
+Ezek hiánya korlátozza a 0–9 számjegyekből összeállítható háromjegyű kombinációkat. A D1_f viszont a 60-as, 42-es, 210-es és 180-as mérésekben megjelent, így a korábbi, csak 30-as pártesztből származó D1-f hiány már nem tartható fenn.
+
+### Korlátok
+
+Ez számítógépes halmazfedési vizsgálat a kézzel rögzített LED-megfigyelésekből; nem bizonyítja, hogy a kiválasztott állapotok időbeli váltogatása megfelelő fényerővel, villogásmentesen és biztonságosan működik. A mérések alatt az eredeti STC1000 hét jelvezetéke továbbra is csatlakoztatva maradt. A rögzítési hibák és a mérési topológia bizonytalansága miatt a három eredmény jelölt, nem hardveren igazolt kijelzési mód.
+
+**Aktuális összegzés:** a teljes háromjegyű célhalmazra, a 30/60/210/180 mérési eredményeket együtt kezelve a jelöltek **121, 421 és 721**. A 421 a D1_f miatt bizonytalanabb; a 121 és 721 a 30-as párteszt egyedi eredményeiből adódik.
