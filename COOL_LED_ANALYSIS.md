@@ -156,3 +156,20 @@ Architektúra:
 2. időzített scan engine: a logikai képet a feltérképezett elektródapárokra fordítja, és 250 Hz-es frame-ben ismétli.
 
 A tényleges GPIO source/sink/Hi-Z sorozatot nem szabad kitalálni. A 7 vezetékes charlieplex topológia még hipotézis, és a jelenlegi logger nem rögzíti a GPIO irányát. A meghajtás csak az eredeti vezérlő teljes leválasztása, az áramkorlátozás mérése, a LED-polaritások és a hét vezeték/pin megfeleltetésének igazolása után aktiválható. Addig maradjon a böngészős térképezés és a GPIO-t nem hajtó tesztmód.
+
+
+## GPIO-meghajtás: felhasználói mérés és következő implementáció
+
+A felhasználó jelezte, hogy megmérte a kijelző hét csatlakozási pontját: a VCC és GND irányába megaohm nagyságrendű ellenállást tapasztalt. A hét vezeték közvetlenül az eredeti kontroller I/O lábaira csatlakozik. A felhasználó ebből arra következtet, hogy az áramkorlátozás a kijelzőben van.
+
+Ez hasznos mérési adat, és a következő firmware-verzióba bekerül a tényleges GPIO-meghajtó réteg is. A mérés ugyanakkor önmagában nem azonosítja a LED-ek soros áramkorlátozó elemét: a VCC/GND felé mért ellenállás nem feltétlenül ugyanaz az útvonal, mint a működés közbeni LED-áram útvonala. A direkt MCU-kapcsolat sem bizonyítja önmagában, hogy a korlátozás a kijelzőben van; azt az eredeti kontroller GPIO-ja vagy más áramköri elem is adhatja.
+
+Firmware-terv:
+- A logikai kijelzőkép független marad az elektromos meghajtástól.
+- A helyi scan engine célja kb. 4 ms frame-periódus (250 Hz); a böngésző csak a kívánt képet/mintát küldi.
+- A scan engine a hét vonalat egyenként Hi-Z állapotba teszi, majd csak a kiválasztott, konfigurált source/sink párt hajtja meg az adott slotban.
+- A hét ESP32-C3 GPIO láb és a LED-ekhez tartozó irányított vonalpárok konfigurálhatók lesznek; a pontos pin-hozzárendelés és polaritás nincs még dokumentálva, ezért nem szabad találomra végleges értékeket beégetni.
+- A meghajtás külön engedélyező kapcsoló mögött marad, és induláskor minden kijelző GPIO Hi-Z. Ismeretlen vagy üres mapping esetén a firmware nem hajt ki GPIO-mintát.
+- A fizikai teszt első lépése rövid, áramkorlátozott impulzus és árammérés; a folyamatos multiplexelés csak a mért áram és a LED-ek megengedett értéke alapján állítható be.
+
+A felhasználó kifejezetten kérte, hogy a következő verzióban már legyen benne a GPIO-meghajtás. Ez a döntés a meghajtó szoftverréteg implementálását jelenti, nem azt, hogy a hét vezeték tényleges pinoutja, a Charlieplex topológia, a LED-polaritások vagy a megengedett áram már bizonyított. A fizikai meghajtást ezek konfigurálása és ellenőrzése után lehet bekapcsolni.
