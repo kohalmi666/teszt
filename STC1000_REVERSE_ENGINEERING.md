@@ -657,3 +657,17 @@ Ez eltér a fordított **CH4→CH5** iránytól, amelynél a felhasználó telje
 - Fényerő: halvány, de ismételhető/megbízható a felhasználó visszajelzése szerint
 
 **Következtetés:** CH5/GPIO10 részt vesz a kijelző meghajtásában; nem zárható ki és nem kezelhető automatikusan fix, kihagyható vonalként. A CH5→CH4 pár D1_g-hez rendelt, reprodukálható fizikai megfigyelés, de ez még nem bizonyítja, hogy az adott pár minden kijelzőállapotban kizárólag D1_g-t kapcsol.
+
+
+## CH5→CH3 célzott próba – halvány D1_c (2026-12-02)
+
+A felhasználó újabb fizikai megfigyelése a 42-páros tesztfirmware-rel:
+
+- Forrás: **CH5 / GPIO10 HIGH**
+- Nyelő: **CH3 / GPIO0 LOW**
+- Megfigyelés: az első nagy számjegy jobb alsó függőleges szegmense halványan világít.
+- Szegmensjelölés: **D1_c** (a korábban használt hét-szegmenses elnevezés szerint).
+
+Ez a CH5-öt érintő második fizikai pár, amelyhez a felhasználó kijelzőelemet társított: a korábban rögzített CH5→CH4 irányban halvány D1_g volt megfigyelhető, most CH5→CH3 irányban halvány D1_c. Mindkét megfigyelés halvány fényre vonatkozik.
+
+**Következtetés:** a CH5/GPIO10 nem tekinthető kihagyható vagy biztosan fix LOW vonalnak; a fizikai tesztben aktív forrásként LED-szegmenst tud meghajtani. A jelenlegi megfigyelések nem bizonyítják, hogy az egyes párok minden körülmény között kizárólag a megnevezett szegmenst kapcsolják. A további jegyzőkönyvezésben a halvány felvillanásokat is rögzíteni kell, és az eredményeket a teljes háromjegyű kijelzőkép alapján kell értékelni.
