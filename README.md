@@ -71,11 +71,11 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 A Library `/images/kijelzo.webp` képét megvizsgáltuk. A kijelző tényleges geometriája:
 - két nagy, bal oldali hét szegmenses számjegy;
 - egy kisebb, jobb oldali hét szegmenses számjegy;
-- három tizedespont: az első és második nagy számjegy között felül, a második és a kisebb harmadik között alul, valamint a harmadik után alul;
+- három számjegyhez tartozó tizedespont: az első és második nagy számjegy között felül, a második után alul, valamint a kisebb harmadik után alul; továbbá a °C jelzés pontja ettől különálló fizikai szegmens, a C betűtől balra és feljebb;
 - négy külön bal oldali jelző (két kis kör felül, egy vízszintes téglalap középen, egy kör alul);
-- jobb felül a °C jelzés.
+- jobb felül külön C betű és attól messze balra/feljebb egy külön fokpont.
 
-A mapper SVG-ábráját ehhez igazítottuk. A négy bal oldali jelző ideiglenes `AUX1`–`AUX4` neveket kapott, mert a fotó alakjukat mutatja, de a funkciójukat még nem bizonyítja. A kijelzőfotó alapján tehát 3×7 szegmens + 3 tizedespont + 4 AUX + °C = 29 külön megfigyelhető elem.
+A mapper SVG-ábráját ehhez igazítottuk. A négy bal oldali jelző ideiglenes `AUX1`–`AUX4` neveket kapott, mert a fotó alakjukat mutatja, de a funkciójukat még nem bizonyítja. A kijelzőfotó alapján tehát 3×7 szegmens + 3 számjegy-tizedespont + 1 külön Celsius-fokpont + 4 AUX + 1 C betű = 30 külön megfigyelhető elem.
 
 ## LED mapper – második mérési kör
 
