@@ -2005,3 +2005,80 @@ A 42 lépéses mapper firmware-kódját a gyökérbeli CSV-t létrehozó commit 
 **Legjobb jelenlegi rekonstrukció:** a gyökérbeli export a 42 lépés végigjárásakor elmentett, részlegesen kitöltött mapper-annotáció. A docs CSV ennek a 42 lépésnek egy később archivált, lényegesen teljesebb annotációja. A lépéssorrend és a 20 pozitív címke teljes részhalmaz-egyezése ezt támogatja. Mivel a docs fájlhoz nincs eredeti időbélyeg, és a Git-commit csak a későbbi archiválás idejét mutatja, nem állítható bizonyossággal, hogy a 32 címkét ugyanazon fizikai mérési futás alatt vagy későbbi újramérésből jegyezték fel.
 
 **Adatkezelési döntés:** a docs CSV-t használjuk a 42 pár legteljesebb jelenleg elérhető címkézett annotációjaként; a gyökérbeli CSV-t megőrizzük a korábbi részleges annotáció és a mentési időpontok bizonyítékaként. A két állományt nem olvasztjuk össze úgy, mintha mindkettő független mérési futás lenne. A `KNOWN_PAIRS` nem változik automatikusan: a címkék ismétlődése és a korábbi célzott tesztekkel való ellentmondások miatt minden új kapcsolatot külön kell értékelni.
+
+
+## A 42-es teljes páros annotáció és a későbbi CH3/CH4/CH5 célzott optikai mérések összevetése (2026-12-02)
+
+Az összevetés a következő forrásokat használja:
+- `docs/measurements/2026-12-02_pair_scan_42.csv`: teljesebb 42 lépéses, hétcsatornás annotáció.
+- `docs/measurements/2026-12-02_pair_scan_30.csv`: korábbi, hatcsatornás páros scan.
+- `measurements/2026-12-02_targeted_pair_isolation_30.csv`: későbbi, hatcsatornás célzott izolációs annotáció.
+- A 2026-12-02-i beszélgetésben rögzített újabb fizikai célzott megfigyelések: CH3 és CH4 nyelő, illetve CH5 és CH4 forrás esetek.
+
+A csatorna/GPIO kiosztás: CH1=GPIO6, CH2=GPIO7, CH3=GPIO0, CH4=GPIO1, CH5=GPIO10, CH6=GPIO20, CH7=GPIO21. A 42-es sorrend forrásonként sorolja a többi hat csatornát.
+
+### 1. A 42-es és a későbbi 30-as célzott CSV egyezése
+
+A 30-as célzott fájl a CH5 nélküli hatcsatornás párok 20 pozitív annotációját tartalmazza; a 10 üres rekord nem explicit `none`. A 42-es CSV-ből a CH5-öt nem érintő 30 párra szűrve a célzott fájl 20 pozitív címkéjéből **19 pontosan egyezik**, az egyetlen bővítés:
+
+| Irány | 42-es teljes annotáció | 30-as célzott annotáció |
+|---|---|---|
+| CH2 → CH1 | AUX1;COOL | AUX1 |
+
+Ez a két fájl közötti jó egyezés támogatja a 42-es párok címkézési sorrendjét. Nem oldja fel a későbbi, közvetlen optikai próbák eltéréseit.
+
+### 2. CH3 mint nyelő (CHx → CH3)
+
+| Forrás → nyelő | 42-es lépés | 42-es annotáció | Későbbi célzott optikai megfigyelés |
+|---|---:|---|---|
+| CH1 → CH3 | 2 | D3_c | D1_c |
+| CH2 → CH3 | 8 | unit_degree | D1_c |
+| CH4 → CH3 | 21 | D3_f | halvány D1_c + D3_f |
+| CH5 → CH3 | 27 | none | D1_c |
+| CH6 → CH3 | 33 | D2_g | D1_c |
+| CH7 → CH3 | 39 | D1_c | D1_c |
+
+A későbbi célzott tesztben tehát CH3 LOW mellett öt különböző forrás (CH1, CH2, CH5, CH6, CH7) ugyanazt a D1_c elemet gyújtotta; CH4 forrásnál D1_c mellett D3_f is megjelent halványan. A 42-es CSV ezek közül csak a CH7→CH3 esetben egyezik közvetlenül a D1_c címkével. Ez **nem kis annotációs eltérés**, hanem lényeges modellütközés.
+
+### 3. CH4 mint nyelő (CHx → CH4)
+
+| Forrás → nyelő | 42-es lépés | 42-es annotáció | Későbbi célzott optikai megfigyelés |
+|---|---:|---|---|
+| CH1 → CH4 | 3 | D3_b | halvány D1_g |
+| CH2 → CH4 | 9 | D1_dp | halvány D1_g |
+| CH3 → CH4 | 15 | D2_dp | halvány D1_g |
+| CH5 → CH4 | 28 | none | D1_g |
+| CH6 → CH4 | 34 | D2_f | halvány D1_g |
+| CH7 → CH4 | 40 | D1_g | halvány D1_g |
+
+A későbbi célzott tesztben mind a hat forrás ugyanazt a D1_g szegmenst eredményezte (CH5 esetében a korábban rögzített megfigyelés D1_g; a többi esetben halvány D1_g). A 42-es annotáció itt is csak a CH7→CH4 párnál egyezik.
+
+### 4. CH5 mint forrás és a fordított irány
+
+| Irány | 42-es lépés | 42-es annotáció | Későbbi közvetlen optikai mérés |
+|---|---:|---|---|
+| CH5 → CH1 | 25 | none | sötét |
+| CH5 → CH2 | 26 | none | sötét |
+| CH5 → CH3 | 27 | none | D1_c, ismételt célzott próba |
+| CH5 → CH4 | 28 | none | D1_g, ismételt célzott próba |
+| CH5 → CH6 | 29 | none | sötét |
+| CH5 → CH7 | 30 | none | sötét |
+
+A 42-es CSV mind a hat CH5-forrású irányt `none`-ként címkézi, míg a későbbi célzott teszt két irányban pozitív, négyben sötét eredményt adott. A CH1/2/3/4/6/7 → CH5 fordított irányok a korábbi célzott próbákban mind sötétek voltak. Ez alátámasztja, hogy CH5 aktív forrásként használható, de nem bizonyítja, hogy az eredeti vezérlő normál működésében milyen kimeneti állapotban van.
+
+### 5. Mit mondanak együtt az eltérések?
+
+1. A 42-es és a hatcsatornás célzott CSV közötti annotációs egyezés jó: 20 pozitív címkéből 19 pontos. A nagy eltérések nem a hatcsatornás sorrend egyszerű félreolvasásából erednek.
+2. A későbbi CH3-nyelő és CH4-nyelő tesztek mintázata forrásfüggetlen: sok különböző HIGH forrás ugyanazt a kijelzőelemet eredményezi. Ez nem egyezik azzal a feltételezéssel, hogy minden irányított párhoz stabilan egyetlen, kizárólagos LED-címke tartozik.
+3. A CH5→CH3 és CH5→CH4 esetben a 42-es `none` annotációt a későbbi közvetlen teszt felülírja pozitív optikai megfigyeléssel. A `none` ezért csak az adott korábbi scan feltételei mellett értendő, nem a fizikai kapcsolat hiányaként.
+4. A CH4→CH3 esetén a későbbi két együtt változó fényjelenség (D1_c és D3_f) nem két független párbizonyíték; lehet közös áramút vagy együttes panelreakció.
+5. A CH4-nyelőnél megjelenő egységes halvány D1_g és a CH3-nyelőnél megjelenő egységes D1_c erősen arra utal, hogy a későbbi tesztkörnyezetben a nyelőcsatorna vagy a panel egyéb része domináns szerepet játszik. A pontos elektromos okot a jelen adatok nem különítik el.
+
+### 6. Következtetés és modellkezelés
+
+- A 42-es CSV címkéit meg kell őrizni mint korábbi mérési annotációkat, de a CH3/CH4/CH5 irányokban nem tekinthetők a későbbi célzott optikai eredményeknél erősebb bizonyítéknak.
+- A későbbi célzott optikai eredményekből sem szabad automatikusan új `KNOWN_PAIRS` bejegyzéseket gyártani, mert a forrásfüggetlen ismétlődés és a nyelőcsatorna-függő viselkedés nem támasztja alá a tiszta egy-pár/egy-LED modellt.
+- A jelenlegi 22 elemű `KNOWN_PAIRS` táblát ezért **nem módosítjuk**. A CH5→CH3 és CH5→CH4 két közvetlenül megfigyelt, feltételes optikai kapcsolatként marad dokumentálva, nem általánosítható teljes dekóder-hozzárendeléssé.
+- A legvalószínűbb vizsgálati probléma most nem a CSV-k sorrendje, hanem a tesztkörnyezetek elektromos különbsége: eredeti STC-vezérlő leválasztása/Hi-Z állapota, a panel más áramútjai, valamint a meghajtási időzítés és fényerő-küszöb. Ezek közül a jelenlegi adatok egyiket sem bizonyítják külön.
+
+**Biztonsági korlát:** további meghajtásos teszt előtt az eredeti STC-vezérlő kimeneteit le kell választani vagy igazolt Hi-Z állapotba kell hozni. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 µs / 5% legyen. Az adatelemzéshez most nem szükséges új hardveres próba.
