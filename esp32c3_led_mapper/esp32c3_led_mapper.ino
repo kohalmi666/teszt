@@ -20,10 +20,10 @@ WebServer server(80);
 static int activeStep = -1;
 static bool driveRunning = false;
 
-static void allLinesLow() {
+static void allLinesHiZ() {
   for (uint8_t i = 0; i < LINE_COUNT; ++i) {
-    digitalWrite(DISPLAY_PINS[i], LOW);
-    pinMode(DISPLAY_PINS[i], OUTPUT);
+    pinMode(DISPLAY_PINS[i], INPUT);
+    digitalWrite(DISPLAY_PINS[i], LOW); // INPUT + LOW latch: internal pull-up disabled
   }
 }
 static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
@@ -35,7 +35,7 @@ static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
 }
 static void applyPair() {
   uint8_t source, sink;
-  allLinesLow();
+  allLinesHiZ();
   if (!driveRunning || !pairForStep(activeStep, source, sink)) return;
   pinMode(DISPLAY_PINS[source], OUTPUT);
   digitalWrite(DISPLAY_PINS[source], HIGH);
@@ -44,7 +44,7 @@ static void applyPair() {
 }
 static void selectDriveStep(int step) {
   uint8_t source, sink;
-  allLinesLow();
+  allLinesHiZ();
   if (!pairForStep(step, source, sink)) {
     driveRunning = false;
     activeStep = -1;
@@ -130,7 +130,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 42 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik öt vezeték kimenetként LOW szinten van tartva. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik öt vezeték Hi-Z (nagyimpedanciás bemenet). Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
 const TOTAL_STEPS=42, STORAGE_KEY="stc1000-led-mapper-v1";
@@ -201,9 +201,9 @@ static void handleRoot() {
   server.send_P(200, "text/html; charset=utf-8", webpage);
 }
 void setup() {
-  allLinesLow();
+  allLinesHiZ();
   if (!connectNetwork()) {
-    while (true) { allLinesLow(); delay(1000); }
+    while (true) { allLinesHiZ(); delay(1000); }
   }
   server.on("/", HTTP_GET, handleRoot);
   server.on("/health", HTTP_GET, [](){
@@ -220,8 +220,8 @@ void setup() {
     server.send(200,"text/plain","Driving step "+String(step+1)+": GPIO"+String(DISPLAY_PINS[source])+" HIGH -> GPIO"+String(DISPLAY_PINS[sink])+" LOW");
   });
   server.on("/api/stop", HTTP_POST, [](){
-    driveRunning = false; activeStep = -1; allLinesLow();
-    server.send(200,"text/plain","STOP: all seven GPIOs are OUTPUT LOW");
+    driveRunning = false; activeStep = -1; allLinesHiZ();
+    server.send(200,"text/plain","STOP: all seven GPIOs are Hi-Z");
   });
   server.begin();
 }
