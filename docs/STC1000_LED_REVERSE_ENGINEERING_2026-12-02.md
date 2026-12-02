@@ -1020,3 +1020,31 @@ A 30 lépéses firmware sorrendje visszaállítható és a 30 pár eredménye do
 5. Új mérés vagy CSV feltöltése esetén ugyanebbe a modellbe beemelni a teljes állapotokat, az időzítést és a felvételhez tartozó fotó/státusz-metaadatot.
 
 A következő beszélgetésnek innen kell folytatódnia. A dokumentum a projekt tartós kontextusforrása; minden új commitban frissíteni kell a legutóbbi eredményt, a korrigált állításokat, az ág/fájl/commit hivatkozásokat és a következő konkrét munkafolyamatot.
+
+
+## A 30-as és a korai 42-es párteszt keresztellenőrzésének újraértékelése – 2026-12-02
+
+A 30-as teszt dokumentált GPIO-pár térképét most a repóban ténylegesen elérhető stc1000-led-map.csv 42 sorával is összevetettem. A 42 lépéses firmware korábbi commitjában (2d2fb875de) a pin-sorrend {6,7,0,1,10,20,21}, a C++ pairForStep() pedig forrásonként hat másik nyelőt sorol fel. A 30-as firmware (73ca57c54a) pin-sorrendje {6,7,0,1,20,21}, tehát a két mérés közös 30 irányított párja a GPIO10/CH5 nélküli hat vonal.
+
+A 42 soros CSV lépésszámát a firmware képletével a fizikai GPIO-párokhoz rendeltem, majd a 30-as teszt dokumentált címkéivel hasonlítottam össze. Eredmény:
+- 18/30 közös irányított párnál egyezik pontosan a feljegyzett, nem üres elemcímke.
+- 12/30 sornál nincs pontosan egyező feljegyzett címke.
+- A 12 eltérésből több 42-es rekord üres selected_elements mezőjű. Az üres mező nem bizonyítja, hogy semmi nem világított, ezért ezeket nem szabad none-ként értékelni.
+- A nem üres eltérő címkék között például a GPIO7→GPIO6 párnál a korai 42-es CSV COOL-t jelöl, míg a 30-as térkép AUX1-et; a GPIO21→GPIO20 párnál a 42-es CSV D1_f-et jelöl, míg a 30-as térkép none-t.
+
+Ez **nem bizonyítja**, hogy a 30-as pártérkép hibás. A két mérés különböző időpontban, eltérő GPIO10-kezeléssel és eltérő firmware-állapottal készült; a 42-es fájl korai, hiányos kézi címkézést is tartalmaz. Viszont a jelenleg elérhető 42 soros CSV **nem támasztja alá** a dokumentum egy korábbi szakaszában szereplő 25/30 pontos egyezést. A 25/30 érték forrása a jelenlegi repófa alapján nem reprodukálható, ezért azt ellenőrizetlen korábbi összesítésként kell kezelni, nem bizonyított keresztvalidációként.
+
+### Frissített adatminőségi állapot
+
+- A 30-as CH5-LOW teszt eredményei a dokumentációban szereplő páronkénti térképből ismertek; a hozzá tartozó nyers 30 soros CSV jelenleg nem található a vizsgált ágakban.
+- A korai 42-es teszt nyers exportja elérhető a main gyökerében, de több üres rekordot tartalmaz, és az eredeti 7 vonalas mérési topológia része volt.
+- A 60/180/210 kombinációs tesztek nyers soronkénti CSV-jei a vizsgált ágakban nem találhatók; csak a dokumentált összesítések és néhány példasor áll rendelkezésre.
+- Emiatt a különböző mérési sorozatok nem olvaszthatók össze egyetlen „igazságtáblává” hiányzó vagy üres adatok automatikus none értelmezésével.
+
+### Következő munkafolyamat
+
+1. A 30-as térképet elsődleges CH5-LOW jelöltlistaként megtartani, a 42-es korai tesztet külön, bizonytalan keresztellenőrző forrásként kezelni.
+2. A 30/42 párok eltéréseit a GPIO10 szerepével, a korai firmware 1 ms/10 ms impulzusos meghajtásával, a későbbi statikus meghajtással és a kijelzőn látott többes jelzésekkel együtt vizsgálni.
+3. A 60/180/210 összesítésekből csak azokat az állításokat használni, amelyekhez a dokumentációban konkrét lépésszám és teljes megfigyelt elemhalmaz szerepel.
+4. A teljes háromkarakteres célvektorra épített értékelést folytatni; a 30-as pártérkép egyedi elemei nem tekinthetők a kombinációs meghajtás felső korlátjának.
+5. A következő commitban minden új eredmény mellett megőrizni a forráságat, a fájlnevet, a firmware-commitot, az adatminőségi korlátozást és a következő konkrét feladatot.
