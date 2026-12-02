@@ -1935,3 +1935,16 @@ Az eredeti hullámformák nem tartalmazzák a GPIO-kimeneti irányt, a Hi-Z áll
 6. A CH4→CH3 és CH5→CH3/CH4 42-es és későbbi célzott teszteredményei közti eltérések miatt a mérési feltételeket külön kell tartani.
 
 **Döntés:** a `KNOWN_PAIRS` táblát nem bővítjük spekulatív kapcsolatokkal, és a négy hiányzó szegmenshez nem rendelünk párt. Új fizikai tesztet nem tervezünk addig, amíg az eredeti vezérlő kimeneteinek leválasztása vagy igazolt Hi-Z állapota nincs megoldva; műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 us.
+
+
+## A két 42 soros CSV eredetének tisztázása – 2026-12-02
+
+A Git-előzmények alapján a két fájl különálló adatfelvételként/exportként kezelendő; nem ugyanannak a CSV-exportnak két formátuma.
+
+- A gyökérbeli `stc1000-led-map.csv` a `5918652cb05c6cba3a4d70649cf57d716d8d7e03` commitban jelent meg (`2026-12-02T06:42:06Z`). A CSV 4 oszlopos: `step,special,selected_elements,updated_at`. A 42 lépéshez tartozó 42 mentési időpont 06:35:16.706Z és 06:37:57.605Z közé esik. A jelenlegi mapper webes exportkódja ugyanezt a sémát állítja elő: a `saveCurrent()` a böngészőben `new Date().toISOString()` értéket ment `updated_at` mezőként, az export pedig a négy oszlopot írja ki. Ez az időbélyeg tehát a kezelőfelületen történt annotáció/mentés ideje, nem GPIO-impulzus vagy műszeres mérési időbélyeg.
+- A `docs/measurements/2026-12-02_pair_scan_42.csv` külön commitban, a `30a6db3718795abf76e5266a7cd31a4b4d6cc325` commitban jelent meg (`2026-12-02T09:31:03Z`), kifejezetten `Archive raw 42-step pair scan` üzenettel. Ez 2 oszlopos (`step,selected_elements`), 42 sort tartalmaz, 32 nem üres és 10 explicit `none` címkével.
+- A két fájl nem egyezik lépésenként: a gyökérbeli export 20 nem üres és 22 üres címkét tartalmaz; a dokumentált pair-scan CSV 32 nem üres és 10 explicit `none` eredményt. Több azonos lépésnél eltér a címke vagy a kitöltöttség. A gyökérbeli üres mezők nem explicit `none` értékek.
+
+**Bizonyított következtetés:** külön commitban, külön sémával archivált, tartalmilag eltérő adatállományokról van szó. A gyökérbeli fájl egy webes mapper-annotációs export; a docs fájl külön archivált 42 lépéses párteszt-adat. **Nem bizonyított**, hogy a két állomány két külön fizikai tesztfutásból származik-e, vagy a második egy korábbi mérés későbbi átirata/újracímkézése. A commitüzenet és a Git-időpont önmagában ezt nem dönti el.
+
+**Adatkezelési döntés:** a két fájlt külön forrásként tartjuk meg; nem egyesítjük, a gyökérbeli üres mezőket nem alakítjuk `none`-ná, és a `KNOWN_PAIRS` modellt nem módosítjuk. A korábbi „ugyanannak tűnő export” megfogalmazást pontosítjuk: a fájlok csak a 42 lépéses terjedelemben hasonlók, eredetük és szemantikájuk eltérő.
