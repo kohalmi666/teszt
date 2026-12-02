@@ -66,7 +66,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <g transform="translate(32 310)"><text class="indicator-text" data-key="unit_C" x="0" y="0">°C</text><text class="indicator-text" data-key="unit_F" x="65" y="0">°F</text><text class="indicator-text" data-key="COOL" x="145" y="0">COOL</text><text class="indicator-text" data-key="HEAT" x="260" y="0">HEAT</text><text class="indicator-text" data-key="SET" x="375" y="0">SET</text></g>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
-<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button></div>
+<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
 <p class="status" id="selectionStatus">Nincs kijelölve.</p>
 <div class="controls"><button id="prev" onclick="previousStep()">← Előző</button><button class="primary" id="next" onclick="nextStep()">Mentés és következő →</button></div>
 </section>
@@ -96,10 +96,10 @@ function render(){
 function toggle(key){if(selected.has(key))selected.delete(key);else selected.add(key);special=null;render()}
 elements.forEach(el=>el.addEventListener("click",()=>toggle(el.dataset.key)));
 function clearSelection(){selected.clear();special=null;render()}
-function markNothing(){selected.clear();special="none";stopDrive();render()}
+function markNothing(){selected.clear();special="none";render()}
 function markMultiple(){special="multiple";render()}
 function saveCurrent(){records[String(step)]={step:step+1,items:labels(),special:special,updated_at:new Date().toISOString()};persist()}
-function loadStep(){const r=records[String(step)];selected=new Set(r?.items||[]);special=r?.special||null;if(special==="none")stopDrive();else driveStep(step);render()}
+function loadStep(){const r=records[String(step)];selected=new Set(r?.items||[]);special=r?.special||null;driveStep(step);render()}
 function nextStep(){saveCurrent();if(step<TOTAL_STEPS-1)step++;loadStep()}
 function previousStep(){if(step>0){saveCurrent();step--;loadStep()}}
 function undoStep(){const keys=Object.keys(records).sort((a,b)=>Number(b)-Number(a));if(!keys.length)return;delete records[keys[0]];persist();if(Number(keys[0])===step)loadStep();else render()}
