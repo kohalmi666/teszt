@@ -8,8 +8,11 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+static const char* WIFI_SSID = "YOUR_WIFI_SSID";
+static const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 static const char* AP_SSID = "STC1000-LED-Mapper";
 static const char* AP_PASSWORD = "stc1000test";
+static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
 static constexpr uint8_t LINE_COUNT = 7;
 static constexpr uint32_t PULSE_PERIOD_US = 10000;
 static constexpr uint32_t PULSE_ON_US = 1000;
@@ -155,19 +158,44 @@ loadStep();
 )rawliteral";
 
  
+static bool connectNetwork() {
+  const bool configured = WIFI_SSID[0] != '\0' &&
+                          strcmp(WIFI_SSID, "YOUR_WIFI_SSID") != 0;
+  if (configured) {
+    WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    const uint32_t started = millis();
+    while (WiFi.status() != WL_CONNECTED &&
+           millis() - started < WIFI_TIMEOUT_MS) {
+      delay(100);
+    }
+    if (WiFi.status() == WL_CONNECTED) return true;
+    WiFi.disconnect(true);
+    delay(100);
+  }
+
+  // Nincs megadva vagy nem érhető el az otthoni Wi-Fi: saját AP mód.
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleep(false);
+  return WiFi.softAP(AP_SSID, AP_PASSWORD);
+}
+
 static void handleRoot() {
   server.sendHeader("Cache-Control", "no-store");
   server.send_P(200, "text/html; charset=utf-8", webpage);
 }
 void setup() {
   allLinesHiZ();
-  WiFi.mode(WIFI_AP);
-  WiFi.setSleep(false);
-  if (!WiFi.softAP(AP_SSID, AP_PASSWORD)) {
+  if (!connectNetwork()) {
     while (true) { allLinesHiZ(); delay(1000); }
   }
   server.on("/", HTTP_GET, handleRoot);
-  server.on("/health", HTTP_GET, [](){server.send(200,"text/plain","STC1000 mapper GPIO ready");});
+  server.on("/health", HTTP_GET, [](){
+    server.send(200, "text/plain",
+      WiFi.getMode() == WIFI_STA ? "STC1000 mapper ready; WiFi client mode"
+                                 : "STC1000 mapper ready; WiFi AP mode");
+  });
   server.on("/api/drive", HTTP_POST, [](){
     if (!server.hasArg("step")) { server.send(400,"text/plain","missing step"); return; }
     const int step = server.arg("step").toInt();
