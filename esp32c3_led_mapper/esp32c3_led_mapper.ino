@@ -159,8 +159,8 @@ function render(){
  const pins=[6,7,0,1,20,21], groupIndex=Math.floor(step/14), highMask=(step%14)+1;
  let idx=0, quad=[];
  outer: for(let i=0;i<3;i++) for(let j=i+1;j<4;j++) for(let k=j+1;k<5;k++) for(let l=k+1;l<6;l++){if(idx++===groupIndex){quad=[i,j,k,l];break outer}}
- const highPins=quad.filter((_,p)=>(highMask&(1<<p))!==0).map((_,p)=>pins[quad[p]]);
- const lowPins=quad.filter((_,p)=>(highMask&(1<<p))===0).map((_,p)=>pins[quad[p]]);
+ const highPins=quad.map((v,p)=>({pin:pins[v],high:(highMask&(1<<p))!==0})).filter(x=>x.high).map(x=>x.pin);
+ const lowPins=quad.map((v,p)=>({pin:pins[v],high:(highMask&(1<<p))!==0})).filter(x=>!x.high).map(x=>x.pin);
  document.getElementById("driveInfo").textContent="HIGH: "+highPins.join(", ")+" · LOW: "+lowPins.join(", ")+" · másik 2 scan GPIO Hi-Z · CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
