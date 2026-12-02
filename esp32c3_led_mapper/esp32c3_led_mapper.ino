@@ -3,7 +3,7 @@
   ESP32-C3 SuperMini, Arduino-ESP32 core 3.x.
   Seven display lines: GPIO {6, 7, 0, 1, 10, 20, 21}.
   Each of the 42 steps drives one directed pair: source HIGH, sink LOW.
-  1 ms pulse every 10 ms; all other lines remain high impedance.
+  5 ms pulse every 10 ms (50% duty); all other lines are true high impedance.
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -15,7 +15,7 @@ static const char* AP_PASSWORD = "stc1000test";
 static constexpr uint32_t WIFI_TIMEOUT_MS = 12000;
 static constexpr uint8_t LINE_COUNT = 7;
 static constexpr uint32_t PULSE_PERIOD_US = 10000;
-static constexpr uint32_t PULSE_ON_US = 1000;
+static constexpr uint32_t PULSE_ON_US = 5000;
 static const uint8_t DISPLAY_PINS[LINE_COUNT] = {6, 7, 0, 1, 10, 20, 21};
 WebServer server(80);
 static int activeStep = -1;
@@ -23,7 +23,10 @@ static bool driveRunning = false;
 static uint32_t pulseCycleStart = 0;
 
 static void allLinesHiZ() {
-  for (uint8_t i = 0; i < LINE_COUNT; ++i) pinMode(DISPLAY_PINS[i], INPUT);
+  for (uint8_t i = 0; i < LINE_COUNT; ++i) {
+    pinMode(DISPLAY_PINS[i], INPUT);
+    digitalWrite(DISPLAY_PINS[i], LOW); // INPUT + LOW latch: internal pull-up disabled
+  }
 }
 static bool pairForStep(int step, uint8_t &source, uint8_t &sink) {
   if (step < 0 || step >= 42) return false;
@@ -39,10 +42,10 @@ static void applyPair(bool on) {
     return;
   }
   allLinesHiZ();
-  digitalWrite(DISPLAY_PINS[source], HIGH);
-  digitalWrite(DISPLAY_PINS[sink], LOW);
   pinMode(DISPLAY_PINS[source], OUTPUT);
+  digitalWrite(DISPLAY_PINS[source], HIGH);
   pinMode(DISPLAY_PINS[sink], OUTPUT);
+  digitalWrite(DISPLAY_PINS[sink], LOW);
 }
 static void selectDriveStep(int step) {
   uint8_t source, sink;
@@ -108,14 +111,14 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <g transform="translate(32 310)"><text class="indicator-text" data-key="unit_C" x="0" y="0">°C</text><text class="indicator-text" data-key="unit_F" x="65" y="0">°F</text><text class="indicator-text" data-key="COOL" x="145" y="0">COOL</text><text class="indicator-text" data-key="HEAT" x="260" y="0">HEAT</text><text class="indicator-text" data-key="SET" x="375" y="0">SET</text></g>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
-<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
+<div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
 <p class="status" id="selectionStatus">Nincs kijelölve.</p>
 <div class="controls"><button id="prev" onclick="previousStep()">← Előző</button><button class="primary" id="next" onclick="nextStep()">Mentés és következő →</button></div>
 </section>
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
 <p class="status" id="progress">0 / 42 lépés mentve</p></section>
-<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, 1 ms impulzus 10 ms-onként. A másik öt vezeték Hi-Z. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
+<section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 42 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, 5 ms impulzus 10 ms-onként (50% kitöltés). A másik öt vezeték Hi-Z. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
 const TOTAL_STEPS=42, STORAGE_KEY="stc1000-led-mapper-v1";
@@ -125,7 +128,7 @@ function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · 1 ms / 10 ms";
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/6)+1)+" (GPIO"+[6,7,0,1,10,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · 5 ms / 10 ms";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
