@@ -340,3 +340,22 @@ Ezek matematikai példák, nem ajánlott vagy igazolt meghajtási értékek. A r
 A mostani mérésekből **elméleti karaktertábla előállítható**, de teljes, általánosan használható számjegykészlet nem. A szigorú, pozíciónkénti értékelés szerint D1-en 1 és 7, D2-n 2, D3-on 1 támogatott. A 121 és 721 ezért ígéretes kísérleti minták. A teljes 0–9 hőmérséklet-kijelzés jelenleg nem igazolható, mert a számjegyekhez szükséges szegmensek hiányoznak vagy bizonytalanok a pártérképen.
 
 A következő döntő teszt nem újabb nagy kombinációs szkennelés, hanem egy rövid, alacsony kockázatú, egyetlen párt használó időzítési próba lenne, majd a 121 karakter szegmensenkénti gyors frissítésének vizsgálata – kizárólag akkor, ha a GPIO-párok meghajtásának áramterhelése biztonságosan ellenőrizhető.
+
+
+## Módszertani korrekció – három számjegy együttes értékelése
+
+A korábbi „Karakterek és számjegyek megjeleníthetősége” fejezet pozíciónként, külön-külön vizsgálta a D1, D2 és D3 számjegyeket, és túl szigorú feltételként kezelte, ha egy meghajtási pár a vizsgált számjegyen kívüli szegmenst is bekapcsolhat. Ez a háromjegyű kijelzés szempontjából hibás értékelési módszer; az ottani pozíciónkénti igen/nem táblázat és a belőle levont karakterkövetkeztetés ezért nem tekinthető véglegesnek.
+
+A helyes vizsgálat a teljes háromjegyű célkarakterre vonatkozik:
+
+1. A három számjegy kívánt szegmenseit egyetlen közös célhalmazba kell összevonni (D1 + D2 + D3, és szükség esetén a pontok/indikátorok).
+2. Minden alkalmazni kívánt GPIO-párnál a mérésben megfigyelt összes bekapcsolt LED-et figyelembe kell venni.
+3. Egy pár által bekapcsolt másik számjegyhez tartozó szegmens nem hiba, ha az a szegmens a teljes célkarakterben szintén kívánt.
+4. Csak az a bekapcsolt LED számít nem kívánt mellékhatásnak, amely nincs benne a háromjegyű célhalmazban.
+5. A teljes célhalmaz minden elemét le kell fedni a kiválasztott párok együttesével; a párok mellékhatásainak uniója pedig nem lépheti túl a célhalmazt.
+
+Formálisan: ha a kívánt háromjegyű karakter szegmenskészlete T, és a kiválasztott GPIO-párok mért LED-halmazai P1...Pn, akkor a feltétel: (P1 ∪ ... ∪ Pn) = T. Tehát nem az a feltétel, hogy minden Pi csak egy adott számjegy szegmenseit tartalmazhatja, hanem az, hogy a teljes unió pontosan a kívánt háromjegyű mintázat legyen.
+
+A 30-as pártesztben a legtöbb pár egyetlen elemet adott, ezért az ottani párok globális célhalmaz szerinti kombinálása újraszámolható. A 42-es teszt többes jelöléseit (például AUX1;COOL és multiple;D3_dp) külön bizonytalanságként kell kezelni, nem szabad őket önkényesen egyetlen LED-re egyszerűsíteni. A 30-as és 42-es teszt eltérései, valamint az eredeti STC1000 csatlakoztatott kimenetei miatt az eredmény továbbra is előzetes.
+
+**Javítás:** a korábbi, számjegyenkénti szigorú kizárásból levont következtetéseket vissza kell vonni. A háromjegyű karakterek tényleges megvalósíthatóságát a fenti teljes-halmaz egyenlőséggel kell újraértékelni. Ez az elemzés még nem történt meg, ezért jelenleg nem állítunk új, biztosan megjeleníthető háromjegyű számot.
