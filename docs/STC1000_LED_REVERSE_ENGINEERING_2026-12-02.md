@@ -446,3 +446,47 @@ Következő elemzésként nem szabad a 121/721 jelölteket a kijelző képesség
 További lehetséges magyarázat, hogy az eredeti vezérlő időben váltogatja a meghajtási állapotokat, és a kijelzőn látott karakterek nem egyetlen statikus GPIO-állapothoz tartoznak. A korábbi, körülbelül 4,011 ms-os kijelzőciklus is összhangban lehet multiplexeléssel, de önmagában nem határozza meg a topológiát vagy a polaritást.
 
 **Aktuális következtetés:** a 121 és 721 kizárólag a 30-as pártesztből származó kétvonalas modell jelöltjei. Nem helyes ezekből arra következtetni, hogy a kijelző csak ezt a két számot képes megjeleníteni. A következő lépés a több-GPIO-s CSV-k újraelemzése az egyidejű LED-halmazok és a GPIO-állapotok teljes összerendelésével, nem pedig további kézi adatbeviteli hibák feltételezése.
+
+
+## Teljes állapotú újraelemzés – 60 / 210 / 180 mérés (2026-12-02)
+
+A 60, 210 és 180 soros CSV-ket újra feldolgoztam, és a firmware-kód lépéssorrendjéhez rendeltem. A 60-as teszt 20 három-GPIO-csoportot futtat, csoportonként három polaritással (egy HIGH, kettő LOW; a többi scan GPIO Hi-Z). A 210-es teszt 15 négyes csoportot futtat 14 vegyes HIGH/LOW maszkkal, két Hi-Z vonallal. A 180-as teszt hat ötös csoportot futtat 30 vegyes maszkkal, egy Hi-Z vonallal. GPIO10/CH5 mindhárom firmware-ben fix LOW.
+
+### CSV státuszok
+
+| Teszt | Egy elem | Több elem | Explicit none | Üres/unknown |
+|---|---:|---:|---:|---:|
+| 60-as | 27 | 27 | 6 | 0 |
+| 210-es | 24 | 180 | 0 | 6 (85, 112, 113, 126, 127, 140) |
+| 180-as | 8 | 170 | 0 | 2 (31, 60) |
+
+Az üres mezőket unknownként kezeltem, nem none-ként.
+
+### Teljes háromjegyű célképek
+
+A szabványos 0–9 hét-szegmenses mintákból az összes 000–999 kombinációt megvizsgáltam. A mért rekordok teljes, egyidejű LED-listáját használtam; nem bontottam őket GPIO-párokra. A tiszta számjegy-kombinációk kereséséhez csak olyan mért állapotot engedtem felhasználni, amelynek minden feljegyzett LED-je D1/D2/D3 valamelyik a–g szegmense; AUX, pont, fokjel vagy más extra LED esetén az állapotot kizártam.
+
+A három CSV együtteséből **pontosan három** teljes háromjegyű célhalmaz állítható elő tiszta mért állapotok uniójával:
+
+| Jelölt | D1 | D2 | D3 | Minimális állapotok száma |
+|---|---|---|---|---:|
+| **121** | b,c | a,b,d,e,g | b,c | 5 |
+| **421** | b,c,f,g | a,b,d,e,g | b,c | 6 |
+| **721** | a,b,c | a,b,d,e,g | b,c | 5 |
+
+Példa minimális lefedésre:
+- 121: 210-es lépések 125 (D1_c;D2_g), 21 (D2_b;D2_d), 99 (D3_b;D3_c), 129 (D1_b;D2_a), és 60-as lépés 28 (D2_e).
+- 421: a 121 lefedése plusz 210-es lépés 135 (D1_f;D1_g).
+- 721: 180-as lépések 165 (D2_a;D2_b;D2_d), 75 (D1_a;D1_b), 210-es lépések 125 (D1_c;D2_g), 99 (D3_b;D3_c), és 60-as lépés 28 (D2_e).
+
+A 421 az új jelölt: a D1 f és g szegmenseit együtt adó négy-GPIO-s állapot teszi lehetővé, amely a korábbi két-GPIO-s páros modellben nem szerepelt.
+
+### Értelmezési korlát
+
+A fenti minimum azt mutatja, hány mért, tiszta LED-halmaz uniója adja pontosan a cél szegmenskészletét. Ez **nem** bizonyítja, hogy az eredeti STC1000 ezeket a fázisokat használta, vagy hogy a karakter már hardveren megjelent. A 60-as mérésben 27 két-LED-es rekord volt; a 210-esben 180 több-LED-es, a 180-asban 170 több-LED-es rekord. Ezért a teljes állapotokat kell elemezni, nem az egyedi párok egyszerű unióját.
+
+Az eredeti STC1000 hét GPIO-vezetéke mindhárom mérés alatt csatlakoztatva maradt, így ezek a jelenlegi összekötött rendszer megfigyelései, nem a leválasztott kijelző bizonyított pinoutja. A 4,011 ms-os korábbi ciklusadatot ebben a körben nem ellenőriztem vissza nyers hullámforma-fájlból, ezért nem használtam a számításhoz.
+
+A CSV-k: [60](measurements/2026-12-02_triple_scan_60.csv), [210](measurements/2026-12-02_four_gpio_210.csv), [180](measurements/2026-12-02_five_gpio_180.csv).
+
+**Összegzés:** a teljes állapotú, globális háromjegyű újraelemzés eredménye **121, 421 és 721**. Ezek számított, időben kombinálható mért LED-halmazokból álló jelöltek, nem biztonságosan meghajtott, hardveren igazolt számok.
