@@ -641,3 +641,19 @@ A korábbi, egyszeri „halvány D1_g” megfigyelés után a felhasználó vál
 Ezért a korábbi halvány D1_g észlelés jelenleg nem reprodukálható. A CH4→CH5 párt nem tekintjük bizonyított D1_g-meghajtásnak, és nem rendeljük hozzá megbízhatóan egyetlen LED-hez sem. A régebbi CSV „multiple” annotációja és a változóan észlelt halvány fények mellett a pár eredménye **bizonytalan / nem reprodukálható**.
 
 Következő lépésként ne változzon egyszerre több meghajtási paraméter. A sötét ismétlés rögzítése után a párt csak kontrollált, egyváltozós vizsgálatban érdemes tovább tesztelni; a GPIO-k és az eredeti vezérlő közötti elektromos biztonsági feltételek maradjanak érvényben.
+
+
+## CH5→CH4 ismételt próba – reprodukálható halvány D1_g (2026-12-02)
+
+A felhasználó pontosította a polaritás szerinti eredményt: **CH5 / GPIO10 HIGH → CH4 / GPIO1 LOW irányban a kijelző első nagy számjegyének középső vízszintes LED-szegmense (D1_g) halványan, de megbízhatóan világít**.
+
+Ez eltér a fordított **CH4→CH5** iránytól, amelynél a felhasználó teljesen sötét kijelzőt jelzett. A két irány eredményét külön kell kezelni; nem felcserélhetőek.
+
+### Jelenlegi megbízható megfigyelés
+- Forrás: CH5 / GPIO10, HIGH
+- Nyelő: CH4 / GPIO1, LOW
+- Más vonalak: Hi-Z (a firmware státusza szerint)
+- Megfigyelt elem: D1_g
+- Fényerő: halvány, de ismételhető/megbízható a felhasználó visszajelzése szerint
+
+**Következtetés:** CH5/GPIO10 részt vesz a kijelző meghajtásában; nem zárható ki és nem kezelhető automatikusan fix, kihagyható vonalként. A CH5→CH4 pár D1_g-hez rendelt, reprodukálható fizikai megfigyelés, de ez még nem bizonyítja, hogy az adott pár minden kijelzőállapotban kizárólag D1_g-t kapcsol.
