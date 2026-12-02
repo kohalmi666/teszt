@@ -134,4 +134,7 @@ A második nagy számjegy utáni alsó pont `D2_dp`, a harmadik kis számjegy ut
 
 ## Wi-Fi konfiguráció külön fájlban – 2026-12-02
 
-A LED mapper fő sketch-e a Wi-Fi SSID és jelszó helyi deklarációit kikommentezi, és a konfigurációt a `#include "p.ino"` soron keresztül várja. A `p.ino` fájlnak az Arduino sketch mappájában, az `esp32c3_led_mapper/` könyvtárban kell lennie, hogy a relatív include feloldható legyen. A repó ellenőrzésekor a fájl még nem volt jelen a GitHub `main` ágán; ezért a módosított sketch csak akkor fordítható, ha a `p.ino` ténylegesen bekerül ebbe a mappába. A fájl tartalmát nem módosítottuk.
+A LED mapper fő sketch-e a Wi-Fi SSID és jelszó helyi deklarációit kikommentezi, és a konfigurációt a `#include "p.c"` soron keresztül várja. A `p.c` fájlnak az Arduino sketch mappájában, az `esp32c3_led_mapper/` könyvtárban kell lennie, hogy a relatív include feloldható legyen. A repó ellenőrzésekor a fájl még nem volt jelen a GitHub `main` ágán; ezért a módosított sketch csak akkor fordítható, ha a `p.ino` ténylegesen bekerül ebbe a mappába. A fájl tartalmát nem módosítottuk.
+
+
+Pontosítás: a Wi-Fi konfiguráció include fájlneve `p.c` (nem `p.ino`). A fő sketch-ben ennek megfelelően `#include "p.c"` szerepel.
