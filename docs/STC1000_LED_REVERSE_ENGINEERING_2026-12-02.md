@@ -596,3 +596,10 @@ A dedikált VCC/GND hiánya ellenérv egy hagyományos, külön táplált driver
 4. A mérést nagy impedanciájú, kis kapacitású mérőfejjel kell végezni. Ne kössünk újabb tápot a vonalakra, ne hajtsuk őket az ESP32-vel, és ne feltételezzünk I2C/SPI/UART protokollt, amíg a hullámforma nem támasztja alá.
 
 A jelenlegi 522 statikus tesztállapot nem alkalmas a kommunikációs protokoll kizárására vagy igazolására, mert nem rögzítettük nagy időfelbontással az eredeti kontroller és a kijelző közötti mind a hét jel egyidejű, kétirányú hullámformáját. A chip/busz hipotézis ezért nyitott, de még nincs rá közvetlen bizonyíték.
+
+
+## CSV-időbélyegek ellenőrzése – órajel/busz nyomai (2026-12-02)
+
+A felhasználó kérdésére ellenőriztem az öt archivált mérési CSV mezőit és tartalmát. A 42-es párteszt, 30-as párteszt és 60-as hármas teszt CSV-je csak a lépésszámot és a rögzített LED-eredményt tartalmazza; ezekben nincs időbélyeg vagy GPIO-jel mintavételezési adat. A 210-es négy-GPIO-s és 180-as öt-GPIO-s CSV-ben szerepel `updated_at` mező, de ez a mérési eredmény rögzítésének időpontja (ISO dátum/idő), nem a kijelzővezetékek elektromos élének vagy órajelének időzítése.
+
+**Következtetés:** az archivált CSV-kből nem azonosítható órajel, bitperiódus, kommunikációs keret vagy visszirányú adatimpulzus. Az időbélyegek legfeljebb azt mutatják, mikor mentették az egyes lépésekhez tartozó megfigyeléseket. A busz/chip hipotézis sem igazolható, sem kizárható ezekből a CSV-kből. Ehhez az eredeti STC1000 hét jelvezetékének egyidejű, nagy időfelbontású hullámformarögzítése szükséges.
