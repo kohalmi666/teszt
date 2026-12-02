@@ -13,7 +13,7 @@ A repó korábbi mérési mintái eltávolításra kerültek a `main` ágról. A
 - A jelben stabil, ismétlődő kijelzőciklus figyelhető meg, körülbelül 4,011 ms (kb. 249,3 Hz). A felvétel kezdőfázisa eltérhet, ezért az összehasonlításhoz ciklusfázis szerinti hajtogatás és körkörös fáziseltolás szükséges.
 - A CH5 a korábban vizsgált felvételekben végig alacsony volt. Ez önmagában nem bizonyítja, hogy a fizikai vezeték nincs bekötve vagy nem használatos.
 - A csatornák időbeli sorrendje és fázishelyes állapota fontosabb, mint a csatornánkénti magas szintű kitöltési tényező önmagában.
-- A jelenlegi feldolgozás jelanalízis és ismert felvételek hullámforma-összehasonlítása. A hasonlósági pontszám nem hőmérséklet-dekódolás, és nem azonosít biztosan fizikai LED-szegmenst.
+- A jelenlegi feldolgozás jelanalízis és ismert felvételek hullámforma-összehasonlítása. A hasonlósági pontszám nem hőmérséklet-dekódolás, és nem azonosítja biztosan a fizikai LED-szegmenst.
 - A kijelző nem csak hőmérsékletet mutathat: a Cool, Heat és Set jelzők, az F1–F4 paraméterképernyők, valamint hibajelzések is külön képernyőállapotot alkothatnak.
 - A Charlieplexelés lehetséges magyarázat, de a CSV-k csak logikai szinteket tartalmaznak. A GPIO-kimeneti/bemeneti iránya és a Hi-Z állapot nincs rögzítve, ezért a Charlieplexelés jelenleg nem bizonyított.
 
@@ -21,7 +21,7 @@ A repó korábbi mérési mintái eltávolításra kerültek a `main` ágról. A
 
 Python 3.10+ szükséges. A Python elemzőprogramok külső csomag nélkül futnak.
 
-- `stc1000_decoder.py` – CSV beolvasása, ciklus becslése, fázisprofil készítése és referencia-összehasonlítás.
+- `stc1000_decoder.py` – CSV beolvasása, ciklus becslése, fázisprofil készítése és referencia-összehasonlítása.
 - `stc1000_profile_diagnostics.py` – fázisprofil- és állapoteloszlás-diagnosztika.
 - `stc1000_capture_report.py` – egy felvétel rangsorolása a referenciafelvételekhez képest.
 - `stc1000_repeatability.py` – több CSV ismételhetőségi elemzése ZIP-archívumból; az archívumot nem bontja ki a fájlrendszerbe.
@@ -65,6 +65,14 @@ Az összehasonlítható ismétlésekhez azonos kijelzett értéket és azonos m�
 3. A fázisprofilok és az előlapfotók szinkron párosítása.
 4. A kijelzőszegmensek és státuszjelzők kísérleti azonosítása.
 5. Csak a fenti lépések után külön számjegy- és állapotdekóder kialakítása.
+
+## Kijelzőszegmensek azonosításának állapota – 2026-12-02
+
+- **Biztosan fizikai LED-szegmenshez rendelt CH-kombináció: 0.**
+- A Library-ben található `20261202_073903.jpg` fotón egy világító szegmens látható, de a fotó önmagában nem rendeli hozzá ezt a hét csatorna egyik konkrét időbeli kombinációjához sem.
+- A kb. 4,011 ms-os multiplexciklus és a hét csatorna hullámformái ismertek; ezekből önmagukban még nem állapítható meg a fizikai szegmens.
+- A következő mérésnél a kijelzőfotót és a hétcsatornás felvételt azonos időpillanathoz kell kötni, majd kontrolláltan egyesével változtatni a kijelzett szegmenseket/állapotokat.
+- A „kombináció” számlálásába csak olyan minta kerülhet be, amelynél a CH1–CH7 állapot és a ténylegesen világító fizikai szegmens vagy ikon egyértelműen össze van párosítva.
 
 ## Megjegyzés
 
