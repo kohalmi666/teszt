@@ -688,3 +688,23 @@ A CH5/GPIO10 HIGH → másik GPIO LOW irányban eddig két halvány, felhasznál
 5. A következő mérési körben ne növeljük az impulzusidőt, és ne változtassunk egyszerre több paramétert. Az eredményeket ne kizárólag egyetlen szegmens alapján, hanem a teljes kijelzőképpel együtt értékeljük.
 
 A jelenlegi két halvány megfigyelés még nem ad teljes LED-mátrixot, de indokolja a CH5 körüli célzott vizsgálatot. A halvány fény lehet valódi LED-áram, de a pontos elektromos ok és az adott pár kizárólagos szegmens-hozzárendelése még nincs igazolva.
+
+
+## CH5 forrású irányok teljes ellenőrzése – 2026-12-02
+
+A felhasználó a CH5/GPIO10 HIGH forrású irányokat azonos beállításokkal ellenőrizte. Az eredmények:
+
+| Forrás → nyelő | Megfigyelés |
+|---|---|
+| CH5 → CH1 | teljesen sötét kijelző |
+| CH5 → CH2 | teljesen sötét kijelző |
+| CH5 → CH3 | halvány D1_c (első nagy számjegy jobb alsó függőleges szegmense) |
+| CH5 → CH4 | halvány D1_g (első nagy számjegy középső vízszintes szegmense) |
+| CH5 → CH6 | teljesen sötét kijelző |
+| CH5 → CH7 | teljesen sötét kijelző |
+
+A tesztek az előző mérési körben használt beállításokkal történtek; az ismert firmware-paraméterek: 100 us impulzusszélesség, 4000 us periódus, 2,5% duty, a többi vonal Hi-Z.
+
+**Következtetés:** a CH5 forrású irányok közül a CH3 és CH4 nyelő ad halvány fényt, míg a CH1, CH2, CH6 és CH7 nyelővel a kijelző sötét. Ez a CH5-höz tartozó fizikai kapcsolatok szűkebb körét jelöli ki. A két pozitív megfigyelés D1_c és D1_g szegmenshez társul, de a halvány fény oka, a párkapcsolatok kizárólagossága és az eredeti vezérlő esetleges elektromos hatása még nincs tisztázva.
+
+**Következő mérési kör:** a fordított polaritás vizsgálata: CH1, CH2, CH3, CH4, CH6, CH7 HIGH → CH5 LOW. Azonos impulzusbeállításokkal, minden más vonalat Hi-Z állapotban tartva. Különösen fontos a CH3→CH5 és CH4→CH5 eredmény, mert ezek választják el a polaritásfüggő viselkedést a CH5 forrású eredménytől. A teszt közben a teljes kijelzőképet és a halvány elemeket is rögzíteni kell.
