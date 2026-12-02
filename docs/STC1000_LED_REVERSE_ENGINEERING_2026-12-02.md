@@ -578,3 +578,21 @@ A következő módszerek maradnak elvileg:
 Ha nincs lehetőség a hét vonal leválasztására, hullámformájának rögzítésére vagy más független elektromos mérésre, akkor **a jelenlegi adatokból a pontos eredeti meghajtási algoritmus és teljes kijelzőtérkép nem állapítható meg megbízhatóan**. Ilyenkor helyes megállni, és az eredményt részleges visszafejtésként dokumentálni, nem pedig további statikus próbákkal bizonyosságot színlelni.
 
 A már megszerzett eredmény továbbra is használható: 522 rögzített tesztállapot, a GPIO-párok előzetes térképe, a többvonalas mérések és a 121/421/721 számított háromjegyű célképek. Ezek azonban nem hardveren igazolt, eredeti STC1000-meghajtási fázisok.
+
+
+## Új hipotézis: aktív kijelzőmodul / kommunikációs busz (2026-12-02)
+
+A felhasználó felvetette, hogy a kijelző nem feltétlenül passzív LED-hálózat: elképzelhető, hogy a modulba vezérlőchip van integrálva, és az eredeti STC1000 kontroller kommunikál vele. Ez új, vizsgálandó hipotézis; a korábbi elemzések nem zárták ki.
+
+Lehetséges jelek egy hétvezetékes modulon: órajel, adat, kétirányú adat, chip-select/enable, reset, illetve olyan vezeték, amelyen a modul rövid visszajelző impulzusokat ad. A CH5/GPIO10 korábbi „végig LOW” megfigyelése csak akkor zárja ki a kommunikációt, ha a mérés időfelbontása és a triggerelése alkalmas volt rövid impulzusok észlelésére. Nanosekundumos vagy nagyon rövid impulzusok lassú mintavételezés mellett valóban kimaradhatnak; ezt azonban jelenleg nem támasztja alá konkrét hullámforma.
+
+A dedikált VCC/GND hiánya ellenérv egy hagyományos, külön táplált driverchip ellen, de nem végleges kizárás. Elméletileg lehetséges jelvezetékeken keresztüli, korlátozott/parazita tápellátás vagy rejtett közös referencia, viszont ez csak mérésből igazolható. A jelvezetékeken keresztüli tápellátás visszatáplálhat az eredeti kontroller vagy az ESP32 védődiódáin át, ezért ismeretlen protokollt nem szabad aktív GPIO-meghajtással találgatni.
+
+### Javasolt vizsgálat, ha rendelkezésre áll megfelelő eszköz
+
+1. Az eredeti STC1000 működése közben a hét vezetéket egyszerre rögzíteni kell, nagy mintavételi sebességgel és megfelelő sávszélességű oszcilloszkóppal vagy logic analyzerrel. A rövid CH5 események kereséséhez triggerelés és időalap finomítása szükséges.
+2. Minden vonalon meg kell vizsgálni, hogy a jel csak egyirányú-e, vagy a kontroller meghajtása után a vonal rövid időre elengedett, majd a modul válaszol rajta. Ez lehetséges kétirányú buszra utalhat.
+3. Az adatvonalak időzítését egymáshoz kell viszonyítani: van-e állandó órajel, adatváltozás órajelhez képest, keretkezdet, ismétlődő bitcsoport vagy a kijelzett számhoz kötött csomag.
+4. A mérést nagy impedanciájú, kis kapacitású mérőfejjel kell végezni. Ne kössünk újabb tápot a vonalakra, ne hajtsuk őket az ESP32-vel, és ne feltételezzünk I2C/SPI/UART protokollt, amíg a hullámforma nem támasztja alá.
+
+A jelenlegi 522 statikus tesztállapot nem alkalmas a kommunikációs protokoll kizárására vagy igazolására, mert nem rögzítettük nagy időfelbontással az eredeti kontroller és a kijelző közötti mind a hét jel egyidejű, kétirányú hullámformáját. A chip/busz hipotézis ezért nyitott, de még nincs rá közvetlen bizonyíték.
