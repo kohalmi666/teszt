@@ -1003,3 +1003,10 @@ A CH3 LOW nyelő mellett a még nem dokumentált forráscsatornák:
 Ezek az új kombinációk azt döntik el, hogy a D1_c megjelenése több forráscsatornánál is előfordul-e, illetve hogy a D3_f együttvilágítása csak a CH4→CH3 esethez kötődik-e. A korábbi CH4-nyelővel végzett méréseket nem ismételjük, mert azok más nyelőirányú vizsgálatok.
 
 A meglévő esp32c3_stc1000_display_test firmware már képes e párok külön-külön történő meghajtására; ehhez nem szükséges új firmware. Beállítás: 100 us impulzus, 4000 us periódus, a kiválasztott forrás HIGH, CH3 LOW nyelő, a többi öt vonal Hi-Z. Műszeres árammérés hiányában legfeljebb 200 us használható. Minden esetben a teljes kijelzőképet kell figyelni, beleértve a halvány elemeket.
+
+
+## Új visszajelzés a CH3-nyelős méréssorról – 2026-12-02
+
+A felhasználó jelezte, hogy az egyik mostani CH3-nyelős próbánál az első nagy számjegy jobb alsó függőleges szegmense (D1_c) világít, de szerinte ezt a jelenséget már korábban is mértük. Ez összhangban van a már dokumentált CH5 HIGH → CH3 LOW = D1_c eredménnyel, valamint a CH4 HIGH → CH3 LOW esetben megfigyelt D1_c + D3_f kettős jelenséggel.
+
+A mostani visszajelzésből nem derül ki, melyik forráscsatorna (CH1, CH2, CH6 vagy CH7) volt HIGH. Ezért az eredményt egyelőre nem lehet új kombinációhoz rendelni, és nem szabad új mérési tényként vagy modellkapcsolatként rögzíteni. A forráscsatorna pontosítása szükséges; a korábban mért CH5→CH3 és CH4→CH3 kombinációkat nem kell megismételni.
