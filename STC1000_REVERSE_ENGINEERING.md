@@ -1270,3 +1270,30 @@ A 42-es CSV mind a hat CH5-forrású irányt `none`-ként címkézi, míg a kés
 - A legvalószínűbb vizsgálati probléma most nem a CSV-k sorrendje, hanem a tesztkörnyezetek elektromos különbsége: eredeti STC-vezérlő leválasztása/Hi-Z állapota, a panel más áramútjai, valamint a meghajtási időzítés és fényerő-küszöb. Ezek közül a jelenlegi adatok egyiket sem bizonyítják külön.
 
 **Biztonsági korlát:** további meghajtásos teszt előtt az eredeti STC-vezérlő kimeneteit le kell választani vagy igazolt Hi-Z állapotba kell hozni. Műszeres árammérés nélkül a további impulzusszélesség legfeljebb 200 µs / 5% legyen. Az adatelemzéshez most nem szükséges új hardveres próba.
+
+
+## Munkairány-korrekció: a kijelző elektromos leolvasásának visszafejtése (2026-12-02)
+
+A jelenlegi munka nem jutott el az eredeti STC1000 kijelzővezérlési protokolljának visszafejtéséig. A mesterséges GPIO-pár meghajtások azt mutatják meg, hogy bizonyos tesztfeltételek mellett milyen optikai reakciót vált ki egy-egy pin-kombináció; ez nem azonos az eredeti vezérlő tényleges meghajtási állapotainak dekódolásával.
+
+### Miért akadtunk el?
+- A 30/42 páros és a több-GPIO-s scanek optikai címkéi nem adnak stabil, egyértelmű pin→LED leképezést.
+- A későbbi CH3/CH4 nyelőtesztekben a fényjelenség nagyrészt a nyelőcsatornához kötődött, nem a forráshoz; ezért ezekből nem szabad közvetlen LED-pár topológiát építeni.
+- Az eredeti logikai analizátoros felvételek hét digitális szintet tartalmaznak, de nem különböztetik meg az aktív LOW meghajtást a Hi-Z állapottól, és nem mérik a kimeneti áramot.
+- A korábbi hullámforma-elemzés maszk-együttállásokat és fázisprofilokat azonosított, de ezekből önmagukban nem állapítható meg a kijelző meghajtási protokollja vagy a tényleges LED-áramút.
+
+### Új cél – vissza a passzív eredeti jelrögzítéshez
+
+A következő elemzési körben a mesterséges LED-gyújtási eredményeket nem használjuk elsődleges dekóderként. Az elsődleges adat az eredeti STC1000 működése közben rögzített hétcsatornás jelalak. A cél:
+
+1. A hét jel időbeli állapotváltásainak és ismétlődő kereteinek meghatározása, nem csupán az egyidejű HIGH bitek számlálása.
+2. A stabilan ismétlődő időrés-/fázisszerkezet feltárása minden elérhető felvételben.
+3. Az egyes csatornák közötti átmenetek sorrendjének és együttmozgásának elemzése, különösen a CH5 folyamatos LOW állapotának és a CH7/CH6 szerepének vizsgálata.
+4. A hőmérséklet vagy kijelzett érték változásával együtt változó jelalakrészek elkülönítése a kijelző állandó elemeitől.
+5. A következtetések szétválasztása: mi közvetlenül látható a digitális felvételen, mi csak hipotézis, és mihez kell analóg feszültség-/árammérés.
+
+### Korlát és következő döntési pont
+
+A meglévő digitális felvételekből továbbra is lehet időzítési/protokollmintázatot keresni, de a Hi-Z és az aktív LOW megkülönböztetéséhez a digitális analizátor önmagában nem elegendő. Ha a következő passzív hullámforma-elemzés sem mutat olyan ismétlődő időrésstruktúrát, amely a kijelzett értékekhez köthető, akkor új mérési adat kell: legalább analóg feszültségmérés nagy impedanciájú szondával, illetve biztonságos körülmények között árammérés. Nem folytatjuk a véletlenszerű GPIO-pár kombinációk gyűjtését pusztán azért, hogy újabb LED-címkéket adjunk a táblázathoz.
+
+**Projektirány-döntés:** a cél mostantól az eredeti vezérlő passzív, időbeli jelalakjának visszafejtése. A GPIO-pár optikai tesztek másodlagos, kiegészítő bizonyítékok maradnak. A `KNOWN_PAIRS` változatlan.
