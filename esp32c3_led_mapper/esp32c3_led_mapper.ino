@@ -92,30 +92,38 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 <section class="panel">
 <div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
 <p class="status" id="driveInfo">A kiválasztott lépés ténylegesen meghajt egy GPIO-párt.</p>
-<div class="display-wrap"><svg viewBox="0 0 720 300" role="group" aria-label="Az STC1000 tényleges kijelzőelrendezése: két nagy és egy kisebb számjegy">
-<g transform="translate(24 12)">
+<div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
+<!-- 1. nagy számjegy -->
+<g transform="translate(95 52) scale(1.25)">
 <polygon class="segment" data-key="D1_a" points="24,8 116,8 106,20 34,20"/><polygon class="segment" data-key="D1_b" points="120,12 132,24 132,105 120,116 110,105 110,24"/>
 <polygon class="segment" data-key="D1_c" points="120,124 132,135 132,216 120,228 110,216 110,135"/><polygon class="segment" data-key="D1_d" points="24,232 116,232 106,220 34,220"/>
 <polygon class="segment" data-key="D1_e" points="20,124 32,135 32,216 20,228 10,216 10,135"/><polygon class="segment" data-key="D1_f" points="20,12 32,24 32,105 20,116 10,105 10,24"/>
-<polygon class="segment" data-key="D1_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/><circle class="segment" data-key="D1_dp" cx="148" cy="224" r="9"/>
+<polygon class="segment" data-key="D1_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/>
 </g>
-<g transform="translate(245 12)">
+<!-- 2. nagy számjegy -->
+<g transform="translate(410 52) scale(1.25)">
 <polygon class="segment" data-key="D2_a" points="24,8 116,8 106,20 34,20"/><polygon class="segment" data-key="D2_b" points="120,12 132,24 132,105 120,116 110,105 110,24"/>
 <polygon class="segment" data-key="D2_c" points="120,124 132,135 132,216 120,228 110,216 110,135"/><polygon class="segment" data-key="D2_d" points="24,232 116,232 106,220 34,220"/>
 <polygon class="segment" data-key="D2_e" points="20,124 32,135 32,216 20,228 10,216 10,135"/><polygon class="segment" data-key="D2_f" points="20,12 32,24 32,105 20,116 10,105 10,24"/>
-<polygon class="segment" data-key="D2_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/><circle class="segment" data-key="D2_dp" cx="148" cy="224" r="9"/>
+<polygon class="segment" data-key="D2_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/>
 </g>
-<g transform="translate(490 86) scale(.66)">
+<!-- 3. kisebb számjegy -->
+<g transform="translate(755 158) scale(.82)">
 <polygon class="segment" data-key="D3_a" points="24,8 116,8 106,20 34,20"/><polygon class="segment" data-key="D3_b" points="120,12 132,24 132,105 120,116 110,105 110,24"/>
 <polygon class="segment" data-key="D3_c" points="120,124 132,135 132,216 120,228 110,216 110,135"/><polygon class="segment" data-key="D3_d" points="24,232 116,232 106,220 34,220"/>
 <polygon class="segment" data-key="D3_e" points="20,124 32,135 32,216 20,228 10,216 10,135"/><polygon class="segment" data-key="D3_f" points="20,12 32,24 32,105 20,116 10,105 10,24"/>
-<polygon class="segment" data-key="D3_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/><circle class="segment" data-key="D3_dp" cx="148" cy="224" r="9"/>
+<polygon class="segment" data-key="D3_g" points="24,120 34,108 106,108 116,120 106,132 34,132"/>
 </g>
-<text class="indicator-text" data-key="unit_C" x="620" y="58">°C</text>
-<circle class="segment" data-key="unit_F" cx="580" cy="55" r="7"/>
-<circle class="segment" data-key="COOL" cx="28" cy="52" r="8"/>
-<circle class="segment" data-key="HEAT" cx="28" cy="150" r="8"/>
-<circle class="segment" data-key="SET" cx="28" cy="248" r="8"/>
+<!-- A három tizedespont a fotón látható tényleges pozícióban -->
+<circle class="segment" data-key="D1_dp" cx="355" cy="94" r="13"/>
+<circle class="segment" data-key="D2_dp" cx="603" cy="374" r="13"/>
+<circle class="segment" data-key="D3_dp" cx="879" cy="369" r="11"/>
+<!-- Bal oldali négy külön jelző: funkciójuk még nincs megfejtve -->
+<circle class="segment" data-key="AUX1" cx="35" cy="110" r="13"/>
+<circle class="segment" data-key="AUX2" cx="72" cy="110" r="13"/>
+<rect class="segment" data-key="AUX3" x="26" y="205" width="60" height="35" rx="1"/>
+<circle class="segment" data-key="AUX4" cx="40" cy="374" r="13"/>
+<text class="indicator-text" data-key="unit_C" x="1020" y="145" font-size="38">°C</text>
 </svg></div>
 <div class="legend"><span><i class="dot"></i>nincs kiválasztva</span><span><i class="dot active"></i>kiválasztva / világít</span></div>
 <div class="controls"><button onclick="clearSelection()">Kijelölés törlése</button><button class="warn" onclick="markNothing()">Semmi nem világít</button><button class="good" onclick="markMultiple()">Több LED világít</button><button class="warn" onclick="stopDrive()">GPIO STOP</button></div>
