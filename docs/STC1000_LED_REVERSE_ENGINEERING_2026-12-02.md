@@ -1069,3 +1069,43 @@ A következő vizsgálat célja a 30-as CH5-LOW párteszt és a korai 42-es, hé
 5. A következtetést a 30-as teszt egyedi párjelöltlistájának, a korai 42-es CSV-nek és a CH5 korábbi, végig LOW hullámforma-megfigyelésének együtt értékelésével kell megfogalmazni.
 
 A vizsgálat forrásai: stc1000-led-map.csv a main ágon; a 42-es firmware a 2d2fb875de commitban; a 30-as firmware a 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef commitban; jelen dokumentum. A következő frissítésben a konkrét kódrészleteket és a CSV-lépésekhez rendelt fizikai GPIO-párokat kell rögzíteni.
+
+
+## A 42-es és 30-as párteszt firmware-különbségei – 2026-12-02
+
+A két firmware tényleges C++ meghajtását közvetlenül összevetettem a Git-előzményekben:
+- 42-es teszt: commit 2d2fb875de, GPIO-sorrend {6,7,0,1,10,20,21}.
+- 30-as teszt: commit 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef, aktív GPIO-sorrend {6,7,0,1,20,21}, GPIO10 fix LOW.
+
+### Három lényeges eltérés
+
+1. **GPIO10 / CH5 állapota a közös 30 párnál.** A 42-es firmware-ben a hét vezeték közül csak az aktuális forrás és nyelő volt OUTPUT; az összes többi `INPUT`/Hi-Z állapotba került. Ezért a közös, CH5-öt nem tartalmazó 30 pár vizsgálatakor GPIO10 Hi-Z volt. A 30-as firmware `allLinesHiZ()` függvénye ezzel szemben minden lépésben GPIO10-et OUTPUT LOW állapotba állítja, és csak a másik hat vonal közül választ párt. Ez a legfontosabb topológiai különbség.
+2. **Meghajtási idő.** A 42-es firmware `PULSE_PERIOD_US=10000` és `PULSE_ON_US=1000` értékekkel 1 ms aktív / 10 ms periódusú, kb. 10%-os impulzuskitöltést alkalmazott. A 30-as firmware statikus meghajtást használ: a forrás HIGH és a nyelő LOW a következő lépésig vagy STOP-ig aktív marad.
+3. **Hi-Z vonalak előkészítése.** A 42-es firmware az összes vezetéket `INPUT` módba teszi. A 30-as firmware a hat scan-vonalnál `INPUT` után LOW kimeneti latch-et is ír, hogy a belső felhúzás ne legyen aktív; GPIO10 külön OUTPUT LOW.
+
+Ezek a különbségek azt jelentik, hogy a 42-es és 30-as mérés nem tekinthető azonos elektromos feltételek mellett végzett ismétlésnek. A 42-es teszt közös párjai CH5 szabadon lebegő/nagyimpedanciás állapotában és rövid impulzusokkal futottak; a 30-as teszt CH5 LOW mellett, folyamatos páronkénti meghajtással.
+
+### A 42 soros CSV közös párjainak újraosztályozása
+
+A 42-es firmware `pairForStep()` képlete szerint a közös 30 pár fizikai sorrendje a 42 soros CSV-ben visszaállítható. A dokumentált 30-as CH5-LOW pártérképhez viszonyítva:
+- **18/30** esetben egyezik pontosan a két mérésben rögzített, nem üres címke.
+- **10/30** esetben a 42-es CSV `selected_elements` mezője üres; ezeket nem szabad none-ként vagy ellentmondásként kezelni.
+- **2/30** esetben van valódi, nem üres címkeeltérés: GPIO7 → GPIO6 esetén a 42-es CSV `COOL`, míg a 30-as térkép `AUX1`; GPIO21 → GPIO20 esetén a 42-es CSV `D1_f`, míg a 30-as térkép `none`.
+
+A fenti felosztás pontosítja a korábbi 12/30 „nem egyező vagy hiányzó” kategóriát: abból csak kettő tényleges, két nem üres címke közötti ellentmondás, tíz pedig üres 42-es rekord.
+
+### Mit magyarázhat a különbség?
+
+A két valódi eltérés elvileg összefügghet a CH5 eltérő állapotával, a 10%-os impulzus és a statikus meghajtás különbségével, illetve az eltérő mérési időponttal és kézi címkézéssel. A jelenlegi adatokból nem lehet szétválasztani, melyik tényező okozta a két címkeeltérést. Különösen nem bizonyított, hogy a GPIO10 valóban enable bemenet: a 30-as firmware megjegyzése ezt csak lehetséges funkcióként nevezi meg.
+
+### Firmware-kezelőfelületi megjegyzés
+
+A 30-as firmware HTML/JavaScript `driveInfo` felirata hibás osztásokat vegyít (`step/5` a CH-sorszámhoz, `step/6` a pinindexhez és a nyelő számításához). Emiatt a webes felirat egyes lépéseknél nem megbízható. Mindkét firmware esetén a fizikai pár hiteles forrása a C++ `pairForStep()` és az `/api/drive` válasz, nem a böngészős felirat. A 42-es firmware felirata is csak kezelőfelületi információ; a C++ párszámítás az irányadó.
+
+### Következő munkafolyamat
+
+1. A GPIO10/CH5 szerepét külön hipotézisként kezelni: a meglévő adatok alapján a 30-as tesztben fix LOW, a korai 42-es teszt közös párjainál Hi-Z volt; ebből még nem következik enable funkció.
+2. A két valódi címkeeltérést (GPIO7→GPIO6: COOL/AUX1; GPIO21→GPIO20: D1_f/none) összevetni a hullámforma-felvételek CH5 állapotával és az adott hőmérséklet teljes kijelzőképével, ha rendelkezésre áll ilyen metaadat.
+3. Ha új mérés lehetséges, azonos impulzusidővel külön futtatni a közös párokat CH5 Hi-Z és CH5 LOW állapotban; külön kísérletben összehasonlítani a pulzált és statikus meghajtást. Egy változót szabad egyszerre módosítani.
+4. A 30-as webes `driveInfo` hibás feliratát a jövőbeli firmware-verzióban a C++ `pairForStep()` logikájával egyező képletre javítani, hogy a mérési napló lépésszáma és a felhasználói felirat ne térhessen el.
+5. A teljes háromkarakteres célvektor és a több-GPIO-s megfigyelt elemhalmazok együttes értékelését folytatni; a jelenleg hiányzó 60/180/210 nyers CSV-ket nem szabad rekonstruáltnak feltüntetni.
