@@ -562,3 +562,19 @@ A több-GPIO-s mérésekben gyakori több LED egyidejű felvillanása és a Hi-Z
 **Bizonytalanság:** mind a hét eredeti STC1000 GPIO továbbra is a kijelzőre volt kötve a mérések során. Ezért a mért jelenségek az összekapcsolt eredeti vezérlő és ESP32 tesztáramkör közös viselkedései lehetnek. A topológia, a fázissorrend és a 4,011 ms ciklus pontos jelentése külön, leválasztott vagy nagy impedanciájú hullámforma-méréssel még igazolandó.
 
 A legjobb következő mérés nem újabb véletlenszerű kombinációs teszt, hanem az eredeti kontroller hét vonalának egy teljes kijelzőcikluson át történő egyidejű rögzítése (logic analyzer/oszcilloszkóp), a fázisok és a LED-ek tényleges bekapcsolási időablakainak összevetésével.
+
+
+## Lehetőségek és vizsgálati határ – 2026-12-02
+
+A felhasználóval áttekintettük, hogy a jelenlegi vizsgálati lehetőségek kimerültek-e. **A statikus GPIO-kombinációs tesztekből jelenleg elég adat gyűlt össze; ugyanennek a módszernek a további bővítése várhatóan kevés új információt ad.** Ez nem jelenti azt, hogy az STC1000 kijelző meghajtásának visszafejtése elvileg lehetetlen vagy minden módszer kimerült.
+
+A következő módszerek maradnak elvileg:
+
+1. Az eredeti kontroller hét kijelzővezetékének egyidejű, időbeli rögzítése logic analyzerrel vagy oszcilloszkóppal, hogy a multiplex fázisok, polaritások és időzítések közvetlenül láthatók legyenek.
+2. A kijelző és az eredeti vezérlő kimeneteinek elektromos szétválasztása, vagy annak igazolása, hogy a vezérlő kimenetei valóban nagyimpedanciásak. A jelenlegi összeállításban a hét vezeték végig összekötve maradt, ezért a mérések nem izolált kijelzőt írnak le.
+3. Az egyes LED-ek polaritásának és áramútjának célzott ellenőrzése áramkorlátozott diódateszttel vagy megfelelő mérőeszközzel, ha hozzáférhető a kijelzőcsatlakozó és biztonságosan elvégezhető.
+4. A jelenlegi CSV-k és firmware-lépéssorrendek további számítógépes elemzése, különösen a teljes GPIO-maszkok, ismétlődő/azonos eredmények és a lehetséges időbeli állapotcsoportok vizsgálata. Ez új hardver nélkül is végezhető, de önmagában nem oldja fel a mérési topológia bizonytalanságát.
+
+Ha nincs lehetőség a hét vonal leválasztására, hullámformájának rögzítésére vagy más független elektromos mérésre, akkor **a jelenlegi adatokból a pontos eredeti meghajtási algoritmus és teljes kijelzőtérkép nem állapítható meg megbízhatóan**. Ilyenkor helyes megállni, és az eredményt részleges visszafejtésként dokumentálni, nem pedig további statikus próbákkal bizonyosságot színlelni.
+
+A már megszerzett eredmény továbbra is használható: 522 rögzített tesztállapot, a GPIO-párok előzetes térképe, a többvonalas mérések és a 121/421/721 számított háromjegyű célképek. Ezek azonban nem hardveren igazolt, eredeti STC1000-meghajtási fázisok.
