@@ -154,3 +154,16 @@ Az új működés:
 Ez a változtatás segít elkülöníteni, hogy a vibrálást az időbeli impulzusos meghajtás okozta-e. Nem bizonyítja önmagában, hogy a kijelző belső áramkorlátozása megfelelő, ezért az eredeti vezérlő kimeneteit továbbra is le kell választani, és az első próbánál figyelni kell az áramfelvételt és a melegedést.
 
 A módosítás commitja: `629c64b6073029cc39421a6616989d3ca78dcc44`.
+
+
+## Cool LED kontrollmérések – 2026-12-01/02
+
+A main ág jelenlegi mérési párja a 35,6 °C-ként címkézett **stc1000_capture_35_6.csv / stc1000_capture_35_6_v2.csv**: a CSV-metaadat szerint minden fő feltétel azonos, a COOL_LED ON, illetve BLINK. A korábbi, **a2e28c2** commitban szereplő két 35,4 °C-os CSV ugyanezt a kontrollt ismétli; ez a commit a main történetének része, de a két régi fájlt később eltávolították a jelenlegi faállapotból.
+
+A hétcsatornás maszk **0x22** (CH2 és CH6 magas) pontos előfordulásai a folyamatos COOL állapotban kb. 4 ms-onként ismétlődnek, kb. 100 µs szélességgel. BLINK esetén a sorozatban kb. 253–257 ms-os megszakítások jelennek meg. Ez erős korreláció a COOL_LED metaadattal, de a fizikai LED-hozzárendelés még nem bizonyított: a rögzítő nem tárolja a GPIO-kimeneti irányt és a Hi-Z állapotot.
+
+A 35,6-os pár 80 rekeszes móduszprofilja 99,73% bit-hasonlóságot és 99,05% pontos móduszegyezést ad; egyetlen rekeszben 0x22 → 0x00 az eltérés. A 35,4-es történeti pár gyengébb: 97,27% / 90,48%, tíz eltérő móduszrekesszel. A teljes 128 állapotú, fázisonkénti eloszlás hasonlósága rendre 88,95% és 83,97%; a móduszprofil magas egyezése tehát nem jelenti a teljes mintavételi eloszlás azonosságát.
+
+A két 35,4-es CSV-hez a commitban található fotók nem tekinthetők szinkron bizonyítéknak: a képeken 21,1 és 21,4 látható, miközben a CSV-metaadat 35,4-et mond, és a fájlnevek időpontjai sem illeszkednek a CSV UTC-időihez. A jelenlegi 35,6-os felvételekhez a 20261202_073903.jpg kép szintén nem időben párosított. A fotókat ezért nem használtuk a LED-állapot igazolására.
+
+Részletes, reprodukálható eredmények: **COOL_LED_ANALYSIS.md** és **STC1000_REVERSE_ENGINEERING.md**. Hullámforma-hasonlóságból nem következtetünk új hőmérsékletre, és CH-csatornát sem nevezünk meg fizikai szegmensként bizonyíték nélkül.
