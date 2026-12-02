@@ -643,3 +643,8 @@ A felhasználó feltöltötte a mapper első mérési exportját a repó gyöker
 - A felhasználó jelezte, hogy az előlap illusztrációja nem teljes: külön elemként kell felvenni a mínuszjelet, a Celsius-jelölés fokkarikáját és `C` betűjét, valamint a `C` előtti külön kis pontot; további, a fotón látható pontok/jelzők is hiányozhatnak.
 - Következő módosítás: a mapper SVG-jének és a kattintható elemlistának bővítése úgy, hogy minden fizikai LED önálló `data-key` azonosítót kapjon. A meglévő mentések/exportok kompatibilitását meg kell őrizni; a CSV-ben már szereplő kulcsokat nem szabad átnevezni vagy elveszíteni.
 - A kijelzőfotó nem volt elérhető a feldolgozható beszélgetési mellékletek között ebben a körben; a pontos geometriai elrendezéshez a fotót újra fel kell tölteni. Addig az SVG végleges átrajzolása nem történt meg.
+
+
+## Fotó átadása chat-feltöltési korlát esetén (2026-12-02)
+
+A felhasználó jelezte, hogy a chat ideiglenes feltöltési korlátja miatt a kijelzőfotót egyelőre nem tudja közvetlenül csatolni. Javasolt kerülőút: a fotó feltöltése a kohalmi666/teszt GitHub-repóba, lehetőleg eredeti felbontású PNG vagy JPG formátumban (például az images/ könyvtárba), majd a fájl útvonalának vagy commit linkjének elküldése. Alternatíva a bejelentkezés nélkül elérhető közvetlen kép-URL. PDF vagy base64 átalakítás nem szükséges. A kép megérkezéséig az előlap SVG-geometriáját nem szabad találgatás alapján véglegesíteni.
