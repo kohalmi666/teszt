@@ -1048,3 +1048,24 @@ Ez **nem bizonyítja**, hogy a 30-as pártérkép hibás. A két mérés külön
 3. A 60/180/210 összesítésekből csak azokat az állításokat használni, amelyekhez a dokumentációban konkrét lépésszám és teljes megfigyelt elemhalmaz szerepel.
 4. A teljes háromkarakteres célvektorra épített értékelést folytatni; a 30-as pártérkép egyedi elemei nem tekinthetők a kombinációs meghajtás felső korlátjának.
 5. A következő commitban minden új eredmény mellett megőrizni a forráságat, a fájlnevet, a firmware-commitot, az adatminőségi korlátozást és a következő konkrét feladatot.
+
+
+## Elemzés jóváhagyott commitja és folytatási pont – 2026-12-02
+
+A felhasználó jóváhagyta az előző elemzési állapot commitolását és a munka folytatását. A commitált állapot fő korrekciói:
+- A négy hullámforma-felvételt külön becsült, 4 010,9–4 011,8 µs periódussal kell illeszteni; a fázisillesztett móduszprofilok közti különbség a vizsgált kontrollpárokban CH4-re korlátozódik.
+- A 30 lépéses CH5-LOW párteszt firmware-sorrendje a 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef commit C++ pairForStep() függvényéből állítható vissza.
+- A 30-as és a korai 42-es párteszt újraellenőrzött összevetése 18/30 pontos, nem üres címkeegyezést ad; a korábbi 25/30 állítás nem reprodukálható.
+- A kijelzőt mindig teljes, háromkarakteres vektorként kell kezelni, a pontokkal és státuszjelzőkkel együtt. Másik karakterhez szükséges szegmens felvillanása nem automatikus hiba.
+- A 60/180/210 kombinációs tesztek nyers CSV-i jelenleg nem érhetők el a vizsgált ágakon; csak a dokumentált összesítések és példák használhatók.
+
+### Folytatás – GPIO10 és a pártesztek eltérései
+
+A következő vizsgálat célja a 30-as CH5-LOW párteszt és a korai 42-es, hét GPIO-s párteszt közti eltérések okának szűkítése:
+1. A 42 lépéses firmware 2d2fb875de verziójában ellenőrizni a GPIO10/CH5 meghajtását, az impulzusidőket, a többi GPIO Hi-Z állapotát és a lépéssorrendet.
+2. Ugyanezeket összevetni a 30 lépéses firmware 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef verziójával, amely GPIO10-et fix OUTPUT LOW állapotban tartja.
+3. A közös 30 irányított pár 12 eltérő/hiányzó rekordját külön osztályozni: valódi, nem üres címkeellentmondás; üres CSV-mező; vagy a firmware-meghajtás eltérése által potenciálisan magyarázható eset.
+4. Nem szabad az üres selected_elements mezőt none-nak tekinteni, és a GPIO10 hatását sem szabad bizonyítottnak venni pusztán a két mérés eltérése alapján.
+5. A következtetést a 30-as teszt egyedi párjelöltlistájának, a korai 42-es CSV-nek és a CH5 korábbi, végig LOW hullámforma-megfigyelésének együtt értékelésével kell megfogalmazni.
+
+A vizsgálat forrásai: stc1000-led-map.csv a main ágon; a 42-es firmware a 2d2fb875de commitban; a 30-as firmware a 73ca57c54a61b7b9bd7f989b40bb03a753aa9bef commitban; jelen dokumentum. A következő frissítésben a konkrét kódrészleteket és a CSV-lépésekhez rendelt fizikai GPIO-párokat kell rögzíteni.
