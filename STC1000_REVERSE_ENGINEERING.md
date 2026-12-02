@@ -536,3 +536,12 @@ A legelső ismétlendő lépés a GPIO1→GPIO10 pár. Minden párnál az egész
 Elektromos feltétel: a 42-pár firmware dokumentációja szerint minden tesztvonalnak a pár kivételével Hi-Z-nak kell lennie, de a mérés előtt az eredeti STC1000 vezérlő kimeneteit a hét kijelzővezetékről le kell választani, vagy garantáltan nagyimpedanciássá kell tenni. A korábbi mérési dokumentáció kifejezetten rögzíti, hogy a 210-es négyes teszt alatt az eredeti vezérlő vonalai csatlakoztatva maradtak; az ilyen mérés nem tekinthető a panel önálló, tiszta mátrixmérésének.
 
 **Következtetés:** a meglévő adatok nem adják meg a D1_d pontos GPIO-párját. A CH4→CH5 pár a legerősebb konkrét ismétlési jelölt, mert a frissebb 42-es CSV itt többes felvillanást rögzít, de a D1_d csak akkor rendelhető hozzá, ha az ismételt, teljes kijelzőképes megfigyelés egyértelműen azonosítja.
+
+
+## A 42-páros tesztfirmware használata – kezelőfelület pontosítása
+
+A firmware forrásfájlja a repó `main` ágán található: `esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino`. GitHub-fájloldal: https://github.com/kohalmi666/teszt/blob/main/esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino
+
+A CH4→CH5 párt nem a forráskódban kell kiválasztani. A firmware feltöltése után az ESP32-C3 saját Wi-Fi hozzáférési pontot indít `STC-1000-Display-Test` néven; a jelszó `stc1000test`. Telefonról vagy számítógépről erre a Wi-Fi-re csatlakozva a böngészőben a `http://192.168.4.1` címet kell megnyitni. A weboldalon a Forrás listában `CH4 · GPIO1`, a Nyelő listában `CH5 · GPIO10` választandó, majd a `Kiválasztott pár indítása` gombbal indul a mérés. A `AZONNALI LEÁLLÍTÁS` gomb leállítja a meghajtást.
+
+A firmware a 7 vezeték mind a 42 irányított párját képes kézzel kiválasztva tesztelni; nem futtatja automatikusan végig a teljes sort. A CH4→CH5 az előre kiválasztott első vizsgálati pár, nem automatikusan elinduló lépés. Feltöltés előtt ellenőrizni kell a megfelelő ESP32-C3 boardot és portot az Arduino IDE-ben. A mérés csak az eredeti vezérlő kijelzővezetékektől való elektromos leválasztása vagy igazolt Hi-Z állapota mellett végezhető biztonságosan.
