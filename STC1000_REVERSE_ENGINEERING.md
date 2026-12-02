@@ -550,3 +550,20 @@ A firmware a 7 vezeték mind a 42 irányított párját képes kézzel kiválasz
 ## Firmware kezelőfelület – hálózati mód korrekciója
 
 A `esp32c3_stc1000_display_test` első változata SoftAP módot használt. Ez eltér a projekt korábbi, elvárt használatától. A következő firmware-verziót Wi-Fi kliens (STA) módban kell elkészíteni, a projekt meglévő Wi-Fi konfigurációját (`p.c`) felhasználva. Nem indíthat saját AP-t, és nem kérheti a felhasználótól külön Wi-Fi hálózatra csatlakozást. A mérési funkció és a kiválasztandó CH4/GPIO1 → CH5/GPIO10 pár változatlan.
+
+
+## 42-páros firmware – Wi-Fi kliens (CL/STA) mód, AP nélkül
+
+A felhasználó pontosította, hogy a projektben már meglévő `p.c` fájl tartalmazza a hálózat nevét és jelszavát; ezt kell felhasználni. A 42-páros tesztfirmware ezért nem deklarál külön SSID-t/jelszót, hanem `#include "p.c"` útján a `WIFI_SSID` és `WIFI_PASSWORD` változókat olvassa.
+
+A firmware frissítve a `main` ágon:
+- kizárólag `WiFi.mode(WIFI_STA)` kliensmódot használ;
+- nem tartalmaz `WIFI_AP` vagy `softAP` indítást és nincs AP-visszaesés;
+- 20 másodpercig próbál csatlakozni a `p.c`-ben megadott hálózathoz;
+- sikertelen csatlakozáskor soros monitoron hibát jelez, Wi-Fi-t kikapcsol, a hét kijelzővonalat Hi-Z állapotban hagyja, és nem indít webkiszolgálót;
+- sikeres csatlakozáskor 115200 baud sebességű soros monitoron kiírja az IP-címet; a kezelőfelület ezen a címen érhető el a helyi hálózatról.
+
+**Fontos a fordításhoz:** a `p.c` fájlnak az Arduino sketch könyvtárában, az `.ino` fájl mellett kell lennie, és a benne deklarált változóneveknek `WIFI_SSID` és `WIFI_PASSWORD`-nek kell lenniük. A `p.c` tartalmát a firmware nem módosítja. A firmware fájl:
+https://github.com/kohalmi666/teszt/blob/main/esp32c3_stc1000_display_test/esp32c3_stc1000_display_test.ino
+
+Firmware commit: `6e23c3f855ae9841adedc3a8bd368b9fa2c46698`.
