@@ -648,3 +648,6 @@ A felhasználó feltöltötte a mapper első mérési exportját a repó gyöker
 ## Fotó átadása chat-feltöltési korlát esetén (2026-12-02)
 
 A felhasználó jelezte, hogy a chat ideiglenes feltöltési korlátja miatt a kijelzőfotót egyelőre nem tudja közvetlenül csatolni. Javasolt kerülőút: a fotó feltöltése a kohalmi666/teszt GitHub-repóba, lehetőleg eredeti felbontású PNG vagy JPG formátumban (például az images/ könyvtárba), majd a fájl útvonalának vagy commit linkjének elküldése. Alternatíva a bejelentkezés nélkül elérhető közvetlen kép-URL. PDF vagy base64 átalakítás nem szükséges. A kép megérkezéséig az előlap SVG-geometriáját nem szabad találgatás alapján véglegesíteni.
+
+
+A felhasználó 2026-12-02-én a repó gyökerébe commitolta a kijelzőfotót: `20261202_073903.jpg` (GitHub blob: https://github.com/kohalmi666/teszt/blob/main/20261202_073903.jpg). A fájl létezését és letölthető base64 tartalmát a GitHub eszköz visszaigazolta, de a jelenlegi képfeldolgozó csatorna a nagy (kb. 2,3 MB-os) JPEG-et nem tudta képként megnyitni. Következő próbálkozás: kisebb, tömörített másolat feltöltése (JPEG, kb. 1200–1600 px hosszabbik oldal, 80–85% minőség), vagy PNG helyett JPG. Az eredeti fájlt meg kell őrizni.
