@@ -105,6 +105,7 @@ A lépésenkénti eredmények külön CSV-fájlokban is el vannak mentve. A fáj
 - [Második párteszt – 30 lépés](measurements/2026-12-02_pair_scan_30.csv)
 - [Három-GPIO-s teszt – 60 lépés](measurements/2026-12-02_triple_scan_60.csv)
 - [Négy-GPIO-s teszt – 210 lépés](measurements/2026-12-02_four_gpio_210.csv)
+- [Öt-GPIO-s teszt – 180 lépés](measurements/2026-12-02_five_gpio_180.csv)
 
 A 180 lépéses, öt aktív GPIO-s teszt firmware-e elkészült, de ennek mérési eredménye még nincs.
 
@@ -127,4 +128,4 @@ Az öt aktív GPIO-s mérés megerősíti, hogy a jelenlegi bekötési környeze
 
 ### 180 lépéses nyers adatok
 
-A felhasználó által megadott teljes 180 soros CSV-eredmény archiválása külön fájlban következik. A 31. és 60. lépés üres selected_elements mezőjét változatlanul kell megőrizni.
+A felhasználó által megadott teljes 180 soros CSV-eredmény archiválva: [öt aktív GPIO-s teszt – 180 lépés](measurements/2026-12-02_five_gpio_180.csv). A CSV 180 adatsort tartalmaz; a 31. és 60. lépés üres selected_elements mezője változatlanul megmaradt.
