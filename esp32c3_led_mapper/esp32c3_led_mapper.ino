@@ -88,7 +88,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </style></head><body><main>
 <h1>STC-1000 LED azonosító</h1><p class="sub">Kattints azokra az elemekre, amelyek a fizikai kijelzőn világítanak.</p>
 <section class="panel">
-<div class="step" id="stepTitle">Tesztlépés 1 / 42</div>
+<div class="step" id="stepTitle">Tesztlépés 1 / 30</div>
 <p class="status" id="driveInfo">A kiválasztott GPIO-pár aktív; GPIO10 (CH5) folyamatosan LOW, a többi nem kiválasztott vonal Hi-Z.</p>
 <div class="display-wrap"><svg viewBox="0 0 1120 500" role="group" aria-label="A valódi STC1000 kijelző elrendezése: két nagy és egy kisebb számjegy, három tizedespont, négy bal oldali jelző és Celsius jel">
 <!-- 1. nagy számjegy -->
@@ -133,7 +133,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.step{font-size:1.1rem;font-weight
 </section>
 <section class="panel"><div class="step">Mentett azonosítások</div><div class="saved-list" id="savedList">Még nincs mentett lépés.</div>
 <div class="controls"><button class="good" onclick="exportJSON()">JSON export</button><button onclick="exportCSV()">CSV export</button><button onclick="undoStep()">Utolsó mentés visszavonása</button><button onclick="resetAll()">Összes törlése</button></div>
-<p class="status" id="progress">0 / 42 lépés mentve</p></section>
+<p class="status" id="progress">0 / 30 lépés mentve</p></section>
 <section class="panel"><span class="pill">BIZTONSÁGI MÓD</span><p class="note">A 30 lépés mindegyike tényleges GPIO-meghajtás: a forrás HIGH, a nyelő LOW, és ez az állapot folyamatosan fennmarad a következő lépésig vagy STOP-ig. A másik négy vizsgált vezeték Hi-Z; GPIO10 (CH5) végig OUTPUT LOW, és nem része a kombinációknak. Az eredeti vezérlő kimeneteit a teszt előtt válaszd le a kijelzővonalakról, hogy ne legyen kimeneti ütközés. Első próbánál figyeld az áramfelvételt és a melegedést.</p></section>
 </main>
 <script>
@@ -144,7 +144,7 @@ function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
 function labels(){return [...selected].sort()}
 function render(){
- document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/6)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
+ document.getElementById("driveInfo").textContent="Aktív teszt: CH"+(Math.floor(step/5)+1)+" (GPIO"+[6,7,0,1,20,21][Math.floor(step/5)]+") → CH"+((step%6 >= Math.floor(step/6) ? step%6+2 : step%6+1))+" · folyamatos meghajtás; CH5/GPIO10 fix LOW";
  document.getElementById("stepTitle").textContent="Tesztlépés "+(step+1)+" / "+TOTAL_STEPS;
  document.getElementById("prev").disabled=step===0;
  document.getElementById("next").textContent=step===TOTAL_STEPS-1?"Mentés":"Mentés és következő →";
