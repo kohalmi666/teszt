@@ -525,6 +525,8 @@ A teljes 000–999 tartományban **három** háromjegyű célhalmaz fedhető le 
 
 A 121-hez használt pártesztlépések: 2, 3, 4, 9, 14, 19, 20, 23, 28. Ezek megfigyelt LED-jeinek uniója pontosan a 121 szegmensképe.
 
+**Közös bizonytalanság:** mindhárom jelölt igényli a D2_e szegmenst, amelyet a 30-as párteszt a 4. lépésben (GPIO6 → GPIO20) rögzített. A 42-es párteszt ugyanennek a párnak az eredményét eltérően címkézte, ezért a 121, 421 és 721 is csak akkor érvényes jelölt, ha a D2_e hozzárendelés helyes. Ez a bizonytalanság nem szűnik meg attól, hogy a teljes háromjegyű célhalmazt együtt vizsgáljuk.
+
 A 721-hez ugyanezek mellett a 30-as párteszt 25. lépése (D1_a) is szükséges: 2, 3, 4, 9, 14, 19, 20, 23, 25, 28. Az unió pontosan a 721 szegmensképe.
 
 A 421-hez a fenti közös szegmenseken túl D1_f és D1_g szükséges. D1_g a 30-as párteszt 29. lépésében, D1_f pedig a 60-as három-GPIO-s teszt 30. lépésében jelent meg. A 42-es párteszt 42. lépése szintén D1_f-et rögzített, de az a korábbi, GPIO10-et is használó tesztből származik. Ezért a 421 lehetséges, de a D1_f meghajtási módja külön megerősítendő.
