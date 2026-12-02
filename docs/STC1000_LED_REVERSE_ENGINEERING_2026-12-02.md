@@ -417,3 +417,17 @@ Ha a D2_e hozzárendelést nem fogadjuk el stabilnak, akkor a jelenlegi adatokb�
 - A két eredmény közös, kritikus függősége a vitatott D2_e / GPIO6 → GPIO20 pár.
 - A jelenlegi mérési adatok nem tartalmaznak elegendő részletet a több LED-et egyszerre felgyújtó egyedi párok pontos modellezéséhez. Ehhez a páronkénti mérésnél minden egyidejűleg világító szegmenst külön rögzíteni kellene.
 - A 121 és 721 ezért a 30-as mérésből számított jelölt, nem megerősített kijelzési mód. A gyors multiplexelés, fényerő, villogásmentesség és elektromos biztonság továbbra sincs hardveren igazolva.
+
+
+## Aktuális állapot – háromjegyű kombinációk (2026-12-02)
+
+A legutóbbi globális célhalmaz-vizsgálat alapján a 30 lépéses párteszt adataiból a teljes 000–999 tartományban két pontosan lefedhető háromjegyű kombináció adódott:
+
+- **121** – D1: b,c; D2: a,b,d,e,g; D3: b,c.
+- **721** – D1: a,b,c; D2: a,b,d,e,g; D3: b,c.
+
+A két jelölt a teljes háromjegyű LED-halmazra számított eredmény: a kiválasztott párok LED-uniója pontosan a célhalmaz. Nem számjegyenkénti elszigetelt értékelésről van szó.
+
+**Kritikus bizonytalanság:** mindkét kombinációhoz szükséges a GPIO6 → GPIO20 pár D2_e-ként való értelmezése. A 30-as párteszt ezt D2_e-ként, a 42-es teszt D3_e-ként rögzítette. Ha a D2_e hozzárendelés nem stabil, akkor jelenleg egyetlen teljes háromjegyű kombináció sem tekinthető igazoltnak.
+
+Ezért az aktuális válasz: **121 és 721 a két számított jelölt; más háromjegyű kombinációt a jelenlegi 30-as párteszt alapján nem találtunk.** Ezek még nem hardveren igazolt, gyorsan multiplexelt kijelzések. A következő döntő lépés a GPIO6 → GPIO20 pár célzott újramérése, majd a 121/721 rövid, biztonságosan áramkorlátozott kijelzési próbája.
