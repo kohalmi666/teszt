@@ -618,3 +618,17 @@ Az eredeti `esp32c3_led_mapper/esp32c3_led_mapper.ino` firmware át lett alakít
 - A mapper kézi LED-jelölései és JSON/CSV exportja megmaradtak.
 
 **Hardveres óvintézkedés:** az eredeti STC vezérlő kimeneteit a teszt idejére le kell választani a hét kijelzővonalról, vagy garantáltan nagyimpedanciás állapotba kell hozni. A VCC/GND felé mért nagy ellenállás önmagában nem igazolja az áramkorlátozó ellenállás meglétét. Első bekapcsoláskor ellenőrizd az áramfelvételt és a melegedést. A firmware forrása GitHubra frissítve; fizikai hardvertesztről még nincs visszajelzés.
+
+## Wi-Fi kliensmód visszaállítása (2026-12-02)
+
+Az eredeti mapper korábbi Wi-Fi viselkedése visszakerült a GPIO-meghajtás megtartásával:
+
+- Elsődlegesen Wi-Fi kliens (STA) módot próbál használni.
+- A hálózati adatok a firmware elején állíthatók be: `WIFI_SSID` és `WIFI_PASSWORD`. A `YOUR_WIFI_SSID` alapértelmezett helyőrző esetén a kliensmód próbálkozás kimarad.
+- Beállított hálózat esetén legfeljebb 12 másodpercig vár a csatlakozásra.
+- Sikertelen csatlakozás vagy üres/helyőrző SSID esetén automatikusan saját hozzáférési pontot indít: `STC1000-LED-Mapper`, jelszó: `stc1000test`.
+- Kliensmódban a kezelőfelület az otthoni router által kiosztott ESP32-C3 IP-címén érhető el; AP tartalék módban a cím `http://192.168.4.1`.
+- A `/health` végpont jelzi, hogy STA vagy AP módban fut.
+- A visszaállítás nem hozott vissza soros portot: nincs Serial/UART használat. A GPIO-kiosztás, 42 irányított pár, 1 ms / 10 ms impulzus, Hi-Z és STOP működés változatlan.
+
+A firmware forrását frissítés után visszaolvastam; a STA, AP fallback, GPIO és soros-port-mentességi ellenőrzések megfeleltek. Arduino IDE fordítás és fizikai próba továbbra sincs igazolva.
