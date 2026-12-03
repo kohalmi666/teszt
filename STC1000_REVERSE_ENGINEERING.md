@@ -1483,3 +1483,21 @@ A 40 rekeszes felbontás ezeknél a pároknál érezhetően gyengébb, míg a 32
 ### Következő dekódolási lépés
 
 A legjobb következő lépés nem új GPIO-pár teszt, hanem a szomszédos kijelzett értékek (`21.4`–`21.9`, majd `22.0`–`22.4`) azonos módszerű összevetése és a különbségek CH-bit / fázisrekesz szerinti táblázása. A 21.8 -> 21.9 pár már megmutatta, hogy egy tizedesjegy-változás egyetlen CH-bit két szomszédos fázisrekeszére szűkülhet. A következő cél a változó csatorna-fázisok stabil csoportjainak hozzárendelése a három számjegy adott szegmenséhez, a teljes háromjegyű karakterképet egyszerre kezelve.
+
+
+## Szomszédos 21.x °C capture-ek csatornaszintű különbségei (2026-12-03)
+
+A 21.3–21.9 °C közötti hét capture egymás utáni párjait a 80-bin, konfidenciasúlyozott profil-összehasonlítással vizsgáltam. A periódusbecslések 4010.7–4011.8 µs közöttiek.
+
+| Pár | Bit-hasonlóság | Pontos maszkegyezés | Eltérő móduszrekesz | CH1..CH7 eltérő rekeszek száma |
+|---|---:|---:|---:|---|
+| 21.3 -> 21.4 | 95.274% | 85.51% | 14 | 4 / 6 / 7 / 6 / 0 / 8 / 4 |
+| 21.4 -> 21.5 | 97.156% | 90.56% | 10 | 2 / 4 / 5 / 2 / 0 / 6 / 4 |
+| 21.5 -> 21.6 | 97.635% | 92.23% | 9 | 2 / 4 / 3 / 4 / 0 / 5 / 3 |
+| 21.6 -> 21.7 | 97.296% | 84.30% | 13 | 0 / 0 / 0 / 7 / 0 / 6 / 3 |
+| 21.7 -> 21.8 | 97.313% | 84.42% | 13 | 0 / 0 / 0 / 7 / 0 / 6 / 3 |
+| 21.8 -> 21.9 | 99.606% | 97.24% | 2 | 0 / 0 / 0 / 2 / 0 / 0 / 0 |
+
+A CH5 bit egyetlen szomszédos párban sem változott a hét vizsgált felvétel között. A 21.6 -> 21.7 és 21.7 -> 21.8 átmenetek változásai kizárólag CH4, CH6 és CH7 biteket érintenek. A 21.8 -> 21.9 átmenet pedig kizárólag CH4-et, két szomszédos fázisrekeszben.
+
+Ez a mintázat alátámasztja, hogy a számjegy változása nem egyszerűen egy teljes kijelző-frame globális megváltozása: a különbség kevés, fázisban lokalizált csatornamintára szűkül. A CH-csatorna és a fizikai szegmens közötti megfeleltetés azonban ebből önmagában még nem állapítható meg; a három karakter egyidejű, közös szegmensmodelljébe kell beilleszteni.
