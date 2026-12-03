@@ -167,3 +167,22 @@ A 35,6-os pár 80 rekeszes móduszprofilja 99,73% bit-hasonlóságot és 99,05% 
 A két 35,4-es CSV-hez a commitban található fotók nem tekinthetők szinkron bizonyítéknak: a képeken 21,1 és 21,4 látható, miközben a CSV-metaadat 35,4-et mond, és a fájlnevek időpontjai sem illeszkednek a CSV UTC-időihez. A jelenlegi 35,6-os felvételekhez a 20261202_073903.jpg kép szintén nem időben párosított. A fotókat ezért nem használtuk a LED-állapot igazolására.
 
 Részletes, reprodukálható eredmények: **COOL_LED_ANALYSIS.md** és **STC1000_REVERSE_ENGINEERING.md**. Hullámforma-hasonlóságból nem következtetünk új hőmérsékletre, és CH-csatornát sem nevezünk meg fizikai szegmensként bizonyíték nélkül.
+
+
+## Main ág ellenőrzése – 2026-12-03
+
+A jelenlegi main HEAD: `d7cc5e6713b044fc255c5e7a05294e0b318be72e`. Az előző munkajegyzetben rögzített `cc60f41535520d650761594090aafd0c5a5cd0cf` állapothoz képest a main új mapper-annotációkat és részletes elemzési dokumentációt tartalmaz; **új, nyers hétcsatornás recorder-capture CSV nem került be**. A jelenlegi nyers capture-referencia továbbra is a két 35,6 °C-ként címkézett fájl: `stc1000_capture_35_6.csv` és `stc1000_capture_35_6_v2.csv`.
+
+Új, 2026-12-02-i mapper-annotációk a main ágon:
+- `docs/measurements/2026-12-02_pair_scan_30.csv` – 30 irányított pár annotációja;
+- `docs/measurements/2026-12-02_pair_scan_42.csv` – a 42 irányított pár teljesebb annotációja: 32 címkézett sor és 10 explicit `none`;
+- `docs/measurements/2026-12-02_triple_scan_60.csv` – 60 lépés, 54 pozitív annotáció és 6 explicit `none`;
+- `docs/measurements/2026-12-02_four_gpio_210.csv` – 210 lépés, 204 nem üres címkézés és 6 üres sor;
+- `docs/measurements/2026-12-02_five_gpio_180.csv` – 180 lépés, 178 nem üres címkézés és 2 üres sor;
+- `measurements/2026-12-02_targeted_pair_isolation_30.csv` – 30 lépéses célzott annotáció.
+
+Ezek mapper/optikai címkézési CSV-k, nem időbélyegzett CH1–CH7 recorder-hullámformák. Az üres mező nem azonos az explicit `none` jelöléssel. A mapper `updated_at` mező a rekord mentésének ideje, nem feltétlenül a LED-megfigyelés pillanata. A dokumentált 42-pár és későbbi célzott tesztek között több CH3/CH4/CH5 irányban modellütközés szerepel; ezért a `KNOWN_PAIRS` nem bővült automatikusan.
+
+A main új részletes dokumentációja a kb. 4,011–4,015 ms-os scan-ciklust és a D3 részleges fázisdekódolásának állításait rögzíti. A jelentés 11 korábbi capture-re hivatkozik az `analysis/phase-diff-diagnostics` ágról; ezek nem találhatók a jelenlegi main fájlfájában, ezért ebben az ellenőrzésben nem tekinthetők main-ból önállóan újrafuttatható bemenetnek. A D3 eredmény jelenleg a main-en tárolt elemzési dokumentációban szereplő, részleges eredmény, nem teljes dekóder.
+
+A `20261202_073903.jpg` továbbra sem időben párosítható a 35,6-os capture-párral, és a most hozzáadott mapper-CSV-khez sem található új szinkron fotó. A COOL LED `0x22` korrelációs eredménye változatlan; új, párosított waveform/fotó hiányában nem erősíthető tovább.
