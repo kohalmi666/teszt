@@ -2165,3 +2165,22 @@ A 2026-12-02-i eredmény ígéretes, de a korábbi összefoglaló túl határozo
 **Jelenlegi minősítés:** a 4 ms körüli ismétlődő időstruktúra vizsgálatra érdemes; a D3 e/f/g hozzárendelés erős, de még auditálandó hipotézis. A teljes három számjegyű kijelző dekódolása és az elektromos meghajtási mód továbbra sincs megoldva.
 
 Következő lépés: a nyers CSV-kből reprodukálható elemzés, külön riporttal a periódusbecslésre, a 13 felvétel/12 címke számlálására, a 35.6 °C-os ismétlésre, valamint a fázis–szegmens egyezésekre és ellenpéldákra. Új hardveres mérés egyelőre nem szükséges.
+
+
+## Felülvizsgálat: 32 időréses kijelző-dekóder (2026-12-03)
+
+A felhasználó által megadott Python dekóder 32 slotos, ~125.4 µs-os időrésmodellt használ a ~4.012 ms-os ciklusra. Ez érdemi és fizikailag hihető irány: a dekódolás a slotban megjelenő digitális mintázat jelenlétére épül, nem a mesterséges GPIO-pár tesztek LED-hozzárendeléseire.
+
+A kódot azonban még nem szabad kész, validált dekóderként elfogadni. Kiemelt javítási/ellenőrzési pontok:
+
+1. **Frame/ciklus indexelési hiba gyanúja (`frames`)**: a slot indexet a `o` fázishatárhoz képest számolja, de a keretet `int(ti // P)` alapján csoportosítja. A fázishatár nem feltétlenül esik a `ti=0` ciklushatárra. Emiatt az o-hoz közeli slotok egy keretben szétszakadhatnak, és teljes vagy hiányos keretek hibásan csoportosulhatnak. A frame indexet a becsült fázisorigóhoz (`o * P / 256`) igazítva kell számítani.
+2. **Slot ON/OFF binárisítás**: `mi != 0` minden nem nulla hétbites maszkot LED-ON-nak vesz. Ezt a teljes 27 felvételen igazolni kell: a „sötét” slotokban valóban nulla-e a hét vonal, és a világos slotok mintázata nem szivárog-e szomszédos slotból vagy más kijelzőhelyből.
+3. **A `SLOT_SEG` részleges és ambivalens**: a hiányzó D1 b/f, D2 e, D3 b/c szegmensek miatt több számjegy többértelmű maradhat. A `('D1','dg')` esetben a `any(x in segs ...)` mindkét slotot a d VAGY g állapotához köti; ez nem oldja fel a d/g különbséget, és akár túl szigorú közös feltételt is adhat. Ezt külön, explicit bizonytalansági szabályként kell kezelni.
+4. **Rotáció pontszámának bizonytalansága**: a `score()` csak jutalmazza a SLOT_ALWAYS egyezéseket és a sötét slotokat, nem bünteti a nem egyező állandó mintákat. Ki kell írni az összes rotáció pontszámát és a legjobb/második legjobb közti különbséget; döntetlen vagy kis margó esetén a kanonikus slot-sorrend nem tekinthető rögzítettnek.
+5. **Periódus- és slotbecslés ugyanazon adatokon**: a P, határ `o` és rotáció ugyanabból a felvételből kerül optimalizálásra. A fájlnév szerinti ellenőrzés így nem független validáció, ha a slot-táblát és szabályokat is ugyanezen 27 címkézett felvételből tanulták. Külön tanító/ellenőrző felvétel vagy leave-one-recording-out validáció szükséges.
+6. **Fájlnév-ellenőrzés**: a `truth_from_name()` szóközzel kitöltött kétjegyű formát ad az egyjegyű értékekhez, majd a `tr[i]` karaktereket számjegyhelyeknek tekinti. Egyjegyű vagy negatív/eltérő fájlnévformátum esetén a D1/D2/D3 indexelés hibás lehet. A címkét számjegy-tuple-ként kell parse-olni, és a `fmt`-tel konzisztensen ellenőrizni.
+7. **„Minden slot egy LED” állítás**: a slotmodell jelenleg jó hipotézis, de csak akkor bizonyított, ha az egyes slotok függetlenül változnak a kijelzett szegmenssel, és a többvezetékes maszkok/állandó szegmensek nem magyarázzák alternatív módon a jelet. A „Hi-Z/LOW nem szükséges” csak a digitális dekódolásra igazolható, ha a sötét slot valóban 0 maszk; az elektromos meghajtás módjára nem ad választ.
+
+**Javasolt következő lépés:** ne új mérés legyen, hanem kódjavítás és reprodukálható validáció: frame-index fázisorigóhoz igazítása, rotációs margó kiírása, minden slot ON/OFF maszkstatisztikája, majd leave-one-capture-out teszt a 27 felvételen. Külön listázni kell azokat a fájlokat, ahol a valós kijelzett érték nem szerepel a dekóder jelöltjei között, és azokat is, ahol több jelölt marad.
+
+**Státusz:** a 32 slotos modell erős, tesztelendő dekóderjelölt; a jelenlegi kód alapján még nem igazolt teljes kijelződekóder.
