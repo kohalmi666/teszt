@@ -56,3 +56,16 @@ A részletes számok és a 40/80/160/320 rekeszes összehasonlítás a COOL_LED_
 ## Utolsó main-ellenőrzés – 2026-12-02
 
 Az elemzés és a dokumentációs commitok utáni friss faellenőrzéskor a main HEAD: cc60f41535520d650761594090aafd0c5a5cd0cf. Új mérési CSV nem került be: a gyökérben továbbra is a két 35,6 °C-os ON/BLINK capture van; a stc1000-led-map.csv a mapper exportja, nem recorder-felvétel. A gyökérben lévő egyetlen újabb fotó, 20261202_073903.jpg, nem időben párosítható a 06:19–06:20 helyi idejű capture-párral. A main azóta történt módosításai nem adtak új recorder-mérési fájlt; a következő elemzési körben a friss main tree-t kell újra ellenőrizni.
+
+
+## Main ág újraellenőrzése – 2026-12-03
+
+Friss main HEAD az audit során: `d7cc5e6713b044fc255c5e7a05294e0b318be72e`. Az előző jegyzetben rögzített HEAD (`cc60f41535520d650761594090aafd0c5a5cd0cf`) után 2026-12-02-i mapper-annotációs fájlok és részletes elemzési dokumentum kerültek a main-re. **Új nyers recorder capture CSV nincs**; a fő waveform referencia továbbra is a `stc1000_capture_35_6.csv` és `stc1000_capture_35_6_v2.csv`.
+
+Új mapper CSV-k: `docs/measurements/2026-12-02_pair_scan_30.csv`, `pair_scan_42.csv`, `triple_scan_60.csv`, `four_gpio_210.csv`, `five_gpio_180.csv`, valamint `measurements/2026-12-02_targeted_pair_isolation_30.csv`. Ezek címkézési exportok, nem recorder-fájlok: nincs bennük a `Sample, Time_us, CH1..CH7` mintasorozat. Ezért a recorder jitter-, scan-ciklus-, csatornakitöltés- és fázisprofil-elemzéseket nem szabad rájuk alkalmazni.
+
+A 42-es annotációban 32 címkézett és 10 explicit `none` sor van; a 60 lépéses triple scan 54 pozitív/6 explicit `none`; a 210 lépéses négy-GPIO export 204 nem üres/6 üres; a 180 lépéses öt-GPIO export 178 nem üres/2 üres. Az üres mező nem `none`. A mapper `updated_at` mentési idő, nem garantált megfigyelési timestamp.
+
+A jelenlegi egyetlen main-fotó `20261202_073903.jpg`; a dokumentált 35,6-os ON/BLINK capture időpontjaihoz nem szinkron, és az új mapper exportokhoz sem találtam igazolt páros fotót. Cool LED állapotát új képpel nem validáltuk.
+
+A main-en tárolt új D3-fázisjelentés 11 waveformot az `analysis/phase-diff-diagnostics` ágról idéz; ezek a fájlok nincsenek a main tree-ben. A main-only munkaszabály miatt azokat nem használtam újra. Ezt a reprodukálhatósági korlátot a fő reverse-engineering jegyzet is rögzíti.
