@@ -776,3 +776,28 @@ A jelenlegi main 20261202_073903.jpg képe a 35,6-os CSV-k 06:19–06:20 magyar 
 **Következtetés:** mindkét mérési párban a 0x22 rövid impulzussorozat szorosan együtt jár a COOL_LED ON/BLINK metaadattal: ON alatt kb. 4 ms-onként folyamatosan ismétlődik, BLINK alatt kb. 253–257 ms-os szünetek szakítják meg. A 35,6-os pár ezt a kapcsolatot különösen tisztán mutatja. Ez erős jelölt a COOL állapotjelzés meghajtási mintájára, de a fizikai LED-hozzárendelés nem bizonyított, mert a rögzítő csak logikai szinteket tárol, GPIO-irányt és Hi-Z állapotot nem. A 35,4-es pár 10 eltérő móduszrekesze miatt nem állítható, hogy annak teljes hullámforma-különbsége kizárólag a Cool LED villogásából ered.
 
 A hullámforma-hasonlóság nem hőmérséklet-dekódolás. A CH2/CH6 maszkot nem szabad fizikai LED-ként vagy konkrét szegmensként megnevezni addig, amíg külön elektromos/optikai azonosítás nem történik.
+
+
+## Main ág audit – 2026-12-03
+
+A friss main HEAD az audit kezdetén `d7cc5e6713b044fc255c5e7a05294e0b318be72e` volt. Az előző ellenőrzési pont (`cc60f41535520d650761594090aafd0c5a5cd0cf`) óta új mapper-annotációk kerültek be, de új nyers recorder-capture nem. A jelenlegi main gyökérben lévő két teljes waveform továbbra is a 35,6-os ON/BLINK pár; a korábbi `a2e28c2` 35,4-es fájljai csak main-történeti commitból olvashatók.
+
+### Új annotációs adatok (nem waveform-capture)
+
+- `docs/measurements/2026-12-02_pair_scan_30.csv` és `pair_scan_42.csv`: a 42-es fájl 42 irányított párhoz 32 címkézett és 10 explicit `none` sort rögzít. A 30-as páros scan külön annotáció, nem új független waveform.
+- `docs/measurements/2026-12-02_triple_scan_60.csv`: 60 sor, 54 pozitív címke, 6 explicit `none`.
+- `docs/measurements/2026-12-02_four_gpio_210.csv`: 210 sor, 204 nem üres és 6 üres rekord.
+- `docs/measurements/2026-12-02_five_gpio_180.csv`: 180 sor, 178 nem üres és 2 üres rekord.
+- `measurements/2026-12-02_targeted_pair_isolation_30.csv`: 30 lépéses célzott annotáció.
+
+A 4/5 GPIO scan CSV-k üres mezői nem explicit negatív megfigyelések. Az annotációk nem tartalmaznak a recorder CSV-hez hasonló Sample/Time_us/CH1–CH7 idősorokat, így rájuk nem alkalmazható a 25 µs-os mintaköz-, jitter-, scan-periódus-, 128 állapotú eloszlás- vagy 40/80/160/320 fázisrekeszes waveform-összehasonlítás. Ezekre csak az annotációs teljesség és a címkék következetessége vizsgálható.
+
+A main-en tárolt részletes jelentés a 42-pár és a célzott CH3/CH4/CH5 megfigyelések között érdemi ellentmondásokat jelez. A korábbi 42-pár címkéket történeti annotációként kell megőrizni; az új optikai címkéket sem szabad automatikusan egy-egy GPIO-párhoz tartozó végleges LED-kapcsolatként elfogadni. A `KNOWN_PAIRS` változatlan marad.
+
+### D3 részleges fázisdekódolás – forráskorlát
+
+A main-en hozzáadott `docs/STC1000_LED_REVERSE_ENGINEERING_2026-12-02.md` kb. 4,011–4,015 ms-os ciklust és D3 e/f/g fázisablakokra vonatkozó, 12 felvételes egyezést dokumentál. A dokumentum a 12 felvétel közül 11-et az `analysis/phase-diff-diagnostics` ágról nevez meg; ezek a nyers fájlok nincsenek a jelenlegi main tree-ben. A mostani ellenőrzés kizárólag main forrásfájlokat használt, ezért az említett 11 bemeneten a számításokat nem futtattam újra. A D3 részdekódolás a main dokumentációban rögzített eredmény, de a teljes adatállomány main-ból történő reprodukálhatósága jelenleg hiányzik. A 35,6-os main-pár önmagában nem elegendő a D3 szegmensfázisok teljes bizonyításához.
+
+### Cool LED kontroll
+
+Nem került be új, az ON/BLINK állapothoz párosított waveform vagy szinkron előlapfotó. A 35,6-os main-pár korábban dokumentált 0x22 jelölte és a 35,4-es történeti pár továbbra is csak korrelációs bizonyíték. Fizikai LED-hozzárendelés, illetve kizárólag Cool LED-re visszavezethető teljes eltérés továbbra sem állítható.
