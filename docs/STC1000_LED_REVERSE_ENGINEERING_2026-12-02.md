@@ -2151,3 +2151,17 @@ A további passzív elemzés célja a már azonosított 4.011–4.015 ms-os cikl
 - A kapott részdekóderek összeillesztése a teljes, egyszerre értékelt háromjegyű kijelzőképpé.
 
 Nem indítunk újabb véletlenszerű GPIO-pár tesztet. A következő lépés a már meglévő eredeti hullámformák fázisprofiljainak célzott, számjegyhelyenkénti elemzése.
+
+
+## Felülvizsgálat: a 4 ms-os ciklus és D3 fázisállításainak bizonyítási státusza – 2026-12-03
+
+A 2026-12-02-i eredmény ígéretes, de a korábbi összefoglaló túl határozottan fogalmazott. A következőket külön kell kezelni:
+
+- **Ciklusjelölt:** a 4.011–4.015 ms körüli ismétlődés hihető és további elemzésre érdemes. A dokumentált fázisstabilitási számok azonban önmagukban nem adják meg a becslési módszer bizonytalanságát, a zajhoz képesti szignifikanciát vagy azt, hogy más periódusokkal összevetve mennyivel jobb az illesztés.
+- **Mintaszám-ellentmondás:** a felsorolt adat 11 db 50 µs-os felvétel és 2 db 35.6 °C-os nagyobb felbontású felvétel, tehát összesen 13 fájl. A 35.6 °C két felvétele azonos kijelzett tizedesjegyű eset, így 12 különböző hőmérsékleti címke lehet, de ezt nem szabad 12 felvételként megadni. A „12/12” egyezés nevezőjét és azt, hogy a két 35.6 °C-os felvétel közül melyik/ mindkettő szerepel-e, egyértelműsíteni kell.
+- **D3 e/f/g:** a CH4 fázisablakai és a kijelzett tizedesjegy e/f/g állapotai közötti egyezés erős korrelációs eredmény. Egyelőre „jelölt fázis–szegmens megfeleltetésként” kell nevezni, nem végleges elektromos dekódolásként. Az abszolút fáziskezdés közös illesztésből származik, nem hardveres frame-startból.
+- **Reprodukálhatóság:** a hivatkozott commitok dokumentációs változtatások. A jelenlegi bejegyzés nem tartalmazza a perióduskeresés, fázisillesztés, binning, súlyozás és egyezésszámítás teljes reprodukálható lépéseit, illetve egy géppel újrafuttatható kimenetet. Ezeket a számokat ezért a nyers CSV-kből és rögzített elemzőkódból újra kell számolni, mielőtt végleges eredményként hivatkozunk rájuk.
+
+**Jelenlegi minősítés:** a 4 ms körüli ismétlődő időstruktúra vizsgálatra érdemes; a D3 e/f/g hozzárendelés erős, de még auditálandó hipotézis. A teljes három számjegyű kijelző dekódolása és az elektromos meghajtási mód továbbra sincs megoldva.
+
+Következő lépés: a nyers CSV-kből reprodukálható elemzés, külön riporttal a periódusbecslésre, a 13 felvétel/12 címke számlálására, a 35.6 °C-os ismétlésre, valamint a fázis–szegmens egyezésekre és ellenpéldákra. Új hardveres mérés egyelőre nem szükséges.
