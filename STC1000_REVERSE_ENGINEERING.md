@@ -1399,3 +1399,14 @@ A kódot azonban még nem szabad kész, validált dekóderként elfogadni. Kieme
 **Javasolt következő lépés:** ne új mérés legyen, hanem kódjavítás és reprodukálható validáció: frame-index fázisorigóhoz igazítása, rotációs margó kiírása, minden slot ON/OFF maszkstatisztikája, majd leave-one-capture-out teszt a 27 felvételen. Külön listázni kell azokat a fájlokat, ahol a valós kijelzett érték nem szerepel a dekóder jelöltjei között, és azokat is, ahol több jelölt marad.
 
 **Státusz:** a 32 slotos modell erős, tesztelendő dekóderjelölt; a jelenlegi kód alapján még nem igazolt teljes kijelződekóder.
+
+
+## 2026-12-03 – 32-slot dekóder végrehajtási audit (repo állapot)
+
+A 32 slotos dekóder javításának és LOCO-validálásának indításakor ellenőriztem az `analysis/phase-diff-diagnostics` ág tényleges tartalmát.
+
+- Az ágon jelenleg 12 címkézett `stc1000_capture_*.csv` fájl van (a dokumentum korábbi része 11-et sorolt; az újabb fájlok között szerepel a 21.4 és 35.4). A „27 capture” készlet nem található ezen az ágon.
+- A commitolt `stc1000_decoder.py` 80 fázisrekeszes, hullámforma-profil összehasonlító prototípus; nem a beszélgetésben említett 32 slotos, `SLOT_SEG`/`SLOT_ALWAYS` táblás program.
+- A 32 slotos forráskód és a hozzá tartozó slot-/LED-hozzárendelési táblák nem szerepelnek a repó fájllistájában, ezért a frame-index, rotációs margó, slotmaszk-statisztika és leave-one-capture-out (LOCO) eredmények nem számolhatók újra a tényleges modell alapján.
+
+**Következtetés:** nem állítok elő kitalált LOCO-eredményt és nem helyettesítem a hiányzó 32 slotos modellt egy másik dekóderrel. A tényleges javításhoz a 32 slotos scriptet (a táblákkal együtt) fel kell tenni a repóba vagy ide be kell illeszteni. Amint a forrás rendelkezésre áll, a validációt a ténylegesen elérhető capture-eken futtatom, és a hiányzó felvételeket külön jelzem.
