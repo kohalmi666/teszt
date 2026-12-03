@@ -2184,3 +2184,8 @@ A kódot azonban még nem szabad kész, validált dekóderként elfogadni. Kieme
 **Javasolt következő lépés:** ne új mérés legyen, hanem kódjavítás és reprodukálható validáció: frame-index fázisorigóhoz igazítása, rotációs margó kiírása, minden slot ON/OFF maszkstatisztikája, majd leave-one-capture-out teszt a 27 felvételen. Külön listázni kell azokat a fájlokat, ahol a valós kijelzett érték nem szerepel a dekóder jelöltjei között, és azokat is, ahol több jelölt marad.
 
 **Státusz:** a 32 slotos modell erős, tesztelendő dekóderjelölt; a jelenlegi kód alapján még nem igazolt teljes kijelződekóder.
+
+
+## 2026-12-03 – GitHub hozzáférés teljesebb ellenőrzése
+
+A felhasználó jelzése után a rendelkezésre álló GitHub-integrációval ellenőriztem a repó branch-listáját, és a kódban rákerestem a 32-slotos modell kulcsazonosítóira (`SLOT_SEG`, `SLOT_ALWAYS`, `32-slot`). A hozzáférés működik, de a branch-keresés csak az `analysis/phase-diff-diagnostics` ágat találta; a keresések nem találták meg a 32 slotos forrást vagy annak tábláit. A korábbi válaszban túl hamar kértem a forrás beküldését: előbb ezt az átfogóbb repóellenőrzést kellett volna elvégeznem. A jelenleg elérhető fájlok alapján még nem lehet a hiányzó 32-slot algoritmust ténylegesen javítani vagy validálni.
