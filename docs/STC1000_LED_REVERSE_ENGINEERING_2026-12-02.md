@@ -2221,3 +2221,39 @@ A 19.7 és 19.9 °C-os, 25 µs-os capture-ek rögzített 4011.5 µs periódussal
 A 21.8 és 21.9 °C közti, ismert 8 -> 9 tizedesjegy-változásnál a független, egyenlő 32-bin hajtogatás csak 77.2%-os hasonlóságot adott, és 24/32 slot modalitása eltért. Ez ellentmondásos az ismert 80-bin profilok magas, fázisillesztett egyezésével. Valószínű, hogy a 32-bin egyszerűsítés / fázishatár-választás nem reprodukálja még a finomabb profil illesztését; nem szabad ezt teljes dekóderként elfogadni.
 
 A vizsgálat nem adta meg a 32 slot fizikai LED-neveit, és nem dekódolta megbízhatóan a három számjegy összes szegmensét. Nem állítom, hogy a teljes kijelződekódolás sikerült. A biztos eredmény jelenleg a kb. 4.011 ms-os, ~249 Hz-es scan-ciklus és a hőmérséklet-változással korreláló, ismétlődő fázisstruktúra; a fizikai szegmens-hozzárendelés további algoritmikus validációt igényel.
+
+
+## Korábbi 32-slot összehasonlítás javítása – 2026-12-03
+
+A korábbi jegyzetben szereplő 21.8 -> 21.9 °C közti 77.2%-os hasonlóság **hibás összehasonlítási eredmény volt**, visszavonandó. Az akkori saját kód a móduszmaszkokat egyenlő súllyal hasonlította, és nem alkalmazta a repó `stc1000_decoder.py` konfidenciasúlyozott `compare_profiles()` logikáját. A fázisorigó és a rotáció kezelése sem volt azonos a meglévő dekóderrel.
+
+A méréseket újraszámoltam a repó dekóderének módszerével: capture-enként saját scan-periódus becslés, 80 fázisrekeszes móduszprofil, rekeszenkénti konfidencia, majd körkörös, konfidenciasúlyozott bit-hasonlóság. Ugyanezt a módszert 32, 40, 80, 160 és 320 rekeszre is lefuttattam.
+
+### Kritikus ellenőrzés: 21.8 -> 21.9 °C
+
+- Becsült periódus: 4011.4 µs -> 4011.0 µs.
+- 80 rekesz: 99.606% bit-hasonlóság, 97.241% pontos maszkegyezés, 52 rekesz körkörös eltolás.
+- A 80 rekeszes móduszprofilban mindössze két rekesz változik:
+  - 68 -> 40: `0x08` -> `0x00`, konfidencia 0.97
+  - 69 -> 41: `0x08` -> `0x00`, konfidencia 0.94
+- A XOR mindkét esetben `0x08`, tehát a különbség kizárólag CH4-et érinti.
+- 32 rekeszre összevonva: 99.55% hasonlóság, 96.9% pontos maszkegyezés.
+
+Ez erős, lokalizált jel: a 21.8 -> 21.9 változás ebben a mérési párban két szomszédos fázisrekeszben megjelenő CH4-aktivitás eltűnése. Ez még nem mondja meg, hogy a CH4 melyik fizikai LED-szegmenshez tartozik, de az előző, tévesen alacsonynak mért hasonlóság helyett most konzisztens, reprodukálható eredmény van.
+
+### Több felbontású keresztellenőrzés
+
+A 21.4 °C-os referencia és a többi felvétel közti, konfidenciasúlyozott bit-hasonlóság:
+
+| Pár | 32 rekesz | 40 rekesz | 80 rekesz | 160 rekesz | 320 rekesz |
+|---|---:|---:|---:|---:|---:|
+| 21.4 / 21.8 | 98.26% | 92.92% | 98.28% | 97.68% | 98.10% |
+| 21.4 / 21.9 | 98.72% | 93.34% | 98.68% | 97.94% | 98.54% |
+| 21.4 / 22.1 | 96.57% | 92.71% | 96.94% | 96.90% | 96.80% |
+| 21.4 / 22.4 | 98.10% | 92.68% | 97.91% | 97.84% | 97.62% |
+
+A 40 rekeszes felbontás ezeknél a pároknál érezhetően gyengébb, míg a 32/80/160/320 rekeszes összevetések hasonló eredményt adnak. Ez azt jelzi, hogy a fázisprofil lényegi szerkezete nem a 80 rekesz véletlen műterméke; a pontos rekeszszám és a rekeszhatár azonban továbbra is befolyásolja a móduszok egyezését.
+
+### Következő dekódolási lépés
+
+A legjobb következő lépés nem új GPIO-pár teszt, hanem a szomszédos kijelzett értékek (`21.4`–`21.9`, majd `22.0`–`22.4`) azonos módszerű összevetése és a különbségek CH-bit / fázisrekesz szerinti táblázása. A 21.8 -> 21.9 pár már megmutatta, hogy egy tizedesjegy-változás egyetlen CH-bit két szomszédos fázisrekeszére szűkülhet. A következő cél a változó csatorna-fázisok stabil csoportjainak hozzárendelése a három számjegy adott szegmenséhez, a teljes háromjegyű karakterképet egyszerre kezelve.
