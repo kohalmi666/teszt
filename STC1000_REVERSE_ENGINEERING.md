@@ -1415,3 +1415,35 @@ A 32 slotos dekóder javításának és LOCO-validálásának indításakor elle
 ## 2026-12-03 – GitHub hozzáférés teljesebb ellenőrzése
 
 A felhasználó jelzése után a rendelkezésre álló GitHub-integrációval ellenőriztem a repó branch-listáját, és a kódban rákerestem a 32-slotos modell kulcsazonosítóira (`SLOT_SEG`, `SLOT_ALWAYS`, `32-slot`). A hozzáférés működik, de a branch-keresés csak az `analysis/phase-diff-diagnostics` ágat találta; a keresések nem találták meg a 32 slotos forrást vagy annak tábláit. A korábbi válaszban túl hamar kértem a forrás beküldését: előbb ezt az átfogóbb repóellenőrzést kellett volna elvégeznem. A jelenleg elérhető fájlok alapján még nem lehet a hiányzó 32-slot algoritmust ténylegesen javítani vagy validálni.
+
+
+## 32-slot hipotézis – független ellenőrzés (2026-12-03)
+
+A repó elérhető fájljai és a címkézett capture-ek alapján külön ellenőrzést végeztem a 32 egyenlő slotos megközelítésre. A 32-slot dekóder forrását a vizsgált repófájlok között nem találtam; ezért az itt szereplő teszt saját, egyszerű fázishajtogatás, nem a felhasználó által készített dekóder reprodukciója.
+
+### Adatforrás és módszer
+
+- Az analysis/v3-capture-series ág README-je 25 címkézett felvételt sorol fel; négy V3 capture 25 µs mintaközzel készült.
+- A már meglévő dekóder periodusbecslését követő autokorreláció/fázis-illesztési eljárással 50 µs-os capture-ekből külön periodust becsültem.
+- 32 rekeszre hajtogatásnál a rekeszenkénti leggyakoribb 7 bites maszkot használtam; a fázisorigót rekeszes stabilitás alapján kerestem, majd a capture-eket körkörös sloteltolással illesztettem.
+- Ez kísérleti validáció, nem a 32-slot algoritmus teljes reprodukciója: az egyedi slot-határok, rotációs pontozás és a 27 felvételes tanító/validáló felosztás nem állt rendelkezésre.
+
+### Eredmények
+
+| Capture | Becslés (µs) | 80-bin fázisstabilitás | 32-bin modalitás |
+|---|---:|---:|---:|
+| 21.4 | 4011.8 | 88.4% | 91.0% |
+| 21.8 | 4011.4 | 88.3% | 91.3% |
+| 21.9 | 4011.0 | 87.1% | 89.4% |
+| 22.1 | 4011.8 | 88.2% | 91.1% |
+| 22.4 | 4010.9 | 87.7% | 91.4% |
+
+A 21.4 és 21.8 felvétel 32-slot profilja körkörös illesztés után 98.2% bitmintázat-hasonlóságot adott. Ez azonos hőmérsékletű ismétlésként jó egyezés, és alátámasztja, hogy a 32 rekeszes periodikus összetevő valóban jelen van.
+
+A 19.7 és 19.9 °C-os, 25 µs-os capture-ek rögzített 4011.5 µs periódussal hajtogatva 97.8% bitmintázat-hasonlóságot adtak; négy slotban változott a modalitás. A két érték közti különbség csak a tizedesjegy, ezért ez a változás lokalizált, kijelzett számjegyhez köthető jelölt.
+
+### Ami még nem állt össze
+
+A 21.8 és 21.9 °C közti, ismert 8 -> 9 tizedesjegy-változásnál a független, egyenlő 32-bin hajtogatás csak 77.2%-os hasonlóságot adott, és 24/32 slot modalitása eltért. Ez ellentmondásos az ismert 80-bin profilok magas, fázisillesztett egyezésével. Valószínű, hogy a 32-bin egyszerűsítés / fázishatár-választás nem reprodukálja még a finomabb profil illesztését; nem szabad ezt teljes dekóderként elfogadni.
+
+A vizsgálat nem adta meg a 32 slot fizikai LED-neveit, és nem dekódolta megbízhatóan a három számjegy összes szegmensét. Nem állítom, hogy a teljes kijelződekódolás sikerült. A biztos eredmény jelenleg a kb. 4.011 ms-os, ~249 Hz-es scan-ciklus és a hőmérséklet-változással korreláló, ismétlődő fázisstruktúra; a fizikai szegmens-hozzárendelés további algoritmikus validációt igényel.
