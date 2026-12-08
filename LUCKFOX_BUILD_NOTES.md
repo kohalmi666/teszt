@@ -1084,3 +1084,30 @@ A `VERZIOK.txt` rögzíti a Buildroot, SDK, toolchain és upstream forrásverzi�
 - `bcfe361` – hangd engedélyezése a defconfigban
 - `55575c6` – külső bináris export szkript
 - `08e3cd6` / `7d97797` – export lépés integrálása a firmware build wrapperbe
+
+
+## Izolált külső csomagfordítási próba
+
+Új szkript: `scripts/test-external-packages.sh`.
+
+A szkript nem a vendor teljes firmware buildjét futtatja, hanem külön Buildroot output könyvtárban (`output-external-test`) teszteli a külső csomagokat:
+1. ellenőrzi az SDK, Buildroot, defconfig és external tree fájlokat;
+2. a projekt saját Luckfox defconfigjával létrehozza az izolált Buildroot konfigurációt;
+3. átadja a `BR2_EXTERNAL` abszolút útvonalát;
+4. futtatja a `tinyalsa-custom`, `minimp3` és `hangd` csomagcélokat külön-külön.
+
+A szkript nem írja felül a meglévő teszt outputot: ha abban már van `.config`, leáll. Másik kimeneti útvonal a `BR2_TEST_OUTPUT` környezeti változóval adható meg.
+
+Futtatás a projekt gyökeréből:
+
+```bash
+bash scripts/test-external-packages.sh
+```
+
+Az SDK és Buildroot alapértelmezett helye a projekt `work/luckfox-pico` könyvtára. Eltérő SDK elérési út esetén:
+
+```bash
+SDK_DIR=/abszolut/ut/luckfox-pico bash scripts/test-external-packages.sh
+```
+
+**Fontos:** a tesztet a felhasználó gépén kell futtatni, mert az SDK és az ARM toolchain nem része a GitHub repónak, és a jelenlegi ChatGPT futtatókörnyezetben nincs jelen a `/projekt/luckfox-pico` checkout. A szkript elkészítése nem jelent buildsikert. A teljes firmware, UBIFS méret és hardveres teszt továbbra is külön lépés.
