@@ -1,131 +1,186 @@
-# Build útmutató
+# Fordítási útmutató – Luckfox Pico Plus (RV1103, SPI NAND)
 
-## Rögzített SDK
+Ez a dokumentum a projekt tiszta klónozásától a teljes SPI NAND firmware elkészítéséig vezeti végig a fordítást. A helyi build és a GitHub Actions ugyanazokat a projektfájlokat, ugyanazt a rögzített Luckfox SDK commitot és ugyanazt a Buildroot-konfigurációt használja.
 
-- Upstream: https://github.com/LuckfoxTECH/luckfox-pico
-- Commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
-- A commit a felhasználó által használt SDK `main` commitjával egyezik.
-- A vendor `build.sh` Buildroot útvonala: `sysdrv/source/buildroot/buildroot-2023.02.6`.
+## 1. Fordítási környezet
 
-A Buildroot forrás nem külön git checkout: az SDK a `sysdrv/tools/board/buildroot/buildroot-2023.02.6.tar.gz` archívumot tartalmazza. A `sysdrv/Makefile` build szabálya ezt bontja ki a `sysdrv/source/buildroot/` alá, amelyet a vendor `.gitignore` kizár.
+Ajánlott és a GitHub Actions-ben ténylegesen használt host:
+- Ubuntu 22.04
+- x86_64
+- Bash, Git, Make és a Luckfox SDK által igényelt fordító-/buildeszközök
+- működő internetkapcsolat az SDK és a Buildroot forráscsomagok letöltéséhez
+- elegendő szabad tárhely a teljes SDK, a kernel, az U-Boot, a Buildroot és az elkészült image-ek számára
 
-A commit rögzítése azért fontos, hogy egy későbbi upstream `main` változás ne módosítsa észrevétlenül a buildkörnyezetet.
-
-## Előkészítés
+A GitHub Actions workflow az alábbi host csomagokat telepíti. Helyi fordításnál ugyanezt a készletet telepítheted:
 
 ```bash
-git clone https://github.com/kohalmi666/teszt.git
+sudo apt update
+sudo apt install -y --no-install-recommends \
+  git openssh-client make gcc g++ gcc-multilib g++-multilib \
+  expect gawk texinfo libssl-dev bison flex fakeroot cmake unzip \
+  gperf autoconf device-tree-compiler libncurses5-dev pkg-config \
+  bc python3 python-is-python3 passwd openssl file cpio rsync \
+  curl wget zlib1g-dev libelf-dev lzop libtool automake
+```
+
+## 2. Forrás letöltése
+
+A projekt egyetlen hiteles fejlesztési ága a `main`.
+
+```bash
+git clone --branch main --single-branch \
+  https://github.com/kohalmi666/teszt.git
 cd teszt
+```
+
+A projekt saját forrása tartalmazza a board-konfigurációt, a Buildroot defconfigot, a kernel patcheket, a `BR2_EXTERNAL` csomagfát és a buildszkripteket. A teljes vendor SDK-t nem tároljuk a projekt repóban; a bootstrap tölti le a rögzített upstream verziót.
+
+## 3. SDK előkészítése
+
+Futtasd:
+
+```bash
 ./scripts/bootstrap-sdk.sh
 ```
 
-A script nem töröl meglévő könyvtárat. Ha a `work/luckfox-pico` már létezik, leáll. A checkout után bemásolja a board configot és a Buildroot defconfigot, majd először mindkét kernel patch `git apply --check` ellenőrzését futtatja le. Csak ha mindkettő tisztán alkalmazható, akkor alkalmazza őket:
-- I²C3 M1 engedélyezése 400 kHz-en;
-- hardveres watchdog DTS node engedélyezése.
+A szkript:
+1. Ellenőrzi, hogy a cél `work/luckfox-pico` könyvtár még nem létezik. Ha már létezik, megáll, és nem törli vagy írja felül.
+2. Sekély Git fetch-csel letölti a hivatalos Luckfox SDK pontosan rögzített commitját.
+3. Ellenőrzi a checkout SHA-ját.
+4. A saját board konfigurációt a vendor `project/cfg/BoardConfig_IPC/` könyvtárába másolja.
+5. Létrehozza a vendor build által elvárt relatív `.BoardConfig.mk` szimbolikus linket.
+6. Bemásolja a saját Buildroot defconfigot a vendor által használt helyre.
+7. Először mindkét kernel patch alkalmazhatóságát ellenőrzi, majd alkalmazza őket:
+   - I²C3 M1 engedélyezése 400 kHz-en;
+   - a hardveres watchdog DTS node engedélyezése.
 
-## Build
+A rögzített upstream SDK:
+- Repository: https://github.com/LuckfoxTECH/luckfox-pico
+- Commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
 
-A jelenlegi script a vendor `./build.sh all` folyamatot indítja el:
+A használt Buildroot verzió: `2023.02.6`.
+
+## 4. Teljes firmware fordítása
+
+Az előkészítés után:
 
 ```bash
 ./scripts/build-firmware.sh
 ```
 
-A build előtt még ellenőrizni kell:
-- a board configból generált környezeti változókat;
-- a rootfs méretet;
-- a patch-ek tényleges alkalmazását a tiszta SDK checkouton;
-- az audio és watchdog eszközfát;
-- a Buildroot csomagkonfigurációt és a külső toolchain kompatibilitását.
-
-## Javasolt fejlesztési sorrend
-
-1. SDK bootstrap és vendor alap build ellenőrzése.
-2. Buildroot archívum kibontásának és config betöltésének ellenőrzése.
-3. Mosquitto, MC és i2c-tools csomagopciók ellenőrzése a Buildroot konfigurációban.
-4. Ethernet és SSH ellenőrzése.
-5. Watchdog DTS patch, driver és userspace teszt.
-6. Audio útvonal azonosítása és tesztelése.
-7. Natív C fejlesztői környezet méretvizsgálata.
-8. Kamera/video függőségek áttekintése és eltávolítása, ha biztonságos.
-9. Rootfs méret optimalizálás, image build és boot teszt.
-
-## Tárhely
-
-A board config 85 MB rootfs partíciót határoz meg. A build végén ellenőrizni kell az UBIFS image méretét és a ténylegesen foglalt rootfs méretet. A natív GCC teljes csomagját nem tekintjük garantáltan elférőnek.
-
-
-## Saját Buildroot external tree
-
-A projekt a `buildroot-external/` könyvtárban tartja a saját csomagokat. A `scripts/build-firmware.sh` ellenőrzi a külső fa kötelező fájljait, majd abszolút útvonallal exportálja a `BR2_EXTERNAL` változót a vendor `build.sh all` folyamatának. A Buildroot első konfigurációs hívása ezt rögzíti a Buildroot munkakönyvtárban.
-
-A saját csomagok:
-- `tinyalsa-custom`: TinyALSA rögzített upstream commitból, a utility programokkal;
-- `minimp3`: rögzített commitból származó fejléc telepítése a staging sysrootba;
-- `hangd`: az `external/hangd` C-forrásának fordítása a Buildroot target toolchainnel.
-
-A Mosquitto broker és a kliensek továbbra is a Buildroot natív csomagjából készülnek. A `BR2_PACKAGE_HANGD=y` opció a saját defconfigban bekapcsolja a hangd csomagot; annak függőségei automatikusan kiválasztják a TinyALSA és minimp3 csomagokat.
-
-**Ellenőrzési korlát:** a csomagok hozzáadása és a `BR2_EXTERNAL` átadása még nem jelenti azt, hogy a teljes SDK build sikeres. A következő lépés tiszta Buildroot konfigurációs próba, majd külön csomagfordítás. A Mbed TLS 2.28.5 API-kompatibilitása, a target linkelés és az eszközön való futás csak ezek után tekinthető igazoltnak.
-
-A teljes firmware build sikeres lefutása után a wrapper meghívja a `scripts/export-external-bin.sh` szkriptet is. Ez a Buildroot `output/target` könyvtárából ellenőrzi és a `build/external-bin/` könyvtárba másolja a hét programot. Ha külön szeretnéd újraexportálni őket, futtasd:
+A wrapper ellenőrzi az SDK-t, a board konfigurációt és a külső Buildroot fa fájljait, majd exportálja a projekt `buildroot-external/` útvonalát a `BR2_EXTERNAL` környezeti változóba. Ezután a vendor SDK teljes buildjét indítja:
 
 ```bash
-bash scripts/export-external-bin.sh
+./build.sh all
 ```
 
-A szkript nem másolja át a régi `external/bin` binárisokat, és nem módosítja a telepített eszköz fájljait.
+A teljes vendor build tartalmazza:
+- U-Boot fordítását;
+- Linux kernel és Device Tree fordítását;
+- Buildroot root filesystem fordítását;
+- vendor media és alkalmazás komponenseket;
+- SPI NAND firmware image-ek csomagolását.
 
+A Buildroot build részeként készülnek el a projekt saját csomagjai is:
+- `tinyalsa-custom`: TinyALSA és a TinyALSA segédprogramok;
+- `minimp3`: rögzített commitból származó fejléc;
+- `hangd`: az `external/hangd` C-forrásának fordítása a target cross-toolchainnel.
 
-## Saját csomagok izolált fordítási próbája
+A firmware build végén a wrapper meghívja a `scripts/export-external-bin.sh` szkriptet, amely a Buildroot target rootfsből a hét frissen fordított programot exportálja.
 
-A teljes firmware fordítása előtt külön ellenőrizhető a külső Buildroot fa és a három saját csomag:
+## 5. Build eredmények
+
+A fő kimeneti könyvtárak:
+
+| Tartalom | Hely |
+|---|---|
+| Firmware képek | `work/luckfox-pico/output/image/` |
+| Buildroot target rootfs | `work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6/output/target/` |
+| Exportált saját/program binárisok | `build/external-bin/` |
+
+A fő image-ek:
+- `update.img`: teljes, Rockchip firmware-csomag; ezt kell használni a teljes SPI NAND frissítéshez;
+- `rootfs.img`: UBIFS root filesystem;
+- `oem.img`;
+- `userdata.img`;
+- `boot.img`;
+- `uboot.img`;
+- `idblock.img`;
+- `env.img`;
+- `download.bin`.
+
+A teljes telepítési eljárás Windows és Linux alól: [INSTALL.md](INSTALL.md). **Teljes firmware frissítéshez az `update.img` fájlt használd; ne írj külön partíció-image-eket kézzel megadott flashcímekre.**
+
+Az exportált programok:
+- `hangd`
+- `mosquitto`
+- `mosquitto_pub`
+- `mosquitto_sub`
+- `tinyplay`
+- `tinymix`
+- `tinypcminfo`
+
+A binárisok a Luckfox ARM/uClibc targethez készülnek. A runtime shared library-ket a Buildroot firmware rootfs telepíti; a `build/external-bin/` export önmagában nem egy teljes, különálló root filesystem.
+
+## 6. GitHub Actions – automatikus teljes build
+
+Workflow: `.github/workflows/firmware.yml`
+
+Indítás:
+- push a `main` ágra, nem csak Markdown fájlok módosításakor;
+- pull request a `main` ág felé, nem csak Markdown fájlok módosításakor;
+- kézi indítás a GitHub **Actions** fülén a **Luckfox Pico Plus firmware** workflow kiválasztásával és a **Run workflow** gombbal.
+
+A workflow Ubuntu 22.04 x86_64 runneren fut, telepíti a host függőségeket, ellenőrzi a shellszkripteket, végrehajtja a bootstrapot és a teljes firmware buildet, majd ellenőrzi:
+- a `update.img`, `rootfs.img`, `oem.img`, `userdata.img` létezését és nem üres méretét;
+- a hét exportált program futtathatóságát és ARM ELF architektúráját.
+
+Ezután `BUILD_MANIFEST.txt` fájlt hoz létre SHA-256 hash-ekkel, és feltölti a firmware képeket, a manifestet és a hét programot GitHub Actions artifactként. Az artifact 30 napig érhető el; a teljes SDK buildkönyvtár nem része a ZIP-nek.
+
+### Igazolt sikeres build
+
+2026-12-08-án a teljes GitHub Actions build sikeres volt:
+- Run: https://github.com/kohalmi666/teszt/actions/runs/48037512144
+- Project commit: `b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- SDK commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
+- Workflow eredmény: `success`; mind a kilenc lépés sikeres.
+- Artifact: `luckfox-pico-plus-firmware-b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Artifact mérete: 174,564,504 bájt.
+
+A buildelt `update.img` mérete 87,163,466 bájt, SHA-256:
+
+```text
+26c70c0566748061202a780dbf90a350464aedf2001a2bd8f751d78484eb475f
+```
+
+A `rootfs.img` mérete 60,293,120 bájt. A partícióméret a board konfiguráció szerint 85 MB; az image mérete ezen belül van.
+
+Az artifact a GitHub Actions futás oldalán az **Artifacts** szekcióból tölthető le. A következő buildnél már az új futás artifactját és az abban szereplő manifestet használd.
+
+## 7. Opcionális: csak a saját Buildroot csomagok külön próbája
+
+A teljes firmware fordítása nélkül, külön output könyvtárban ellenőrizhető a külső Buildroot fa három saját csomagja:
 
 ```bash
 bash scripts/test-external-packages.sh
 ```
 
-Ez külön `output-external-test` Buildroot outputot használ, és egymás után fordítja a `tinyalsa-custom`, `minimp3` és `hangd` csomagokat. A már létező teszt outputot nem írja felül. Az SDK alapértelmezett helye `work/luckfox-pico`; más helyhez az `SDK_DIR` változó adható meg.
+Ez nem készít firmware image-et. A teljes image-ekhez a fenti `./scripts/build-firmware.sh` futtatása szükséges.
 
+## 8. Verziók és jelenlegi igazolási szint
 
-A tesztelőszkript a vendor Buildroot forrásarchívumából külön, biztonságos tesztforrásfát bont ki a `sysdrv/source/buildroot/buildroot-2023.02.6-external-test` könyvtárba. Nem hívja meg a vendor `buildroot_create` célt, mert az törölné és újra kibontaná az eredeti Buildroot forráskönyvtárat. A teszt a repo saját defconfigját használja, és a toolchain elérhetőségét is ellenőrzi.
+A sikeres CI build verziói:
+- Luckfox SDK: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`;
+- Buildroot: `2023.02.6`;
+- toolchain: `arm-rockchip830-linux-uclibcgnueabihf`, GCC 8.3.0;
+- hangd: 0.5.1;
+- TinyALSA: `a7cd26a17fe2add2ff38d2f281ed0b919187a068`;
+- minimp3: `48e3a085f0e1a99446b34614e1e7f17f09dc2e82`;
+- Mosquitto: Buildroot 2.0.18;
+- Mbed TLS: Buildroot 2.28.5.
 
+A sikeres teljes build igazolja a fordítást, a linkelést, a fő image-ek előállítását és a cél ARM binárisok ellenőrzését. A `hangd` Mbed TLS 2.28.5 könyvtárakkal compile/link szinten sikeres. A tényleges TLS kapcsolat, a fizikai panelen történő boot, az Ethernet, I²C3, watchdog és hangkimenet hardveres ellenőrzése külön feladat.
 
-## Teljes build GitHub Actions-ben
+A Buildroot Mosquitto init-szkriptje és az `external/mosquitto/S94mosquitto` együttes futását a panelen ellenőrizni kell; két broker egyidejű indítását meg kell akadályozni.
 
-A `.github/workflows/firmware.yml` workflow az alábbi eseményekre indul:
-- push a `main` ágra;
-- pull request a `main` ág felé;
-- kézi indítás a GitHub Actions felületéről (`workflow_dispatch`).
-
-A futtatókörnyezet Ubuntu 22.04 x86_64. A workflow telepíti a Luckfox SDK által igényelt host csomagokat, lefuttatja a bootstrapot, majd a `scripts/build-firmware.sh` szkriptet. Ez a vendor `./build.sh all` folyamatot futtatja, tehát U-Boot, kernel, Buildroot rootfs, vendor media/app komponensek és a végső firmware-csomag is a build része. A Buildroot fordítás így a három saját csomag fordítását is tartalmazza.
-
-Siker esetén a workflow ellenőrzi legalább az alábbi fájlokat:
-- `work/luckfox-pico/output/image/update.img`
-- `work/luckfox-pico/output/image/rootfs.img`
-- `work/luckfox-pico/output/image/oem.img`
-- `work/luckfox-pico/output/image/userdata.img`
-- `build/external-bin/` alatt a hét újrafordított programot.
-
-Ezeket a GitHub Actions futás Artifacts részébe csomagolja. A build artifact a firmware telepítéséhez szükséges képeket és külön a hét programot tartalmazza; az SDK teljes buildkönyvtárát nem.
-
-A GitHub-hosted standard Ubuntu runner tárhelye korlátozott. A workflow ezért eltávolít néhány, ehhez a buildhez nem szükséges előre telepített nagy SDK-t, és a build elején kiírja a rendelkezésre álló tárhelyet. Ha a firmware build a runner tárhely- vagy időkorlátja miatt áll le, az nem tekinthető sikeres buildnek; ilyenkor nagyobb tárhelyű self-hosted/larger runner szükséges.
-
-## Tiszta helyi build
-
-A véglegesített `main` klónozása után a következő két parancs elegendő a pinned SDK letöltéséhez, a konfigurációk és patchek telepítéséhez, majd a teljes firmware fordításához:
-
-```bash
-git clone https://github.com/kohalmi666/teszt.git
-cd teszt
-./scripts/bootstrap-sdk.sh
-./scripts/build-firmware.sh
-```
-
-A bootstrap az SDK-t a `work/luckfox-pico` könyvtárba, a pontosan rögzített commitból, sekély fetch-csel tölti le. A saját board konfigurációt a vendor `project/cfg/BoardConfig_IPC/` könyvtárába másolja, és a vendor build által elvárt `.BoardConfig.mk` relatív szimbolikus linket hozza létre. Így a vendor `project/build.sh` ténylegesen beolvassa a beállításokat, és a boardhoz tartozó pre-build szkriptek útvonala is megmarad.
-
-A build eredményei:
-- Firmware képek: `work/luckfox-pico/output/image/`
-- Exportált binárisok: `build/external-bin/`
-
-A GitHub Actions sikeres fordítása önmagában nem igazolja a firmware fizikai panelen történő bootolását, az Ethernetet, I²C-t, watchdogot vagy hangkimenetet. Ezekhez külön hardveres próba szükséges.
+A GitHub Actions fordítási sikere **nem helyettesíti a fizikai panelen végzett telepítési és perifériatesztet**.
