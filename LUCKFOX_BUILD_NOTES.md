@@ -1348,3 +1348,30 @@ A `scripts/test-external-packages.sh` módosítása a main ágon:
 - az `olddefconfig` és a három saját csomag buildelési lépése változatlan.
 
 Commit: `44104541ccc618aeeffc0c7144199dfb3526a08c` (`Fix isolated Buildroot toolchain relative path`). A módosítás GitHubon a `main` ágra került. A szkript tényleges újrafuttatása és a cross-compiler konfiguráció sikeressége még nincs igazolva. Következő lépés a friss main lehúzása és az izolált csomagteszt újrafuttatása; a korábbi output könyvtárban már van `.config`, ezért azt nem szabad felülírni. Új, külön `BR2_TEST_OUTPUT` útvonalat kell megadni, vagy a régi output megőrzése mellett külön új tesztforrás/output könyvtárat kell választani.
+
+
+### Izolált Buildroot csomagfordítások sikeresek – 2026-12-08
+
+A felhasználó visszajelzése alapján a javított `scripts/test-external-packages.sh` futása sikeresen befejeződött. A három saját Buildroot csomag fordítása sikeres:
+
+- `tinyalsa-custom`
+- `minimp3`
+- `hangd`
+
+A használt, elkülönített Buildroot output könyvtár:
+`/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test2/output`
+
+Ez a siker igazolja az izolált tesztkörnyezetben:
+- a javított, teszt-defconfigban használt külső toolchain relatív útvonal működését;
+- a `BR2_EXTERNAL` külső csomagfa betöltését és a saját csomagcélok elérését;
+- a TinyALSA, minimp3 és hangd csomagok sikeres Buildroot fordítását.
+
+A felhasználó kifejezetten megerősítette, hogy a teljes firmware és a hardveres működés ettől még nincs tesztelve. Ennek megfelelően a következőket továbbra sem tekintjük igazoltnak:
+- a teljes vendor SDK / firmware build;
+- a végleges rootfs és UBIFS image elkészülte;
+- a rootfs/UBIFS méret illeszkedése a 85 MB-os rootfs partícióhoz;
+- SPI NAND flash-elés és boot;
+- Ethernet, SSH, Mosquitto, MC, I²C3, watchdog és hangkimenet runtime működése a saját firmware-rel;
+- a hangd és a többi program tényleges működése a Luckfox Pico Plus hardveren.
+
+Fontos: ez csomagszintű, izolált Buildroot teszt; nem azonos a teljes firmware elkészítésével. A további lépések előtt érdemes a sikeres outputban ellenőrizni a telepített target fájlokat, a staging tartalmat és a csomagok build-stampjeit, majd külön lépésként előkészíteni a teljes SDK buildet. A meglévő teszt outputot meg kell őrizni; a korábbi, másik tesztútvonal outputját nem szabad felülírni.
