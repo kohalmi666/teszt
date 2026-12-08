@@ -1,6 +1,7 @@
 config BR2_PACKAGE_HANGD
 	bool "hangd audio and announcement daemon"
 	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_STATIC_LIBS
 	select BR2_PACKAGE_TINYALSA_CUSTOM
 	select BR2_PACKAGE_MINIMP3
 	select BR2_PACKAGE_MBEDTLS
