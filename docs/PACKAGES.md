@@ -40,3 +40,36 @@ A szimbólumokat a pontos upstream `2023.02.6` tag `Config.in` fájljaiban ellen
 - A Buildroot 2023.02.6 upstream fában nincs `package/tcc/Config.in`, és nincs target GCC csomagkonfiguráció; a `package/gcc/Config.in.host` a host oldali GCC-hez tartozik, nem a target rootfs natív compileréhez.
 
 A csomagok defconfigba történő felvétele még nem történt meg. Előtte ellenőrizni kell a toolchain dinamikus linkelését és az egyes csomagok méretét a tényleges buildben.
+
+
+## A csomagok tényleges függőségi lánca
+
+A Buildroot 2023.02.6 `*.mk` fájljai alapján:
+
+### Midnight Commander
+
+A `BR2_PACKAGE_MC=y` nem csak az mc binárist hozza:
+- kötelező `libglib2`;
+- ha nincs külön engedélyezve ncurses, az mc Config.in a S-Langot választja;
+- a libglib2 további függőségei: libffi, PCRE (nem PCRE2), zlib, valamint a toolchain WCHAR + threads + MMU képessége;
+- NLS esetén a megfelelő gettext/NLS függőségek is számítanak.
+
+A jelenlegi defconfigban PCRE2 szerepel, de PCRE1 nincs explicit bekapcsolva; az mc által kiválasztott libglib2 a PCRE1 csomagot választja ki. Ezért az mc rootfs-költsége nagyobb lehet, mint maga az mc program. Build után a tényleges méretet kell mérni.
+
+### Mosquitto
+
+A Mosquitto 2.0.18 Buildroot receptje:
+- alapból a broker és a kliens programok is készülnek, ha a broker opciót engedélyezzük;
+- a TLS csak akkor épül be, ha `BR2_PACKAGE_OPENSSL=y`;
+- cJSON, c-ares és libwebsockets csak külön bekapcsolás esetén kerül függőségként hozzá;
+- a broker MMU-t és dinamikus library-ket igényel.
+
+A jelenlegi defconfig GNUTLS-t tartalmaz, de OpenSSL-t nem. A Mosquitto receptje kifejezetten az OpenSSL opciót vizsgálja TLS-hez; a GNUTLS megléte önmagában nem kapcsolja be a Mosquitto TLS-t. Ha a brokernek titkosított MQTT kapcsolatokra is szüksége lesz, ezt külön kell megtervezni és méretmérni. Jelenleg a felhasználói követelmény csak MQTT brokert nevezett meg, ezért OpenSSL-t nem adunk hozzá automatikusan.
+
+### i2c-tools
+
+A `BR2_PACKAGE_I2C_TOOLS=y` a szokásos I²C segédprogramokat telepíti. Mivel a jelenlegi defconfigban Python3 is engedélyezett, a Buildroot recept a py-smbus Python modult is lefordítja és telepíti. Ez a csomag kis segédprogramjain túl további Python fájlokat jelenthet; build után ellenőrizendő.
+
+## Jelenlegi döntési állapot
+
+A három csomag szimbóluma és függőségi útja ellenőrzött, de egyik sincs még hozzáadva a defconfighoz. A felhasználó külön jóváhagyása előtt nem módosítjuk a konfigurációt. A csomagok végleges rootfs mérete csak a build eredményéből állapítható meg.
