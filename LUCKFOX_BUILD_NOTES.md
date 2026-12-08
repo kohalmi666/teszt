@@ -2001,3 +2001,102 @@ A `CONFIG_CMA`, `CONFIG_DMA_CMA` és Rockchip DMA heap teljes eltávolítása m�
 ### Módosítási státusz
 
 Ebben a folytatási körben csak forrásvizsgálat történt. A board config, Buildroot defconfig, kernel defconfig, DTS, vendor buildszkriptek és a kész firmware image **nem változtak**. Nincs új firmware build, és nincs állítás arról, hogy a videó már eltűnt volna.
+
+
+## Folytatás – audio, vendor kameraalkalmazás, Ethernet és CMA függőségek – 2026-12-08
+
+A vizsgálat továbbra is kizárólag a saját repo `main` ágára és a `scripts/bootstrap-sdk.sh` által rögzített Luckfox SDK commitra támaszkodik.
+
+- Saját repo HEAD az ellenőrzéskor: `ae829bcc602d0a52dc8cfef9452a1a082a221f29`.
+- Pinned vendor SDK: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`.
+- A következő bejegyzés audit eredményeket rögzít; nem tartalmaz firmware- vagy konfigurációmódosítást.
+
+### 1. A megtartandó hangkimenet nem függ a vendor videó stacktől
+
+A saját projekt hanglánca:
+- kernel: ALSA SoC + Rockchip I²S0 + RV1103 ACODEC;
+- DTS: `simple-audio-card`, CPU DAI `i2s0_8ch`, codec DAI `acodec`;
+- userspace: saját Buildroot `tinyalsa-custom` csomag;
+- alkalmazás: `hangd`, amely a `tinyalsa-custom` csomagtól függ és `-ltinyalsa`-val linkel.
+
+A pinned vendor `media/cfg/cfg.mk` fájlban a `CONFIG_ALSA_LIB` ki van kommentelve. A vendor `media/alsa-lib/Makefile` csak `CONFIG_ALSA_LIB=y` esetén fordít ALSA-libet. A saját TinyALSA csomag ettől külön Buildroot csomag, ezért a vendor `media` cél teljes kihagyása önmagában nem kapcsolja ki a saját hangkimenetet.
+
+A vendor `media/common_algorithm` alatt léteznek Rockchip audio algoritmusok (AEC, beamforming, hangfeldolgozás), és a kameraalkalmazás `rkipc` ezeket linkeli. Ez nem ugyanaz, mint az alap I²S0/ACODEC lejátszási útvonal. A kamerás `rkipc` alkalmazás eltávolítása ezért nem indokolja a kernel ASoC audio beállításainak vagy a saját TinyALSA/hangd csomagoknak az eltávolítását.
+
+A `S60micinit` csak akkor futtat `amixer` parancsokat, ha az `amixer` elérhető; ez ADC/mikrofon beállítás, nem a saját TinyALSA hangd lejátszási függősége. A scriptet egyelőre nem töröljük.
+
+### 2. A vendor `RKIPC_RV1103` alkalmazás bizonyítottan kamerás IPC stack
+
+A pinned SDK fájljaiban:
+- `project/app/Makefile` az összes, saját Makefile-lal rendelkező app alkönyvtárat buildeli;
+- a `project/app/rkipc/Makefile` a `RK_APP_TYPE=RKIPC_RV1103` értéknél `COMPILE_FOR_RV1103_IPC=ON` opcióval fordít;
+- `project/app/rkipc/rkipc/src/rv1103_ipc/CMakeLists.txt` video, ISP, RTSP, RTMP, OSD és kameraalkalmazás forrásokat buildel, továbbá többek között `rockit`, `rockchip_mpp`, `rkaiq`, `rga`, `rknnmrt` és Rockchip audio-algoritmus könyvtárakat linkel;
+- a lefordított app telepíti az `rkipc`, `RkLunch.sh` és `RkLunch-stop.sh` programokat;
+- a `RkLunch.sh` szenzormodulokat keres (`sc530ai`, `sc4336`, `sc3336`), IQ fájlokat kezel, majd elindítja az `rkipc` kameraalkalmazást.
+
+A vendor app build teljes kihagyása tehát indokolt jelölt a kameraalkalmazás eltávolítására, de a teljes `build_app` szakasz más app alkönyvtárakat is buildel. Ezért a buildlánc külön kapcsolójával kell kihagyni, nem a forráskönyvtárak törlésével.
+
+### 3. A firmware csomagolás automatikusan elindítaná a megmaradt kameraappot
+
+A pinned `project/build.sh` csomagolási függvényei alapján:
+- `__PACKAGE_ROOTFS()` az APP `root/` és MEDIA `root/` fájlokat a rootfs-be másolja;
+- `__PACKAGE_RESOURCES()` a kernel modulokat, APP `bin/lib/share/usr/etc` és MEDIA `bin/lib/share/usr` tartalmat az OEM image-be másolja;
+- ugyanitt kerülnek be a board configban megadott kamera IQ/CAC fájlok;
+- `__PACKAGE_OEM()` létrehozza a rootfs `/etc/init.d/S21appinit` scriptet;
+- az `S21appinit` induláskor meghívja az `/oem/usr/bin/RkLunch.sh` fájlt.
+
+Ezért nem elég csak a media/app fordítását kihagyni. A firmware csomagolása után az `S21appinit` is megpróbálná elindítani a hiányzó kameraappot. A javasolt saját OEM előkészítő scriptnek ezt az init belépési pontot kell kezelnie, miközben a külön `S20linkmount` partíció- és mountkezelő scriptet változatlanul hagyjuk.
+
+### 4. Ethernet DHCP – van Buildroot oldali alternatíva, de image-ellenőrzés szükséges
+
+A vendor `RkLunch.sh` jelenlegi `network_init()` függvénye `eth0`-t felhozza és `udhcpc`-t indít. Ezt a vendor kameraapp init-lánc eltávolításakor nem szabad észrevétlenül elveszíteni.
+
+A saját Buildroot defconfigban `BR2_PACKAGE_DHCPCD=y) szerepel. A használt Buildroot 2023.02.6 hivatalos forrásában:
+- `package/dhcpcd/dhcpcd.mk` a SysV init rendszernél telepíti az `/etc/init.d/S41dhcpcd` scriptet, ha nincs NetworkManager;
+- az `S41dhcpcd` a `dhcpcd` daemon indítását végzi;
+- az init script csak akkor indul el ténylegesen, ha létezik az `/etc/dhcpcd.conf` konfigurációs fájl.
+
+Forrás: https://raw.githubusercontent.com/buildroot/buildroot/2023.02.6/package/dhcpcd/S41dhcpcd és https://raw.githubusercontent.com/buildroot/buildroot/2023.02.6/package/dhcpcd/dhcpcd.mk
+
+Következtetés: a `dhcpcd` csomag engedélyezése jó alap az Ethernet DHCP külön indítására, de a következő build artifactban ellenőrizni kell az `S41dhcpcd` és `/etc/dhcpcd.conf` tényleges jelenlétét, továbbá első boot után az IP-címet. A vendor `RkLunch.sh` ezen kívül `/data/ethaddr.txt` alapján MAC címet is visszaállíthat; ennek a funkciónak a szükségességéről még nincs mérés, ezért nem szabad automatikusan törölni, amíg a gyári rendszer MAC-kezelését nem ellenőriztük.
+
+### 5. CMA / NPU: miért nem szabad automatikusan elvenni a 24 MiB-ot
+
+A pinned kernel `drivers/rknpu/Kconfig` fájljában:
+- `ROCKCHIP_RKNPU` a `DRM || DMABUF_HEAPS_ROCKCHIP_CMA_HEAP` egyikét igényli;
+- a jelenlegi `ROCKCHIP_RKNPU_DMA_HEAP` választás kifejezetten függ a `DMABUF_HEAPS_ROCKCHIP_CMA_HEAP` opciótól;
+- alternatív NPU memóriaút a `ROCKCHIP_RKNPU_DRM_GEM`, amely a DRM-t igényli.
+
+A jelenlegi defconfigban `CONFIG_ROCKCHIP_RKNPU=m` és `CONFIG_ROCKCHIP_RKNPU_DMA_HEAP=y`, ezért a Rockchip CMA heap nem kizárólag a kamerás MPP/ISP kód lehetséges fogyasztója. A CMA heap kikapcsolása esetén az NPU beállítását is át kell állítani: vagy az NPU drivert kell kikapcsolni, vagy külön meg kell vizsgálni a DRM GEM alternatívát.
+
+A `rk_dma_heap_cma=24M` paramétert a pinned `rk-dma-cma.c` 24 MiB-os Rockchip CMA régióként használja. Ha a paraméter nincs megadva vagy nulla, a driver 32 MiB defaultot választ. Következésképpen a paraméter egyszerű törlése rosszabb eredményt adhat. Az 1 MiB-os érték sem tekinthető bizonyítottan biztonságosnak, amíg az NPU heap használatát nem rendeztük.
+
+**Fontos különbség:** a kamera/video stack eltávolítása és a 24 MiB-os CMA heap teljes felszabadítása két külön feladat. A videós komponensek eltávolítása után a CMA heap akkor is megmarad, ha az NPU-t továbbra is ezen keresztül használjuk.
+
+### 6. Saját overlay útvonal
+
+A repo `overlay/README.md` szerint az `overlay/` könyvtár saját rootfs fájlok helye, de a jelenlegi bootstrap nem másolja ezt be a vendor board overlay könyvtárába, és a Buildroot defconfig sem állítja be a `BR2_ROOTFS_OVERLAY` értéket. A vendor `post_overlay()` a board config melletti `project/cfg/BoardConfig_IPC/overlay/<név>` útvonalakról másol.
+
+Tehát a repo saját `overlay/` könyvtára jelenleg nem tekinthető a firmware-be biztosan bekerülő overlay-nek. A javasolt init-script módosítást csak a bootstrap és overlay bekötésének rendezésével szabad bevezetni.
+
+### 7. Javasolt, még nem alkalmazott módosítási sorrend
+
+1. **Vendor buildszakaszok:** új, board-specifikus kapcsolókkal kihagyni a `build_media` és `build_app` lépést a vendor `build_all()` függvényéből. A `build_sysdrv` és `build_firmware` megmarad.
+2. **OEM boot:** a generált `S21appinit` kameraapp indítását megszüntetni, de a `S20linkmount` és a rendszer többi init scriptje megmaradjon.
+3. **Ethernet:** Buildroot `S41dhcpcd` + `/etc/dhcpcd.conf` indulását a rootfs-ben ellenőrizni; a gyári MAC-cím visszaállítás külön ellenőrzése.
+4. **Kamera IQ/CAC:** a board configból a kamera IQ/CAC listát kivenni, és az OEM image-ben igazolni, hogy nem kerülnek be.
+5. **Kernel kamera/video:** a CIF, ISP, V4L2, UVC és szenzor modulok kikapcsolásának pontos Kconfig diffje; a hang, Ethernet, I²C és watchdog beállítások explicit megőrzése.
+6. **Buildroot userspace:** `libv4l` és `libv4l-utils` eltávolítása; `libdrm` csak az NPU/DRM döntés után.
+7. **CMA döntés:** NPU megtartásával a 24 MiB heapet első körben megtartani; a heap visszavételéről csak akkor dönteni, ha az NPU memóriaútvonalat külön jóváhagytuk és ellenőriztük.
+
+### Módosítási státusz
+
+Ebben a körben csak forrásaudit és dokumentációfrissítés történt. Nem változott:
+- board config;
+- Buildroot defconfig;
+- kernel defconfig vagy DTS;
+- vendor SDK forrás;
+- OEM/rootfs csomagolási script;
+- kész firmware image.
+
+Nincs új firmware build. A következő kódmódosítás előtt a konkrét patch-diffet és az összes érintett függőséget be kell mutatni.
