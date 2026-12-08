@@ -75,3 +75,14 @@ bash scripts/export-external-bin.sh
 ```
 
 A szkript nem másolja át a régi `external/bin` binárisokat, és nem módosítja a telepített eszköz fájljait.
+
+
+## Saját csomagok izolált fordítási próbája
+
+A teljes firmware fordítása előtt külön ellenőrizhető a külső Buildroot fa és a három saját csomag:
+
+```bash
+bash scripts/test-external-packages.sh
+```
+
+Ez külön `output-external-test` Buildroot outputot használ, és egymás után fordítja a `tinyalsa-custom`, `minimp3` és `hangd` csomagokat. A már létező teszt outputot nem írja felül. Az SDK alapértelmezett helye `work/luckfox-pico`; más helyhez az `SDK_DIR` változó adható meg.
