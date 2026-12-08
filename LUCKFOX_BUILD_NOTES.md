@@ -1601,3 +1601,79 @@ A workflow run `48037512144` állapotfrissítése a GitHub Jobs API alapján:
 - artifact feltöltés: még nem indult.
 
 A teljes build még nem tekinthető sikeresnek. A build step logja a futás közben a GitHub log letöltő API-n keresztül még nem volt elérhető (404, a futó stephez nincs lezárt log artifact). A következő mérvadó ellenőrzés a run végállapota, a job step-ek és a feltöltött artifactok.
+
+
+## Teljes GitHub Actions firmware build – SIKERES – 2026-12-08
+
+A korábban folyamatban lévő GitHub Actions futás befejeződött, és a teljes firmware build sikeres.
+
+### Futtatás
+
+- Workflow: `Luckfox Pico Plus firmware`
+- Run ID: `48037512144`
+- URL: https://github.com/kohalmi666/teszt/actions/runs/48037512144
+- Állapot: `completed`
+- Eredmény: `success`
+- Build commit: `b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Build idő: 2026-12-08 11:01:49 UTC
+- Workflow frissítve/befejezve: 2026-12-08 11:01:57 UTC
+- Runner: Ubuntu 22.04 x86_64
+- SDK commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
+- Buildroot: 2023.02.6
+- Toolchain: `arm-rockchip830-linux-uclibcgnueabihf`, GCC 8.3.0
+
+A GitHub Jobs API szerint a teljes kilenc munkalépés mindegyike `success`, különösen:
+- SDK bootstrap;
+- U-Boot, kernel, Buildroot és firmware build;
+- firmware image-ek és ARM ELF binárisok ellenőrzése;
+- artifact feltöltése.
+
+### Artifact
+
+- Artifact ID: `16161450908`
+- Név: `luckfox-pico-plus-firmware-b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Méret: 174,564,504 bájt (kb. 166.5 MiB)
+- GitHub artifact SHA256 digest: `4c27d209191192a08423d12c7f576fd1162f5f1ea31462733254e2dd34f70709`
+- Lejárat: 2027-01-07 11:01:50 UTC
+- A felhasználó által letöltött ellenőrző példány a munkakörnyezetben: `/mnt/data/luckfox-pico-plus-firmware.zip`.
+
+Az artifact 18 fájlt tartalmaz, ebből:
+- 9 firmware/image bináris: `update.img`, `rootfs.img`, `oem.img`, `userdata.img`, `boot.img`, `uboot.img`, `idblock.img`, `env.img`, `download.bin`;
+- `BUILD_MANIFEST.txt`;
+- a 7 saját program: `hangd`, `mosquitto`, `mosquitto_pub`, `mosquitto_sub`, `tinyplay`, `tinymix`, `tinypcminfo`;
+- `VERZIOK.txt`.
+
+### Image méretek a letöltött artifactban
+
+| Fájl | Méret |
+|---|---:|
+| `update.img` | 87,163,466 bájt |
+| `rootfs.img` | 60,293,120 bájt |
+| `oem.img` | 19,922,944 bájt |
+| `userdata.img` | 1,966,080 bájt |
+| `boot.img` | 3,723,776 bájt |
+| `uboot.img` | 262,144 bájt |
+| `env.img` | 262,144 bájt |
+| `idblock.img` | 188,416 bájt |
+| `download.bin` | 268,736 bájt |
+
+### Független artifact ellenőrzés
+
+A GitHub által előállított artifactot letöltöttem és a ZIP tartalmát helyben átnéztem. A `BUILD_MANIFEST.txt` minden felsorolt fájljára újraszámolt SHA256 hash egyezett: **17/17 ellenőrzés sikeres**. A ZIP-ben mind a kilenc firmware/image bináris és mind a hét exportált program valóban jelen van.
+
+A workflow által futtatott ellenőrzés igazolta:
+- a négy fő image (`update.img`, `rootfs.img`, `oem.img`, `userdata.img`) nem üres;
+- a hét exportált program végrehajtható;
+- mind a hét program ARM ELF architektúrájú.
+
+### Verziók
+
+- hangd: 0.5.1
+- minimp3: `48e3a085f0e1a99446b34614e1e7f17f09dc2e82`
+- TinyALSA: `a7cd26a17fe2add2ff38d2f281ed0b919187a068`
+- Mosquitto: Buildroot 2.0.18
+- Mbed TLS: Buildroot 2.28.5
+
+### Értelmezés / még hátralévő hardveres ellenőrzések
+
+A CI teljes fordítási és csomag-ellenőrzési szakasza sikeres. Ez még nem igazolja, hogy a kész image a fizikai Luckfox Pico Plus panelen bootol, illetve hogy Ethernet, I²C3, watchdog és hang megfelelően működik. Ezekhez a panelen végzett teszt szükséges. A rootfs image 60,293,120 bájt méretű, ami kisebb a 85 MB-os rootfs partíció határánál; a végső gyári flashing/boot teszt előtt a pontos partíció- és image-kezelést is ellenőrizni kell.
