@@ -1194,3 +1194,17 @@ A változtatás GitHubon rögzített; a helyi gépen a git pull után a fájl v�
 ### Első izolált Buildroot tesztfuttatás – 2026-12-08
 
 A felhasználó jelezte, hogy a javított `scripts/test-external-packages.sh` szkriptet lefuttatta. A futás teljes terminálkimenete és kilépési kódja még nem érkezett meg, ezért egyelőre nem tekinthető igazoltnak sem a Buildroot konfiguráció, sem a TinyALSA, minimp3 és hangd csomagok sikeres fordítása. A következő lépés a teljes kimenet kiértékelése; csak annak alapján frissíthető a tesztek státusza.
+
+
+### Izolált teszt kimeneti fájlok helye – 2026-12-08
+
+A teszt Buildroot output könyvtára alapértelmezésben:
+`/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test/output`
+
+Fontos helyek:
+- `output/build/`: csomagok fordítási munkakönyvtárai és állapotjelzői;
+- `output/target/`: a target rootfs fájljai, köztük a telepített programok;
+- `output/staging/`: cross-compile sysroot, fejlécek és fejlesztői könyvtárak;
+- `output/.config`: az izolált Buildroot konfiguráció.
+
+A tesztszkript jelenlegi változata nem menti automatikusan a teljes terminálkimenetet külön logfájlba. A Buildroot csomagokhoz tartozó fordítási fájlok a `output/build/` alatt keresendők. A teszt konkrét sikeressége továbbra is a terminálkimenet vagy a csomagok build-státuszának ellenőrzése után állapítható meg.
