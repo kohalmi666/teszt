@@ -437,3 +437,28 @@ A Buildroot 2023.02.6 pontos receptjeiből további megállapítások:
 - A tényleges target méretet továbbra sem lehet a forráskódból pontosan megállapítani; a Buildroot build után a `du`/target könyvtár és az UBIFS image mérete lesz mérvadó.
 
 A csomagok továbbra sincsenek bekapcsolva a defconfigban. A docs/PACKAGES.md a függőségi láncokkal és méretkockázatokkal frissült.
+
+
+#### Watchdog DTS státusz ellenőrzése – 2026-12-08
+
+A rögzített upstream commit `824b817f889c2cbff1d48fcdb18ab494a68f69d1` forrása alapján:
+- `rv1106.dtsi` definiálja a `wdt: watchdog@ff5a0000` node-ot;
+- kompatibilitás: `rockchip,rv1106-wdt`, `snps,dw-wdt`;
+- regiszter: `0xff5a0000 0x100`;
+- clock-names: `tclk`, `pclk`;
+- órajelek: `TCLK_WDT_NS`, `PCLK_WDT_NS`;
+- IRQ: GIC SPI 46;
+- a node alapértelmezett státusza `disabled`.
+A Pico Plus board DTS-ben nincs `&wdt` override, és a vizsgált EVB DTS sem kapcsolja be. A kernel defconfigban `CONFIG_WATCHDOG=y` és `CONFIG_DW_WATCHDOG=y`, de a DTS node engedélyezése nélkül ettől még nem garantált a `/dev/watchdog`.
+
+Javasolt külön DTS módosítás:
+```dts
+&wdt {
+    status = "okay";
+};
+```
+Ezt még nem alkalmaztuk, mert új kernel konfigurációs változtatás; külön felhasználói jóváhagyást igényel. A meglévő I²C3 patchhez hozzáadható, vagy külön patchként kezelhető.
+
+A board DTS-ben az Ethernet `&gmac { status = "okay"; };` már engedélyezett.
+
+A `docs/HARDWARE.md` frissítve: a korábban nyitott I²C DTS/runtime eltérés már megoldottként szerepel (I²C3 M1, 400 kHz), a watchdog DTS hiányossága pedig új nyitott feladatként.
