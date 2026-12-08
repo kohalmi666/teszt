@@ -566,22 +566,105 @@ Következő lépés: a felhasználó töltse fel közvetlenül a `pico.zip` fáj
 
 ---
 
-## Külső fájlok feltöltése – 2026-12-08
+## Külső fájlok feltöltése és első műszaki vizsgálata – 2026-12-08
 
-A felhasználó jelezte, hogy a korábban ZIP-ben feltölteni tervezett anyagot ZIP nélkül, külön `external/` mappába töltötte fel.
+A felhasználó javította a feltöltést. Az `external/` könyvtár most már elérhető a GitHub `main` ágon:
+https://github.com/kohalmi666/teszt/tree/main/external
 
-Ellenőrzés:
-- A `kohalmi666/teszt` GitHub repó `main` ágának gyökérkönyvtárát lekérdeztem.
-- A gyökérben jelenleg ezek láthatók: `LUCKFOX_BUILD_NOTES.md`, `README.md`, `config/`, `docs/`, `overlay/`, `patches/`, `scripts/`.
-- `external/` mappa nem szerepel a GitHub `main` ág gyökerében; az `external` útvonal közvetlen lekérése 404-et adott.
-- A ChatGPT Library teljes listájában sem látható `external` nevű mappa vagy a Luckfox anyagokhoz köthető új feltöltés.
+### Tartalomjegyzék
 
-Következtetés:
-- A feltöltött fájlok tartalma még nem hozzáférhető, ezért nem tudtam őket megvizsgálni.
-- A `pico.zip` korábbi, függőben lévő vizsgálati állapota helyett most az `external/` mappa helyének tisztázása szükséges.
-- Nem történt build-, konfiguráció- vagy forráskód-módosítás az új fájlok alapján.
+- `external/README.md` – Karinthy hangmodul és helyi MQTT-broker működési/telepítési leírása.
+- `external/telepit.sh` – BusyBox `sh` telepítő, amely a binárisokat `/userdata/bin` alá másolja, konfigurációkat és init scripteket telepít, majd újraindítja a szolgáltatásokat.
+- `external/bin/`:
+  - `hangd` (739,632 bájt a Git tree metaadata szerint; base64 API dekódolásban 739,632 bájt)
+  - `mosquitto` (276,452 bájt a tree szerint; base64 dekódolásban 276,453 bájt – a GitHub metadata és dekódolt tartalom közötti 1 bájtos eltérés további ellenőrzést igényel)
+  - `mosquitto_pub`, `mosquitto_sub`
+  - `tinyplay`, `tinymix`, `tinypcminfo`
+  - `ca.pem` (234,072 bájt), `teszt_1k.wav` (960,044 bájt), `VERZIOK.txt`.
+- `external/hangd/`: `hangd.c`, `hang_logika.h`, `hangd.conf`, `S95hangd`.
+- `external/mosquitto/`: `S94mosquitto`, `mosquitto.conf`, `bridge.conf.minta`, `passwd.minta`, `temak.katalogus`.
 
-Következő lépés:
-- A felhasználó adja meg az `external/` mappa pontos helyét vagy a GitHubon látható teljes útvonalát, illetve ellenőrizze, hogy a feltöltés valóban commitolva/pusholva lett-e.
-- Amint a fájlok elérhetők, teljes tartalom- és függőségvizsgálat, majd integrációs terv és konkrét diff készül.
-- Integráció előtt továbbra is külön jóváhagyás szükséges.
+A könyvtárban jelenleg nincs `minimp3.h`, noha a `hangd.c` `#include "minimp3.h"` sort és `MINIMP3_IMPLEMENTATION` makrót használ. A forrásból hiányzó fejléc a jelenlegi Git tree alapján build-blokkoló; a verziófájl megadja a minimp3 commitazonosítóját, de a pontos forrást/fejlécet külön be kell szerezni vagy a hiányzó fájlt fel kell tölteni. A README által hivatkozott tesztek, hostoldali feltöltő/fordító scriptek és a hardverbekötési leírás sem szerepelnek az `external/` jelenlegi fájafájában.
+
+### Binárisok architektúrája
+
+A GitHub base64 fájlletöltéséből az ELF fejlécek dekódolva:
+- minden vizsgált futtatható ELF32, little-endian, `ET_EXEC`;
+- `e_machine=40` (ARM);
+- a VERZIOK fájl szerint a build compiler `arm-rockchip830-linux-uclibcgnueabihf-gcc`, GCC 8.3.0.
+
+Ez architektúra szinten illeszkedik a Luckfox Pico Plus ARM/uClibc toolchain céljához, de a tényleges ABI, dinamikus loader és `DT_NEEDED` függőségek még nincsenek teljesen ellenőrizve. A fájlok targeten való futását ezért nem tekintjük igazoltnak.
+
+### Hangmodul – funkció és függőségek
+
+A `hangd.c` forrásából:
+- HTTP szolgáltatás alapértelmezett 80-as porton;
+- kötelező tokenes kérés-hitelesítés (üres token esetén a kéréseket elutasítja);
+- I²C busz 3 alapértelmezéssel, MCP4451/MCP4461 digitális potméterek vezérlésére;
+- ALSA/TinyALSA kimenet, `tinyplay`/mixer vezérléssel;
+- MP3 dekódolás minimp3 segítségével;
+- HTTP/HTTPS rádió és AI-bemondás letöltés;
+- Mbed TLS 3.x API-kat használ;
+- opcionális `/dev/watchdog` kezelés, a mellékelt configban `watchdog=0`;
+- állapot-/eseményütemező logika külön `hang_logika.h` fájlban.
+
+A forrás közvetlen include-függőségei között szerepel a Linux I²C chardev, TinyALSA, Mbed TLS és a hiányzó minimp3 fejléc. A jelenlegi Buildroot defconfigban:
+- I²C tools és a kernel I²C chardev már engedélyezett;
+- CA certificates már engedélyezett;
+- GNUTLS engedélyezett, de Mbed TLS csomag nincs megadva;
+- TinyALSA csomag nincs még azonosítva/engedélyezve;
+- a jelenlegi Mosquitto Buildroot csomag 2.0.18-at épít, míg a külső bináris 2.0.20-as.
+
+A hangd új Buildroot csomagként történő fordításához Mbed TLS 3.6.2 és TinyALSA kompatibilis forrás/build szükséges, vagy igazolni kell, hogy a forrás API-kompatibilis a Buildroot által biztosított verziókkal. A verziófájlban szereplő Mbed TLS v3.6.2 önmagában nem bizonyítja, hogy a jelenlegi Buildroot csomag ezt a verziót szolgáltatja.
+
+### Mosquitto és telepítő – integrációs kockázatok
+
+A külső csomag egy külön, előre fordított Mosquitto 2.0.20 binárist és kliensprogramokat tartalmaz. Ezzel párhuzamosan a saját Buildroot defconfig már bekapcsolja a Mosquitto 2.0.18 csomagot. Mindkét példány beépítése névütközést, duplikált helyigényt és eltérő library/konfigurációs útvonalakat okozhat. A javasolt irány a Buildrootból fordított Mosquitto verzió megtartása vagy tudatos, egységes verzióra váltás; a külső binárisokat nem szabad vakon a rootfs-be másolni.
+
+A külső `mosquitto.conf`:
+- 1883/TCP listener;
+- anonymous hozzáférés tiltva;
+- jelszófájl: `/userdata/mosquitto/passwd`;
+- `user root` beállítás;
+- persistence kikapcsolva;
+- `include_dir /userdata/mosquitto/conf.d`;
+- logolás `/tmp` alá és memória/queue korlátok.
+
+A `passwd.minta` sima szöveges `felhasznalo:jelszo` formátumot ír le, ami a TLS nélküli egyedi binárishoz tartozó külön megoldás. Ezt nem szabad automatikusan átvenni a Buildroot Mosquitto csomaghoz; ellenőrizni kell, hogy a Buildroot verzió milyen jelszófájl-formátumot és `mosquitto_passwd` segédprogramot biztosít. A jelszófájl jogosultsága 0600-ra van állítva.
+
+A `telepit.sh` telepítési modellje jelenleg nem alkalmas közvetlen Buildroot integrációra:
+- futó eszközön, utólag másolja a binárisokat `/userdata/bin` alá;
+- az init scripteket közvetlenül `/etc/init.d` alá telepíti;
+- Mosquitto konfigurációt minden futtatáskor felülír;
+- a hangd konfigurációt csak első telepítéskor másolja;
+- külső, nem része ennek a repónak a host oldali `tools/pico/pico_feltolt.sh` scriptet feltételezi.
+
+Buildroot firmware-ben ezek helyett a programokat csomagként vagy rootfs overlayként, a konfigurációkat pedig megfelelő overlay/default-konfigurációként kell telepíteni. A felhasználói adatokat (`passwd`, bridge jelszó, hangd token) nem szabad a firmware image-be beégetni.
+
+### Biztonsági és üzemeltetési megjegyzések
+
+- A `hangd.conf` tokenje jelenleg üres; a program kódja ezt hibás/tiltott állapotként kezeli. Éles telepítés előtt egyedi token szükséges.
+- A HTTP szerver minden interfészen figyel, alapértelmezett portja 80; a token titkosítása TLS nélkül hálózaton nem védett. Csak megbízható LAN-on vagy külön védett hálózati szegmensben használható, vagy TLS/reverse proxy szükséges.
+- A Mosquitto listener 1883-on TLS nélkül működik; a jelszó és az MQTT adatforgalom a hálózaton titkosítatlan.
+- A `bridge.conf.minta` placeholder távoli címet/jelszót tartalmaz; valós titkot nem szabad commitolni.
+- A hangd configban a watchdog alapból ki van kapcsolva; a watchdog bekapcsolása csak stabil teszt után jöhet szóba.
+- A `telepit.sh` rootként futó, destruktív konfiguráció-felülírásokat tartalmaz (Mosquitto fő config); Buildroot overlayre átültetve ezeket külön kell kezelni.
+
+### Előzetes integrációs javaslat – még nem alkalmazva
+
+1. A `hangd`-t saját Buildroot package-ként kell fordítani, nem a mellékelt bináris másolásával.
+2. Be kell szerezni/hozzá kell adni a hiányzó `minimp3.h` forrást, és rögzíteni kell annak licencét/verzióját.
+3. Ellenőrizni kell a Buildroot 2023.02.6 Mbed TLS és TinyALSA csomagverzióit, konfigurációs opcióit és API kompatibilitását; szükség esetén vendorolt, verziórögzített külső package.
+4. A Mosquitto esetén a meglévő Buildroot 2.0.18 csomagot kell elsődlegesnek tekinteni, és a konfigurációt/initet ehhez igazítani; a 2.0.20 bináris csak akkor válthatja fel, ha a felhasználó ezt kifejezetten kéri és a függőségek igazoltak.
+5. A `tinyplay`, `tinymix`, `tinypcminfo` helyett a Buildroot TinyALSA csomag által telepített eszközöket kell használni, ha a verzió és opciók megfelelnek.
+6. A hangd config, Mosquitto config, init scriptek és CA tanúsítványok overlay/package fájlként kerüljenek a rootfs-be; jelszó/token/bridge beállítások első boot vagy manuális provisioning során jöjjenek létre.
+7. A WAV tesztfájl ne kerüljön a végleges firmware-be automatikusan; maradjon külön teszt/deploy adat.
+8. Build előtt ellenőrizni kell az összes bináris `DT_NEEDED` és interpreter függőségét, majd build után rootfs méretet mérni a 85 MB-os partícióhoz.
+
+### Állapot
+
+- A GitHub `main` ágon az `external/` tartalma beolvasva és első körben elemezve.
+- A hét előre fordított ELF bináris ARM ELF32 little-endian, e_machine ARM.
+- Forrás- és konfigurációs elemzés megtörtént; teljes függőségvizsgálat és build még nem.
+- Semmilyen fájl nem lett beépítve a Buildroot konfigurációba, rootfs overlaybe vagy SDK-ba.
+- Konfiguráció/kód módosítása előtt konkrét diffet és integrációs tervet kell bemutatni, majd jóváhagyást kérni.
