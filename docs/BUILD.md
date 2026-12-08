@@ -86,3 +86,6 @@ bash scripts/test-external-packages.sh
 ```
 
 Ez külön `output-external-test` Buildroot outputot használ, és egymás után fordítja a `tinyalsa-custom`, `minimp3` és `hangd` csomagokat. A már létező teszt outputot nem írja felül. Az SDK alapértelmezett helye `work/luckfox-pico`; más helyhez az `SDK_DIR` változó adható meg.
+
+
+A tesztelőszkript a vendor Buildroot forrásarchívumából külön, biztonságos tesztforrásfát bont ki a `sysdrv/source/buildroot/buildroot-2023.02.6-external-test` könyvtárba. Nem hívja meg a vendor `buildroot_create` célt, mert az törölné és újra kibontaná az eredeti Buildroot forráskönyvtárat. A teszt a repo saját defconfigját használja, és a toolchain elérhetőségét is ellenőrzi.
