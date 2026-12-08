@@ -408,3 +408,19 @@ Commitok:
 - 0959206f19e1a659e0ec9e4334b9eb0662ab9f30 – patch dokumentáció.
 
 Fontos validációs státusz: a GitHubon a fájlok commitolva vannak, de a patch tényleges git apply --check és git apply futtatása a felhasználó helyi SDK-ján még nem történt meg. A bootstrap következő futtatása ezt automatikusan elvégzi. Build vagy target teszt még nem történt.
+
+#### Buildroot 2023.02.6 csomagszimbólumok és toolchain-függőségek ellenőrzése – 2026-12-08
+
+A pontos upstream buildroot/buildroot 2023.02.6 tag Config.in fájljaiból ellenőrizve:
+- BR2_PACKAGE_MOSQUITTO létezik. A BR2_PACKAGE_MOSQUITTO_BROKER alopció default y; a Mosquitto MMU-t és dinamikus library-t igényel.
+- BR2_PACKAGE_MC létezik; függőségei: BR2_USE_WCHAR, BR2_TOOLCHAIN_HAS_THREADS, BR2_USE_MMU. A saját defconfig WCHAR-t engedélyez. A custom uClibc external toolchain Buildroot opciójában a threads default y, ha nincs felülírva.
+- BR2_PACKAGE_I2C_TOOLS létezik; függősége BR2_PACKAGE_BUSYBOX_SHOW_OTHERS, amely a saját defconfigban már y.
+- BR2_PACKAGE_MAKE létezik.
+- BR2_PACKAGE_BINUTILS létezik; a target binutils opció WCHAR-t igényel.
+- A kernel defconfigban CONFIG_I2C_CHARDEV=y.
+- A Buildroot 2023.02.6 upstream forrásban nincs package/tcc/Config.in.
+- A GCC Buildroot opciók a host/toolchain buildet kezelik; nincs egyszerű target GCC csomagopció, amely natív GCC-t telepítene a rootfs-be. Natív GCC-hez egyedi megoldás kellene, várhatóan jelentős mérettel.
+
+A jelenlegi defconfigban BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y és BR2_TOOLCHAIN_EXTERNAL_WCHAR=y. A custom uClibc external toolchain threads támogatásának alapértelmezése Buildroot 2023.02.6-ban y. A tényleges dinamikus linkelési képességet a külső toolchain ellenőrzésével/builddel még igazolni kell.
+
+A csomagok bekapcsolása még nem történt meg. A docs/PACKAGES.md frissült a pontos szimbólumokkal, függőségekkel és a natív GCC/TCC korlátaival. Következő lépés: a Mosquitto, mc és i2c-tools defconfig-módosítás diffjének előkészítése, majd jóváhagyás kérése; build után rootfs méretmérés.
