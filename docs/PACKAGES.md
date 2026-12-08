@@ -87,3 +87,83 @@ A `BR2_PACKAGE_HANGD=y` a saját defconfigban engedélyezett. A Mosquitto broker
 A `scripts/build-firmware.sh` exportálja a `BR2_EXTERNAL` változót, majd sikeres firmware build után a `scripts/export-external-bin.sh` a Buildroot target rootfsből a hét programot a `build/external-bin/` könyvtárba másolja.
 
 **Még nem igazolt:** teljes Buildroot konfiguráció, hangd fordítás Mbed TLS 2.28.5-tel, Mosquitto init-script együttélés, rootfs méret és hardveres futás. A Buildroot által telepített `S50mosquitto` és a jelenlegi `S94mosquitto` külső supervisor ütközését a telepítés előtt rendezni kell.
+
+
+## Kamera / video stack – audit a 2026-12-08-i sikeres image alapján
+
+**Állapot: NINCS kitakarítva.** A 2026-12-08-i sikeres CI artifactban továbbra is szerepelnek a kamera/video funkciókhoz tartozó kernelbeállítások, Buildroot csomagok és vendor OEM/media komponensek.
+
+### Buildroot userspace csomagok
+
+A `config/buildroot/luckfox_pico_defconfig` jelenleg bekapcsolja:
+- `BR2_PACKAGE_LIBDRM=y`
+- `BR2_PACKAGE_LIBV4L=y`
+- `BR2_PACKAGE_LIBV4L_UTILS=y`
+
+Ezek a video/media userspace részekből maradtak a defconfigban.
+
+### Kernel video és ISP
+
+A rögzített SDK `sysdrv/source/kernel/arch/arm/configs/luckfox_rv1106_linux_defconfig` fájlja többek között:
+- `CONFIG_MEDIA_SUPPORT=y`
+- `CONFIG_V4L_PLATFORM_DRIVERS=y`
+- `CONFIG_VIDEOBUF2_CMA_SG=y`
+- `CONFIG_VIDEO_ROCKCHIP_CIF=m`
+- `CONFIG_VIDEO_ROCKCHIP_ISP=m`
+- `CONFIG_VIDEO_IMX415=m`
+- `CONFIG_VIDEO_MIS5001=m`
+- `CONFIG_VIDEO_MIA1321=m`
+- `CONFIG_VIDEO_SC3336=m`
+- `CONFIG_ROCKCHIP_MULTI_RGA=m`
+- `CONFIG_DMABUF_HEAPS_ROCKCHIP_CMA_HEAP=y`
+
+Tehát a kamera capture, ISP, szenzor és RGA modulok fordítása sincs kikapcsolva.
+
+### Vendor media / OEM tartalom
+
+A board config továbbra is tartalmazza:
+- `RK_CAMERA_SENSOR_IQFILES` szenzor IQ fájllistát;
+- `RK_CAMERA_SENSOR_CAC_BIN` CAC fájl beállítást;
+- `RK_ENABLE_ROCKCHIP_TEST=y`;
+- `RK_BUILD_APP_TO_OEM_PARTITION=y).
+
+A vendor `project/build.sh all` meghívja a `build_media` és `build_app` szakaszokat is. A rootfs/OEM csomagolás a vendor media könyvtár tartalmát beemeli. A letöltött CI artifact tényleges `oem.img` UBI image-jének nyers tartalmában a következő video/ISP komponensnyomok láthatók:
+- `librockchip_mpp.so.1`
+- `rkaiq_tool_server`
+- `RK_MPI_VI_...` és `RK_MPI_VENC_...` API szimbólumnevek
+- `sample_demo_dual_camera`
+- `rk_mpi_rgn_test`
+
+Ez az elkészült image-ről szóló közvetlen ellenőrzés, nem csupán upstream defconfigból levont feltételezés.
+
+### Videóhoz fenntartott memória – CMA
+
+A board config jelenleg:
+```make
+export RK_BOOTARGS_CMA_SIZE="24M"
+```
+
+A vendor `project/build.sh` ezt a kernel bootargumentumaihoz fűzi:
+```text
+rk_dma_heap_cma=24M
+```
+
+Az elkészült CI artifact `env.img` fájljában ezt ténylegesen ellenőriztem:
+```text
+sys_bootargs= ubi.mtd=6 root=ubi0:rootfs rootfstype=ubifs rk_dma_heap_cma=24M
+```
+
+A rögzített SDK kernelében a `rk-dma-cma.c` korai kernelparaméterként kezeli ezt, és a Rockchip DMA heap számára CMA területet hoz létre. Ugyanebben a kernelkonfigurációban `CONFIG_CMA=y`, `CONFIG_DMA_CMA=y` és `CONFIG_DMABUF_HEAPS_ROCKCHIP_CMA_HEAP=y` aktív. Következésképpen a 24 MiB továbbra is CMA DMA heap számára van elkülönítve; ezt a memóriát elsősorban kamera/video jellegű, fizikailag folytonos DMA pufferek használhatják, nem normál alkalmazási RAM-ként számolható.
+
+A rögzített SDK `rk-dma-cma.c` fájljában a paraméter hiányakor a driver alapértéke **32 MiB** (`RK_DMA_HEAP_CMA_DEFAULT_SIZE SZ_32M`). Ezért nem szabad a board változót egyszerűen üresen hagyni vagy eltávolítani abban a hitben, hogy ezzel 0-ra csökken a CMA. A Luckfox projektben dokumentált minimum érték 1 MiB; a 24 MiB helyett a `1M` beállítás vizsgálható, ha már bizonyított, hogy egyetlen megtartott funkció sem igényel ennél nagyobb DMA heapet.
+
+### Következtetés és további munka
+
+A mostani firmware **nem felel meg annak a célnak, hogy a nem szükséges videó stack kikerüljön és a 24 MiB CMA nagy része felszabaduljon**. A következő változtatási tervet külön kell elkészíteni:
+1. a kamera/video/ISP modulok és a megőrzendő I²S/ACODEC hangútvonal függőségeinek szétválasztása;
+2. a `LIBV4L`, `LIBV4L_UTILS`, `LIBDRM` szükségességének vizsgálata más megőrzendő komponensek szempontjából;
+3. a vendor `media`, kamera IQ/CAC, MPP/ISP és Rockchip tesztkomponensek OEM/rootfs telepítésének letiltása;
+4. a `RK_BOOTARGS_CMA_SIZE` 24M-ről kisebb értékre – kiinduló vizsgálatként 1M-re – állítása;
+5. új GitHub Actions build után a tényleges `env.img`, kernel config, rootfs/OEM tartalom és `/proc/meminfo` ellenőrzése.
+
+**Ez az audit dokumentációs változás. A firmware konfigurációját és forrását nem módosítottam.** A video stack eltávolítása előtt a megőrzendő hang, Ethernet, I²C és rendszerkomponensek függőségeit külön validálni kell.
