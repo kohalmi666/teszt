@@ -320,3 +320,35 @@ echo '=== i2c3 runtime node ==='
 ls -la /sys/firmware/devicetree/base/i2c@ff460000/
 ```
 Ezekből megállapítható a mentett I²C3 mód/sebesség, az overlay neve, és a runtime node tényleges tulajdonságai. Az I²C4 eredete továbbra sem ismert.
+
+
+#### I²C3 M1 – a felhasználó által megadott runtime konfiguráció – 2026-12-08
+
+A gyári Luckfox rendszeren a felhasználó megadta az alábbi /etc/luckfox.cfg tartalmat:
+```ini
+SPI0_M0_CS_ENABLE=1
+SPI0_M0_MODE=1
+I2C3_M1_STATUS=1
+I2C3_M1_SPEED=400000
+USB_MODE=peripheral
+```
+
+A configfs overlay könyvtárban az aktív overlay neve: i2c3m1.
+
+Az I²C3 runtime Device Tree node: /sys/firmware/devicetree/base/i2c@ff460000/. A node könyvtárában jelen van a clock-frequency, pinctrl-0, pinctrl-names és status tulajdonság. A tulajdonságok értékét a bemutatott ls -la kimenet nem dekódolja; ezért a ténylegesen betöltött DT clock-frequency érték külön olvasással még ellenőrizhető. A cfg viszont egyértelműen 400 000 Hz értéket tárol.
+
+Megerősített konfiguráció:
+- I²C3 M1 mód engedélyezve: I2C3_M1_STATUS=1;
+- mentett sebesség: I2C3_M1_SPEED=400000 (400 kHz);
+- aktív overlay: i2c3m1;
+- a korábban azonosított M1 pinmux: SDA GPIO1_D2, SCL GPIO1_D3;
+- a runtime vezérlő az i2c@ff460000 node, amely az SDK DTS-ben az I²C3.
+
+Következtetés a saját firmware-hez:
+- Az I²C3-at engedélyezni kell.
+- Az M1 pinmuxot kell kiválasztani (GPIO1_D2 SDA, GPIO1_D3 SCL).
+- A Device Tree clock-frequency kiinduló értéke 400000 legyen, hogy a gyári, felhasználó által beállított konfigurációt reprodukálja.
+- A tényleges buszsebességet a saját firmware bootja után méréssel/driver-adatokkal kell ellenőrizni; a cfg érték önmagában a konfigurációs szándékot igazolja, nem oszcilloszkópos buszsebesség-mérést.
+- Az I²C4 jelenléte a gyári runtime-ban továbbra sem indokolja automatikusan az I²C4 bekapcsolását a saját firmware-ben.
+
+A korábban kért /etc/luckfox.cfg, overlay-lista és I²C3 node-lista lekérdezés ezzel teljesült. Következő lépés az I²C3 M1 beállításának megtervezése a saját DTS-ben, majd a pontos diff bemutatása jóváhagyásra.
