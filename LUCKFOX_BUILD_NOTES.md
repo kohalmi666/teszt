@@ -352,3 +352,38 @@ Következtetés a saját firmware-hez:
 - Az I²C4 jelenléte a gyári runtime-ban továbbra sem indokolja automatikusan az I²C4 bekapcsolását a saját firmware-ben.
 
 A korábban kért /etc/luckfox.cfg, overlay-lista és I²C3 node-lista lekérdezés ezzel teljesült. Következő lépés az I²C3 M1 beállításának megtervezése a saját DTS-ben, majd a pontos diff bemutatása jóváhagyásra.
+
+#### Saját DTS módosítás előkészítése – I²C3 M1 / 400 kHz – 2026-12-08
+
+A rögzített SDK commitban ismét ellenőriztük a teljes DTS include láncot:
+- rv1103g-luckfox-pico-plus.dts
+- rv1103-luckfox-pico-ipc.dtsi
+- rv1103.dtsi
+
+A közös IPC DTS-ben az I²C3 M1 pinmux már definiált és hozzárendelt:
+```dts
+&i2c3 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&i2c3m1_xfer>;
+};
+```
+
+A Pico Plus board DTS ezt követően az I²C3 node-ot letiltja és 100 kHz-et állít be:
+```dts
+&i2c3 {
+    status = "disabled";
+    clock-frequency = <100000>;
+};
+```
+
+Ezért a saját firmware-hez nem kell új pinmux definíciót hozzáadni. A szükséges DTS változtatás kizárólag:
+- status: disabled → okay;
+- clock-frequency: 100000 → 400000.
+
+A saját repo jelenlegi bootstrap-szkriptje csak a board configot és Buildroot defconfigot másolja be; kernel patch-et még nem alkalmaz. A javasolt reprodukálható megoldás egy kis kernel patch a patches/kernel könyvtárban, amelyet a bootstrap-szkript a rögzített SDK checkouton git apply segítségével alkalmaz. Ezt a patch-et és a bootstrap módosítást még nem commitoltuk és nem alkalmaztuk; előbb a felhasználó jóváhagyása szükséges.
+
+A ténylegesen betöltött runtime DT tulajdonságok numerikus ellenőrzésére később kérhető:
+```sh
+od -An -tu4 /sys/firmware/devicetree/base/i2c@ff460000/clock-frequency
+```
+A device tree property big-endian cellként van tárolva, ezért a host byte order szerinti od kimenet értelmezésénél endianitásra figyelni kell; biztosabb megoldás a dtc/dtc -I fs dekódolás, ha elérhető. A cfg 400000 értéke már ismert, de ez a lekérdezés külön ellenőrizné a runtime DT értékét.
