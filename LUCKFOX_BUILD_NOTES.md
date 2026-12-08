@@ -280,3 +280,43 @@ Biztosan megállapítható:
 - a `luckfox-config` belső működését még meg kell vizsgálni, hogy a saját firmware-ben ugyanazt a kívánt állapotot reprodukáljuk.
 
 A saját Buildroot konfigurációban az I²C3 engedélyezését és megfelelő pinmuxát explicit módon kell biztosítani. Az I²C4-et csak akkor kell bekapcsolni, ha a felhasználói igény vagy további hardveres vizsgálat indokolja.
+
+
+#### `luckfox-config` működése – SDK forráskód alapján
+
+A rögzített upstream SDK commitban (`824b817f889c2cbff1d48fcdb18ab494a68f69d1`) megvizsgáltuk:
+- `project/cfg/BoardConfig_IPC/overlay/overlay-luckfox-config/usr/bin/luckfox-config`
+- `project/cfg/BoardConfig_IPC/overlay/overlay-luckfox-config/etc/init.d/S99luckfoxconfigload`
+
+Biztosan megállapítható a forráskódból:
+
+1. Az I²C konfigurációt a `luckfox_i2c_app()` végzi.
+2. Engedélyezéskor az overlay tartalma az adott vezérlőre `status = "okay"`, a kiválasztott `pinctrl-0` és a megadott `clock-frequency` tulajdonságokat állítja be.
+3. Tiltáskor `status = "disabled"` kerül be, és a pinctrl mezőt üresen hagyja.
+4. A `luckfox_dtbo_overlay()` a `dtc` segítségével DTBO-t fordít, majd a Linux configfs Device Tree overlay interfészén tölti be:
+   `/sys/kernel/config/device-tree/overlays/<overlay_node>/dtbo`, majd `status=1`.
+5. A kiválasztott I²C mód és sebesség az `/etc/luckfox.cfg` fájlba kerül.
+6. Az `S99luckfoxconfigload` indítószkript a rendszerindításkor meghívja a `luckfox-config load` parancsot, amely az `/etc/luckfox.cfg` tartalma alapján ismét létrehozza az overlayeket.
+
+A Luckfox hivatalos konfigurációs dokumentációja ugyanezt írja le: a `luckfox-config` dinamikus Device Tree mechanizmust használ, az `/etc/luckfox.cfg` tárolja a konfigurációt, és a betöltés automatikusan megtörténik a rootfs indulásakor. A dokumentáció külön kiemeli, hogy a konfiguráció a gyári/alap Device Tree-re épül, ezért módosított DTS mellett a funkciók működését külön ellenőrizni kell.
+
+Fontos pontosítás: a `luckfox-config` nem pusztán az `/etc/luckfox.cfg` fájl módosításával kapcsolja be az I²C-t. Az interaktív beállításkor tényleges DT overlayt tölt be, a cfg fájl pedig az induláskori visszaállításhoz szükséges állapotot tárolja.
+
+A Luckfox Pico Plus pin-diagramja az I²C3 M1 alternatív funkciót a következő lábakhoz rendeli:
+- SDA: GPIO1_D2
+- SCL: GPIO1_D3
+
+Az SDK kódja az engedélyezésnél alapértelmezésként 5 000 000 Hz értéket használ, ha a cfg-ben nincs megadott sebesség; a felhasználó konkrét beállított sebességét a saját `/etc/luckfox.cfg` fájljából kell ellenőrizni. A tényleges buszsebességet a hardver és a driver korlátai is befolyásolják.
+
+A saját firmware-ben elsődlegesen a natív DTS-ben kell reprodukálni a szükséges állapotot (I²C3 `okay`, I²C3 M1 pinmux), nem szükséges a teljes `luckfox-config` futtatókörnyezetet beépíteni csak az I²C3 miatt.
+
+A felhasználó gyári rendszere alapján még szükséges mérés:
+```sh
+echo '=== /etc/luckfox.cfg ==='
+cat /etc/luckfox.cfg
+echo '=== aktív overlayek ==='
+ls -la /sys/kernel/config/device-tree/overlays/
+echo '=== i2c3 runtime node ==='
+ls -la /sys/firmware/devicetree/base/i2c@ff460000/
+```
+Ezekből megállapítható a mentett I²C3 mód/sebesség, az overlay neve, és a runtime node tényleges tulajdonságai. Az I²C4 eredete továbbra sem ismert.
