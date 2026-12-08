@@ -14,9 +14,17 @@ A vizsgált kernel defconfigban:
 - `CONFIG_WATCHDOG=y`
 - `CONFIG_DW_WATCHDOG=y`
 
-Ezek engedélyezik a drivert, de önmagukban nem igazolják a működő eszközt. Ellenőrizni kell:
-- a DTS watchdog node-ot és `status` értékét;
-- az órajel/reset/pinctrl függőségeket;
+A rögzített upstream DTS láncban az `rv1106.dtsi` definiálja a watchdogot:
+- node: `watchdog@ff5a0000`;
+- kompatibilitás: `rockchip,rv1106-wdt`, `snps,dw-wdt`;
+- regiszter: `0xff5a0000`;
+- órajelek: `TCLK_WDT_NS` és `PCLK_WDT_NS`;
+- IRQ: GIC SPI 46;
+- alapértelmezett státusz: `disabled`.
+
+A Pico Plus board DTS-ben nem találtunk `&wdt` felülírást, és az EVB DTS sem engedélyezi külön. Következésképpen a kernel driver engedélyezése önmagában nem elég: a jelenlegi saját DTS patch mellé külön `&wdt { status = "okay"; };` beállítás szükséges lehet. Ezt még nem adtuk hozzá; a bővítés jóváhagyásra vár.
+
+Build után ellenőrizni kell:
 - a kernel boot logot;
 - `/dev/watchdog*` létrejöttét;
 - a watchdog tényleges nyitását és időzítését.
@@ -48,7 +56,7 @@ A vizsgált kernel defconfig audio része:
 
 A gyári rendszerben a felhasználó `i2cdetect 3 -y` paranccsal működő 3-as buszt mért; a 0x2c, 0x2d, 0x2e és 0x2f címek válaszoltak.
 
-A forrás-DTS-ben azonban a Pico Plus board fájl (`rv1103g-luckfox-pico-plus.dts`) az `i2c3` és `i2c0` node-okat `status = "disabled"` értékkel állítja be. A közös IPC DTS megadja ezek pinmuxát, de nem kapcsolja be a vezérlőket. Ezért a forrás-DTS és a futó gyári rendszer között eltérés van, amelyet még tisztázni kell.
+A Pico Plus board DTS az I²C3-at eredetileg letiltja és 100 kHz-et állít be. A közös IPC DTS már hozzárendeli az I²C3 M1 pinmuxot. A gyári `/etc/luckfox.cfg` viszont `I2C3_M1_STATUS=1` és `I2C3_M1_SPEED=400000` értékeket tartalmaz, az aktív overlay neve `i2c3m1`. A saját kernel patch ezt a bizonyított runtime konfigurációt reprodukálja: I²C3 `okay`, 400 kHz.
 
 A futó adapter azonosításához:
 ```sh
@@ -57,10 +65,10 @@ cat /sys/bus/i2c/devices/i2c-3/name
 readlink -f /sys/bus/i2c/devices/i2c-3/device/of_node
 ```
 
-A saját firmware-ben szükséges az adott vezérlő és pinmux engedélyezése, `CONFIG_I2C`, `CONFIG_I2C_CHARDEV` és Buildroot `i2c-tools`. A buszszámot runtime kell ellenőrizni; a 3-as számot nem szabad kizárólag a DTS node nevéből levezetni.
+A saját firmware-ben szükséges az I²C3 engedélyezése, `CONFIG_I2C`, `CONFIG_I2C_CHARDEV` és Buildroot `i2c-tools`. A kernel defconfigban `CONFIG_I2C_CHARDEV=y` már igazolt. A tényleges adapter-buszszámot runtime továbbra is ellenőrizni kell.
 
 ## Kötelezően tisztázandó
 
-- A futó gyári Buildroot rendszer i2c-3 adapterének OF-node útvonala és aktív DTB-je.
-- Miért működik az I²C3 a gyári rendszeren, miközben a vizsgált board DTS disabled állapotot tartalmaz.
+- A watchdog engedélyezésének jóváhagyása és a `/dev/watchdog` runtime teszt.
 - A TP hangkimenet pontos fizikai jelének és szintjének ellenőrzése.
+- A saját firmware bootja után az I²C3 adapter sorszámának, DT értékének és tényleges buszsebességének ellenőrzése.
