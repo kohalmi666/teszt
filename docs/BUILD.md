@@ -53,3 +53,17 @@ A build előtt még ellenőrizni kell:
 ## Tárhely
 
 A board config 85 MB rootfs partíciót határoz meg. A build végén ellenőrizni kell az UBIFS image méretét és a ténylegesen foglalt rootfs méretet. A natív GCC teljes csomagját nem tekintjük garantáltan elférőnek.
+
+
+## Saját Buildroot external tree
+
+A projekt a `buildroot-external/` könyvtárban tartja a saját csomagokat. A `scripts/build-firmware.sh` ellenőrzi a külső fa kötelező fájljait, majd abszolút útvonallal exportálja a `BR2_EXTERNAL` változót a vendor `build.sh all` folyamatának. A Buildroot első konfigurációs hívása ezt rögzíti a Buildroot munkakönyvtárban.
+
+A saját csomagok:
+- `tinyalsa-custom`: TinyALSA rögzített upstream commitból, a utility programokkal;
+- `minimp3`: rögzített commitból származó fejléc telepítése a staging sysrootba;
+- `hangd`: az `external/hangd` C-forrásának fordítása a Buildroot target toolchainnel.
+
+A Mosquitto broker és a kliensek továbbra is a Buildroot natív csomagjából készülnek. A `BR2_PACKAGE_HANGD=y` opció a saját defconfigban bekapcsolja a hangd csomagot; annak függőségei automatikusan kiválasztják a TinyALSA és minimp3 csomagokat.
+
+**Ellenőrzési korlát:** a csomagok hozzáadása és a `BR2_EXTERNAL` átadása még nem jelenti azt, hogy a teljes SDK build sikeres. A következő lépés tiszta Buildroot konfigurációs próba, majd külön csomagfordítás. A Mbed TLS 2.28.5 API-kompatibilitása, a target linkelés és az eszközön való futás csak ezek után tekinthető igazoltnak.
