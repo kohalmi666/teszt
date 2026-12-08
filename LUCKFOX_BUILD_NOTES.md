@@ -1252,3 +1252,22 @@ A felhasználó diagnosztikai kimenete alapján:
 - Ezért a Makefile célok elérhetőségéről még nincs adat.
 
 Következő diagnosztika: a tényleges belső Buildroot forráskönyvtár Makefile-jának és az output által generált Makefile-nak ellenőrzése; a külső csomagok make céljainak lekérdezése dry-run módban. Nincs ok az output törlésére vagy teljes újrafuttatására.
+
+
+### Buildroot wrapper Makefile ellenőrzés – 2026-12-08
+
+A felhasználó megerősítette:
+- A tényleges Buildroot forrásfában megvan a `Makefile` és a `package/pkg-generic.mk`.
+- Az `output/Makefile` létezik, de csak 791 bájt.
+- A saját csomagokra végzett `grep` ezen az output wrapper Makefile-on nem adott találatot.
+- Az `output/staging` továbbra sem létezik, miközben az ARM toolchain sysroot könyvtára megvan.
+
+A repo `scripts/test-external-packages.sh` szkriptjének ellenőrzése alapján a három csomag buildelését helyesen a valódi Buildroot forráskönyvtárból hívja:
+`make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" BR2_EXTERNAL="$BR2_EXTERNAL" "$package"`.
+Tehát a felhasználó által futtatott grep nem azt a Makefile-t vizsgálta, amely a csomagcélokat regisztrálja; a hiányzó grep-találat nem bizonyítja, hogy a targetek nincsenek.
+
+Következő célzott diagnosztika:
+- az `output/.br2-external.mk` tartalma és az output Makefile wrapper tartalma;
+- a Buildroot `.config`-ban rögzített BR2_EXTERNAL érték;
+- a valódi Buildroot Makefile adatbázisából (`make -qp`) a `tinyalsa-custom`, `minimp3`, `hangd` célok megléte.
+A buildet nem szabad újraindítani vagy az outputot törölni a célregisztráció ellenőrzése előtt.
