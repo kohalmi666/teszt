@@ -89,3 +89,43 @@ Ez külön `output-external-test` Buildroot outputot használ, és egymás után
 
 
 A tesztelőszkript a vendor Buildroot forrásarchívumából külön, biztonságos tesztforrásfát bont ki a `sysdrv/source/buildroot/buildroot-2023.02.6-external-test` könyvtárba. Nem hívja meg a vendor `buildroot_create` célt, mert az törölné és újra kibontaná az eredeti Buildroot forráskönyvtárat. A teszt a repo saját defconfigját használja, és a toolchain elérhetőségét is ellenőrzi.
+
+
+## Teljes build GitHub Actions-ben
+
+A `.github/workflows/firmware.yml` workflow az alábbi eseményekre indul:
+- push a `main` ágra;
+- pull request a `main` ág felé;
+- kézi indítás a GitHub Actions felületéről (`workflow_dispatch`).
+
+A futtatókörnyezet Ubuntu 22.04 x86_64. A workflow telepíti a Luckfox SDK által igényelt host csomagokat, lefuttatja a bootstrapot, majd a `scripts/build-firmware.sh` szkriptet. Ez a vendor `./build.sh all` folyamatot futtatja, tehát U-Boot, kernel, Buildroot rootfs, vendor media/app komponensek és a végső firmware-csomag is a build része. A Buildroot fordítás így a három saját csomag fordítását is tartalmazza.
+
+Siker esetén a workflow ellenőrzi legalább az alábbi fájlokat:
+- `work/luckfox-pico/output/image/update.img`
+- `work/luckfox-pico/output/image/rootfs.img`
+- `work/luckfox-pico/output/image/oem.img`
+- `work/luckfox-pico/output/image/userdata.img`
+- `build/external-bin/` alatt a hét újrafordított programot.
+
+Ezeket a GitHub Actions futás Artifacts részébe csomagolja. A build artifact a firmware telepítéséhez szükséges képeket és külön a hét programot tartalmazza; az SDK teljes buildkönyvtárát nem.
+
+A GitHub-hosted standard Ubuntu runner tárhelye korlátozott. A workflow ezért eltávolít néhány, ehhez a buildhez nem szükséges előre telepített nagy SDK-t, és a build elején kiírja a rendelkezésre álló tárhelyet. Ha a firmware build a runner tárhely- vagy időkorlátja miatt áll le, az nem tekinthető sikeres buildnek; ilyenkor nagyobb tárhelyű self-hosted/larger runner szükséges.
+
+## Tiszta helyi build
+
+A véglegesített `main` klónozása után a következő két parancs elegendő a pinned SDK letöltéséhez, a konfigurációk és patchek telepítéséhez, majd a teljes firmware fordításához:
+
+```bash
+git clone https://github.com/kohalmi666/teszt.git
+cd teszt
+./scripts/bootstrap-sdk.sh
+./scripts/build-firmware.sh
+```
+
+A bootstrap az SDK-t a `work/luckfox-pico` könyvtárba, a pontosan rögzített commitból, sekély fetch-csel tölti le. A saját board konfigurációt a vendor `project/cfg/BoardConfig_IPC/` könyvtárába másolja, és a vendor build által elvárt `.BoardConfig.mk` relatív szimbolikus linket hozza létre. Így a vendor `project/build.sh` ténylegesen beolvassa a beállításokat, és a boardhoz tartozó pre-build szkriptek útvonala is megmarad.
+
+A build eredményei:
+- Firmware képek: `work/luckfox-pico/output/image/`
+- Exportált binárisok: `build/external-bin/`
+
+A GitHub Actions sikeres fordítása önmagában nem igazolja a firmware fizikai panelen történő bootolását, az Ethernetet, I²C-t, watchdogot vagy hangkimenetet. Ezekhez külön hardveres próba szükséges.
