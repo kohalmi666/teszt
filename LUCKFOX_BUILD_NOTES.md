@@ -749,7 +749,7 @@ A felhasználó pontosította a célt: az `external/bin/` alatt jelenleg tárolt
 
 ### Az external/bin tényleges tartalma
 
-A main ágon az `external/bin/` alatt nyolc futtatható program található:
+A main ágon az `external/bin/` alatt hét futtatható program található:
 - `hangd` – 739 632 bájt;
 - `mosquitto` – 276 452 bájt;
 - `mosquitto_pub` – 186 252 bájt;
