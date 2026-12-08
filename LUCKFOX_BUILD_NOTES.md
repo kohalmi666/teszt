@@ -548,3 +548,17 @@ Kiegészítő helyi ellenőrzés:
 - A GitHubon tárolt aktuális `scripts/bootstrap-sdk.sh` tartalmával megegyező script Bash szintaxisellenőrzése (`bash -n`) sikeres.
 - A két kernel patch egymás utáni `git apply --check` és `git apply` tesztje egy helyi teszt-repóban sikeres volt, amely a rögzített upstream DTS érintett sorait és sorszámait rekonstruálta.
 - Ez továbbra sem teljes SDK checkouton végzett teszt; a valódi bootstrap csak a felhasználó hostján, tiszta SDK célkönyvtárba történő klónozáskor lesz véglegesen ellenőrizve.
+
+
+---
+
+## Újonnan feltöltött ZIP – vizsgálat függőben (2026-12-08)
+
+A `main` gyökérkönyvtárában megjelent egy `pico.zip` nevű fájl:
+- Git blob: `f604dbc10a4d1de062681c5c7d407bd939f0ab20`
+- méret: 1,101,585 bájt;
+- a fájl jelen van a GitHub repóban, de a GitHub szöveges fájlolvasója bináris ZIP-ként nem tudja dekódolni.
+
+A GitHub connector base64-ként vissza tudja adni a ZIP-et, de ebben a munkamenetben a bináris tartalmat nem tudtam átadni a ZIP-kicsomagoló környezetnek. Ezért a ZIP tartalmáról még nincs állítás, és semmilyen fájl nem lett belőle beépítve a firmware buildbe.
+
+Következő lépés: a felhasználó töltse fel közvetlenül a `pico.zip` fájlt a beszélgetésbe. Ezután teljes tartalomjegyzék, fájltípusok, buildrendszer/SDK eltérések és függőségek vizsgálata szükséges. A tényleges integrációs módosítások előtt diffet és integrációs tervet kell bemutatni jóváhagyásra.
