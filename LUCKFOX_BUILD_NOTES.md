@@ -1375,3 +1375,19 @@ A felhasználó kifejezetten megerősítette, hogy a teljes firmware és a hardv
 - a hangd és a többi program tényleges működése a Luckfox Pico Plus hardveren.
 
 Fontos: ez csomagszintű, izolált Buildroot teszt; nem azonos a teljes firmware elkészítésével. A további lépések előtt érdemes a sikeres outputban ellenőrizni a telepített target fájlokat, a staging tartalmat és a csomagok build-stampjeit, majd külön lépésként előkészíteni a teljes SDK buildet. A meglévő teszt outputot meg kell őrizni; a korábbi, másik tesztútvonal outputját nem szabad felülírni.
+
+
+### Következő ellenőrzés – sikeres csomagbuild outputjának vizsgálata – 2026-12-08
+
+A három saját csomag sikeres izolált fordítása után a következő lépés kizárólag az elkészült output tartalmának read-only ellenőrzése. A vizsgálandó output:
+`/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test2/output`
+
+A korábbi tesztoutputokat és a normál vendor Buildroot könyvtárat meg kell őrizni. Nem kell újra futtatni a teljes tesztszkriptet, nem kell törölni vagy felülírni a meglévő outputot, és ebben a lépésben semmilyen konfiguráció- vagy forrásmódosítás nem történik.
+
+Ellenőrizendő:
+- a `target/usr/bin/hangd`, `target/usr/bin/tinyplay`, `target/usr/bin/tinymix`, `target/usr/bin/tinypcminfo` fájlok megléte és fájltípusa;
+- a TinyALSA és minimp3 staging fejlécek/könyvtárak jelenléte;
+- a három csomag `output/build/` könyvtára és build-stampjei;
+- a `.config` releváns opciói és a target rootfs mérete.
+
+Ezek az ellenőrzések még nem történtek meg. A teljes firmware build, UBIFS méretellenőrzés, flash-elés és hardveres teszt továbbra is nyitott.
