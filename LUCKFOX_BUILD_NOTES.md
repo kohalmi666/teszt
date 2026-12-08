@@ -1426,3 +1426,16 @@ A felhasználó további read-only vizsgálata pontosította az előző megálla
 Következtetés: a csomagok forrásletöltése, konfigurálása, fordítása, valamint a fejlécek és TinyALSA staging library telepítése bizonyított. A hangd és TinyALSA target binárisok buildtermékei érvényes ARM ELF fájlok, de a Buildroot target fájlrendszerbe telepített példányok 0 bájtosak. A korábbi „sikeres csomagfordítás” állítás tehát fordítási szintig helyes, de a target install jelenleg hibás/ellentmondásos. Teljes firmware build továbbra sem indítható.
 
 Következő lépés: a Buildroot package install lépésének és a target könyvtár pontos útvonalának read-only vizsgálata. Külön ellenőrizendő a `TARGET_DIR` és `STAGING_DIR` feloldása, a target fájlok inode-ja/típusa, a Buildroot csomag telepítési parancsainak dry-run vagy naplónyoma, valamint az, hogy a target fájlok nulla bájtos állapota a csomag install után vagy más folyamatból származik-e. Az outputot meg kell őrizni; javítás és újrafuttatás csak a hiba okának azonosítása és felhasználói jóváhagyás után.
+
+
+### Izolált Buildroot target telepítési útvonal – azonos build/target fájlok helyett külön inode-ok – 2026-12-08
+
+A legutóbbi kimenet alapján:
+- A buildkönyvtárban lévő négy program érvényes, nem üres ARM ELF, míg a target példányok 0 bájtosak és SHA256 értékük az üres fájl SHA256 értékével egyezik.
+- A build és target fájlok inode-ja eltér, tehát nem hardlinkek; a target példányok külön üres fájlok.
+- `output/target` könyvtár a megadott `/projekt/...` útvonalon létezik, normál könyvtárként jelenik meg. A `readlink -v` „Invalid argument” üzenete önmagában nem bizonyít symlinket; a `readlink -f` viszont a `/root/pico2/teszt/.../output/target` kanonikus útvonalat adta. Ez arra utal, hogy a két útvonal ugyanarra a feloldott helyre mutathat (pl. bind mount vagy útvonal alias), de ezt `stat -Lc` és `findmnt` nélkül nem szabad biztosra venni.
+- A `make ... printvars VARS="TARGET_DIR STAGING_DIR HOST_DIR"` csak `HOST_DIR`-t írt ki. A TARGET_DIR/STAGING_DIR változó hiánya ebből a parancsból nem bizonyított, mert a printvars hívás/Buildroot változó-export viselkedése és a konfigurációs állapot nincs tisztázva.
+- A felhasználó által bemásolt parancs vége ismét összecsúszott; a konfigurációs grep kimenete hiányzik. A `.config` opciók továbbra sincsenek igazolva.
+- A `.stamp_target_installed` fájlok 0 bájtosak, ami a Buildroot stamp fájlok szokásos működése; a stamp megléte nem bizonyítja a telepített fájl tartalmát.
+
+A pontos ok továbbra sem ismert. Különösen ellenőrizendő, hogy a tesztelőszkript vagy Buildroot `TARGET_DIR` nem egy másik outputra/útvonalra oldódik-e fel, illetve hogy a target üres fájlokat melyik művelet hozta létre. Következő lépés: ellenőrizni a `/projekt` és `/root/pico2` útvonalak mount/realpath azonosságát, a Buildroot `.config` meglétét, a `TARGET_DIR`/`STAGING_DIR` make változók pontos értékét, valamint a package install parancsokat a Buildroot `make -n` dry-run kimenetében. Nem szabad új buildet vagy fájlmódosítást végezni, amíg a diagnosztika nem azonosítja az okot.
