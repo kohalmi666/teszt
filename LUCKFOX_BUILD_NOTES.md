@@ -1131,3 +1131,10 @@ A felhasználó lefuttatta a `./scripts/bootstrap-sdk.sh` szkriptet a `/projekt/
 - a saját board config és Buildroot defconfig bemásolása sikeres.
 
 Ez a bootstrap lépést igazolja, nem a Buildroot konfigurációt, csomagfordítást, teljes firmware buildet vagy hardveres működést. Következő lépés az izolált külső csomagteszt futtatása: `SDK_DIR=/projekt/teszt/work/luckfox-pico bash scripts/test-external-packages.sh` a projekt gyökeréből.
+
+
+### Izolált Buildroot teszt első futása – toolchain útvonalhiba
+
+A felhasználó lefuttatta az `SDK_DIR=/projekt/teszt/work/luckfox-pico bash scripts/test-external-packages.sh` parancsot. A szkript az előzetes fájlellenőrzésnél leállt, mert nem találta az előre feltételezett GCC útvonalat: `sysdrv/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-gcc`.
+
+Ez jelenleg csak a tesztelőszkript toolchain-útvonal feltevésének hibáját jelenti; nem bizonyítja, hogy az SDK-ból hiányzik a toolchain, és Buildroot konfiguráció vagy fordítás még nem indult. Következő lépés a tényleges GCC bináris helyének felderítése az SDK-ban, majd a tesztszkript útvonal-ellenőrzésének javítása a bizonyított elérési úthoz.
