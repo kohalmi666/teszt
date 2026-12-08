@@ -13,8 +13,12 @@ if [[ -e "$SDK_DIR" ]]; then
 fi
 
 mkdir -p "$(dirname "$SDK_DIR")"
-git clone "$SDK_URL" "$SDK_DIR"
-git -C "$SDK_DIR" checkout --detach "$SDK_REV"
+# Fetch only the pinned SDK commit. The full vendor history is not needed
+# for a reproducible build and would waste CI time and disk space.
+git init "$SDK_DIR"
+git -C "$SDK_DIR" remote add origin "$SDK_URL"
+git -C "$SDK_DIR" fetch --depth 1 origin "$SDK_REV"
+git -C "$SDK_DIR" checkout --detach FETCH_HEAD
 
 actual="$(git -C "$SDK_DIR" rev-parse HEAD)"
 if [[ "$actual" != "$SDK_REV" ]]; then
@@ -22,7 +26,18 @@ if [[ "$actual" != "$SDK_REV" ]]; then
   exit 1
 fi
 
-cp "$ROOT_DIR/config/board/BoardConfig-SPI_NAND-Buildroot-RV1103_Luckfox_Pico_Plus-IPC.mk" "$SDK_DIR/.BoardConfig.mk"
+BOARD_CONFIG_NAME="BoardConfig-SPI_NAND-Buildroot-RV1103_Luckfox_Pico_Plus-IPC.mk"
+BOARD_CONFIG_DIR="$SDK_DIR/project/cfg/BoardConfig_IPC"
+if [[ ! -d "$BOARD_CONFIG_DIR" ]]; then
+  echo "HIBA: hiányzik a vendor board-config könyvtár: $BOARD_CONFIG_DIR" >&2
+  exit 1
+fi
+
+# project/build.sh only sources .BoardConfig.mk when it is a symlink.
+# Keep the board file in the vendor's canonical directory because its
+# pre-build scripts are resolved relative to that directory.
+cp "$ROOT_DIR/config/board/$BOARD_CONFIG_NAME" "$BOARD_CONFIG_DIR/$BOARD_CONFIG_NAME"
+ln -s "project/cfg/BoardConfig_IPC/$BOARD_CONFIG_NAME" "$SDK_DIR/.BoardConfig.mk"
 cp "$ROOT_DIR/config/buildroot/luckfox_pico_defconfig" "$SDK_DIR/sysdrv/tools/board/buildroot/luckfox_pico_defconfig"
 
 PATCH_FILES=(
@@ -55,5 +70,7 @@ echo "Hardveres watchdog: DTS-ben engedélyezve."
 echo
 echo "SDK előkészítve: $SDK_DIR"
 echo "Commit: $actual"
-echo "Saját board config és Buildroot defconfig bemásolva."
+echo "Saját board config a vendor board könyvtárába másolva."
+echo ".BoardConfig.mk: relatív symlink a vendor board configra."
+echo "Saját Buildroot defconfig bemásolva."
 echo "A firmware build előtt ellenőrizd a docs/BUILD.md és docs/HARDWARE.md fájlokat."
