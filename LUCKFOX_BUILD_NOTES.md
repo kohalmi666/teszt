@@ -462,3 +462,83 @@ Ezt még nem alkalmaztuk, mert új kernel konfigurációs változtatás; külön
 A board DTS-ben az Ethernet `&gmac { status = "okay"; };` már engedélyezett.
 
 A `docs/HARDWARE.md` frissítve: a korábban nyitott I²C DTS/runtime eltérés már megoldottként szerepel (I²C3 M1, 400 kHz), a watchdog DTS hiányossága pedig új nyitott feladatként.
+
+
+---
+
+## Legfrissebb jóváhagyott konfigurációs állapot – 2026-12-08
+
+A felhasználó jóváhagyta a Mosquitto broker, Midnight Commander, i2c-tools és a hardveres watchdog DTS engedélyezését. Az alábbi állapot a korábbi, még jóváhagyásra váró bejegyzéseket felülírja.
+
+### Buildroot defconfig módosítás
+
+A `config/buildroot/luckfox_pico_defconfig` végére bekerült:
+
+```make
+# MQTT broker and local administration tools
+BR2_PACKAGE_MOSQUITTO=y
+BR2_PACKAGE_MOSQUITTO_BROKER=y
+BR2_PACKAGE_MC=y
+BR2_PACKAGE_I2C_TOOLS=y
+```
+
+A konfigurációs opciókat a Buildroot 2023.02.6 upstream forrásban korábban ellenőriztük. A függőségi láncok és méretkockázatok a `docs/PACKAGES.md` fájlban vannak dokumentálva:
+- MC → libglib2, S-Lang (ha nincs ncurses), libffi, PCRE1, zlib;
+- Mosquitto TLS nem kapcsolódik be automatikusan a jelenlegi GNUTLS miatt; a Buildroot recept OpenSSL opciót vár;
+- i2c-tools a Python3 miatt py-smbus modult is telepíthet.
+
+A csomagok bekerültek a defconfigba, de még nem futott Buildroot konfigurációfrissítés vagy teljes build. A tényleges függőségek, toolchain kompatibilitás és rootfs-helyigény build után igazolandó.
+
+### Watchdog DTS patch
+
+Új fájl:
+`patches/kernel/0002-rv1103-pico-plus-enable-watchdog.patch`
+
+A patch a Pico Plus board DTS végén hozzáadja:
+
+```dts
+&wdt {
+    status = "okay";
+};
+```
+
+A watchdog node definícióját az upstream `rv1106.dtsi` tartalmazza, alapállapota disabled. A kernel defconfigban már `CONFIG_WATCHDOG=y` és `CONFIG_DW_WATCHDOG=y`; a board DTS engedélyezése egészíti ki ezt.
+
+### Bootstrap módosítás
+
+A `scripts/bootstrap-sdk.sh` most két patch-et kezel:
+1. `0001-rv1103-pico-plus-enable-i2c3-m1-400khz.patch`
+2. `0002-rv1103-pico-plus-enable-watchdog.patch`
+
+Előbb mindkét patch fájl meglétét és `git apply --check` alkalmazhatóságát ellenőrzi. Csak akkor kezdi el bármelyik alkalmazását, ha mindkét ellenőrzés sikeres. Ez megakadályozza, hogy a második patch hibája esetén az első már félig módosítsa az SDK-t.
+
+### Ellenőrzési státusz
+
+- A Buildroot defconfig módosítása GitHubon commitolva.
+- A watchdog patch és bootstrap módosítás GitHubon commitolva.
+- A két kernel patch hunkját egy helyi, a rögzített upstream DTS-ből rekonstruált tesztfájlon `git apply --check` és `git apply` segítségével ellenőriztük; mindkettő tisztán alkalmazható egymás után.
+- Ez a teszt nem helyettesíti a tiszta, teljes SDK checkouton végzett bootstrap tesztet.
+- A teljes SDK bootstrap, a vendor Buildroot build, az UBIFS méretmérés és a hardveres boot/runtime teszt még nem történt meg.
+- A watchdog tényleges működését csak boot után, `/dev/watchdog*`, kernel log és biztonságos timeout-teszt alapján tekintjük igazoltnak.
+
+### Módosítások commitjai
+
+- `53ac6b1af74aab5ef2705aa00b4f06216c368fdf` – watchdog patch hozzáadása;
+- `b05d1b5f02bd9eac7427fddaf40ac76d7f0c9206` – Mosquitto, MC, i2c-tools defconfig opciók;
+- `2c55f9517a891479d8b45cb9de64ea7ebc887eb7` – bootstrap két patch-es ellenőrzése és alkalmazása;
+- `e71ae2da13b08b478ddb137489b411085f410594` – watchdog patch trailing whitespace javítása;
+- `6af6211b4f8dcc5099eb91c860d3b455a956e4a5` – patches README;
+- `4fa38bf5aa3f44c82d978d74045853d85832710a` – csomagállapot dokumentáció;
+- `b05fd0c7e3f9920d805bb47603de565fb0b384b3` – hardver dokumentáció;
+- `7c39f7f0dfc0bd5e4287de0c8d625847def32180` – fő README;
+- `ebf41c90cebfde5ce05f67bb7ef5c7858636b7ab` – build útmutató.
+
+### Következő munka
+
+1. A bootstrap teljes tesztje tiszta SDK checkouton, rögzített commiton.
+2. Buildroot `olddefconfig` / konfigurációs log ellenőrzése: minden négy jóváhagyott opció ténylegesen aktív-e, és nincs-e toolchain-függőségi figyelmeztetés.
+3. Teljes firmware build.
+4. Rootfs target méret és UBIFS image méret ellenőrzése a 85 MB partícióhoz.
+5. Boot után Ethernet, SSH, Mosquitto, mc, I²C3 és watchdog runtime teszt.
+6. Audio kimenet ellenőrzése a már ismert I²S0 + RV1103 ACODEC útvonalon.
+7. Natív C fejlesztői lehetőség külön vizsgálata; natív GCC helyett egyelőre cross-compile marad az alapértelmezett javaslat.
