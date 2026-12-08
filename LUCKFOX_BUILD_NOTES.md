@@ -1224,3 +1224,20 @@ A következő fájlok nem találhatók a várt helyen:
 Az `output/build/` könyvtár listázott részletében host oldali Buildroot előkészítő csomagok látszanak (autoconf, automake, expat, libffi, meson, ninja, python-setuptools, toolchain-external stb.). Ez önmagában nem mutatja meg, hogy a saját target csomagok fordítása elkezdődött-e vagy hol állt meg. A teszt sikeressége nem igazolt.
 
 Következő diagnosztika: a Buildroot konfigurációs kapcsolók, a target/staging könyvtárak létezése és a három csomag buildkönyvtárának ellenőrzése. Újrafuttatás vagy output törlése előtt az aktuális állapotot meg kell őrizni és a hibát azonosítani.
+
+
+### Buildroot diagnosztika – csomagok engedélyezve, de nem fordultak le (2026-12-08)
+
+A felhasználó által futtatott ellenőrzés eredménye:
+- `BR2_PACKAGE_MBEDTLS=y`
+- `BR2_PACKAGE_TINYALSA_CUSTOM=y`
+- `BR2_PACKAGE_MINIMP3=y`
+- `BR2_PACKAGE_HANGD=y`
+- `output/target/` létezik.
+- `output/staging/` nem létezik.
+- Az `output/build/` közvetlen alkönyvtárai között nem található `tinyalsa-custom`, `minimp3` vagy `hangd` nevű buildkönyvtár.
+- Az output teljes mérete 578 MB.
+
+Következtetés: a csomagok Kconfig engedélyezése igazolt, de egyik saját csomag fordítása/telepítése sincs igazolva. Az output mérete nem bizonyít build sikert. A staging hiányának okát a következő ellenőrzés tisztázza; nem szabad előre feltételezni, hogy az önmagában a hiba oka.
+
+Következő lépés: az output könyvtár struktúrájának, a host toolchain sysrootjának, a Buildroot make targeteknek és az esetleges config/build logoknak rövid, célzott lekérdezése. Az outputot nem töröljük és a teljes buildet nem indítjuk újra, amíg az elakadás oka nem ismert.
