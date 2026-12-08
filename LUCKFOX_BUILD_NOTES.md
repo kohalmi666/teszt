@@ -2100,3 +2100,84 @@ Ebben a körben csak forrásaudit és dokumentációfrissítés történt. Nem v
 - kész firmware image.
 
 Nincs új firmware build. A következő kódmódosítás előtt a konkrét patch-diffet és az összes érintett függőséget be kell mutatni.
+
+
+## Ellenőrzés – tényleges firmware image: videó és CMA állapot (2026-12-08)
+
+A videó eltávolítását nem csak a konfiguráció, hanem a legutóbbi sikeres GitHub Actions build tényleges artifactja alapján is ellenőriztem.
+
+### Vizsgált build
+
+- GitHub Actions run: [48037512144](https://github.com/kohalmi666/teszt/actions/runs/48037512144)
+- Build commit: `b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Build időpontja: 2026-12-08 11:01:49 UTC
+- Eredmény: sikeres
+- Artifact mérete: 174,564,504 bájt
+- Az artifactban külön `boot.img`, `env.img`, `rootfs.img` és `oem.img` található.
+
+### Közvetlen bizonyíték az image-ből
+
+Az artifact `env.img` fájljában a következő boot argument szerepel:
+
+```
+sys_bootargs= ubi.mtd=6 root=ubi0:rootfs rootfstype=ubifs rk_dma_heap_cma=24M
+```
+
+Ez igazolja, hogy a ténylegesen előállított image 24 MiB méretű Rockchip DMA CMA heapet foglal le.
+
+Az `oem.img` UBI image tartalmának szöveges vizsgálatakor többek között ezek azonosíthatók:
+
+- `rkipc`
+- `RkLunch.sh` és `RkLunch-stop.sh`
+- `librockchip_mpp.so` és verziózott változatai
+- `librkaiq.so`
+- kamera/ISP/V4L2 komponensek
+- számos kamera- és videóteszt-program, például `sample_vi`, `sample_venc_stresstest`, `sample_demo_multi_camera_eptz`
+
+A `rootfs.img` és `oem.img` UBI image-ek; a vizsgálat a képfájlokban található karakterláncokon alapult, a fájlrendszer teljes kibontása nem történt meg. Az OEM image-ből származó találatok azonban egyértelműen mutatják, hogy a kamera/video userspace stack még belekerült.
+
+### A build óta történt változások
+
+A build commit (`b2cf73e`) és a jelenlegi `main` HEAD (`e9ed1e4394e8900b3fe981823dc82f581c6d255c`) összehasonlítása 15 későbbi commitot mutat. Ezek kizárólag Markdown dokumentációt módosítottak:
+
+- `LUCKFOX_BUILD_NOTES.md`
+- `README.md`
+- `docs/BUILD.md`
+- `docs/HARDWARE.md`
+- `docs/INSTALL.md`
+- `docs/PACKAGES.md`
+
+Sem a board config, sem a Buildroot defconfig, sem a bootstrap/build script, sem kernel patch nem változott a build óta. A firmware workflow a Markdown fájlokat a `paths-ignore: "**/*.md"` szabály miatt nem is fordítja újra. Ezért a jelenlegi `main` ághoz az ellenőrzés időpontjában nem tartozik új, videómentes firmware image.
+
+### Forrásoldali megerősítés
+
+A jelenlegi board config továbbra is ezt állítja be:
+
+- `RK_APP_TYPE=RKIPC_RV1103`
+- `RK_BOOTARGS_CMA_SIZE="24M"`
+- kamera IQ fájlok és CAC bináris
+- `RK_BUILD_APP_TO_OEM_PARTITION=y`
+
+A Buildroot defconfigban továbbra is engedélyezett a `BR2_PACKAGE_LIBV4L` és a `BR2_PACKAGE_LIBV4L_UTILS`.
+
+A pinned vendor SDK `project/build.sh` fájljában a `build_all()` jelenleg feltétel nélkül meghívja a `build_sysdrv`, `build_media`, `build_app` és `build_firmware` lépéseket. A firmware csomagoló függvény ezen felül az APP és MEDIA bin/lib/share könyvtárait az OEM image-be másolja, valamint az OEM indítóscriptben meghívja a `/oem/usr/bin/RkLunch.sh` fájlt. Ezért a media/app fordítás kihagyása önmagában nem elegendő: a csomagolási és indítási útvonalat is kezelni kell.
+
+### CMA értelmezése
+
+A `rk_dma_heap_cma=24M` a Rockchip DMA heap számára fenntartott régiót jelöli. Nem bizonyított, hogy ezt a 24 MiB-ot kizárólag a videó használja. A korábbi kernel Kconfig audit szerint a jelenlegi `CONFIG_ROCKCHIP_RKNPU_DMA_HEAP=y` beállítás is függ ettől a CMA heap útvonaltól.
+
+A paraméter egyszerű törlése nem biztonságos: a pinned kernel driver hiányzó vagy nulla érték esetén 32 MiB-os alapértelmezett méretet választ. A videó userspace eltávolítása és a CMA memória felszabadítása ezért két külön döntés.
+
+### Következő módosítási terv – még nem alkalmazva
+
+1. A boardhoz kötött vendor buildkapcsolóval kihagyni a kamera/media és kameraalkalmazás buildjét, de a kernel/Buildroot/firmware lépéseket megtartani.
+2. A firmware csomagolásban kifejezetten kihagyni az APP/MEDIA video tartalmakat, a kamera IQ/CAC fájlokat és az ezekhez tartozó OEM állományokat.
+3. Megszüntetni a kameraalkalmazást indító OEM init belépési pontot; a partíció-mountolás és Ethernet DHCP külön indítása maradjon meg.
+4. A kernel kamera/ISP/V4L2/szenzor moduljainak eltávolítását függőségi alapon elvégezni, a kijelző és egyéb megtartandó driverek vizsgálata után.
+5. Külön dönteni az NPU-ról. Ha az NPU-t meg kell tartani, a CMA heap eltávolítása nem tekinthető biztonságosnak. Ha az NPU sem szükséges, a DMA heap és a hozzá tartozó CMA útvonal is felülvizsgálható.
+6. Minden esetben megőrizni az I²S0 + RV1103 ACODEC, TinyALSA és `hangd` hangláncot, továbbá az Ethernetet, I²C-t és watchdogot.
+7. A módosítások után új firmware-t fordítani, majd az új `oem.img` és `env.img` tartalmát ugyanilyen módon ellenőrizni.
+
+### Státusz
+
+**A videó jelenleg nincs eltávolítva a firmware image-ből. A CMA foglalás jelenleg 24 MiB.** Ebben az ellenőrzési körben csak a tényleges CI artifact elemzése és a dokumentáció frissítése történt. Forráskód-, konfiguráció- és firmware-módosítás nem történt.
