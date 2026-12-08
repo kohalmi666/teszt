@@ -1208,3 +1208,19 @@ Fontos helyek:
 - `output/.config`: az izolált Buildroot konfiguráció.
 
 A tesztszkript jelenlegi változata nem menti automatikusan a teljes terminálkimenetet külön logfájlba. A Buildroot csomagokhoz tartozó fordítási fájlok a `output/build/` alatt keresendők. A teszt konkrét sikeressége továbbra is a terminálkimenet vagy a csomagok build-státuszának ellenőrzése után állapítható meg.
+
+
+### Izolált Buildroot teszt – hiányzó target binárisok, 2026-12-08
+
+A felhasználó ellenőrizte az izolált teszt output könyvtárát:
+`/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test/output`
+
+A következő fájlok nem találhatók a várt helyen:
+- `target/usr/bin/hangd`
+- `target/usr/bin/tinyplay`
+- `target/usr/bin/tinymix`
+- `target/usr/bin/tinypcminfo`
+
+Az `output/build/` könyvtár listázott részletében host oldali Buildroot előkészítő csomagok látszanak (autoconf, automake, expat, libffi, meson, ninja, python-setuptools, toolchain-external stb.). Ez önmagában nem mutatja meg, hogy a saját target csomagok fordítása elkezdődött-e vagy hol állt meg. A teszt sikeressége nem igazolt.
+
+Következő diagnosztika: a Buildroot konfigurációs kapcsolók, a target/staging könyvtárak létezése és a három csomag buildkönyvtárának ellenőrzése. Újrafuttatás vagy output törlése előtt az aktuális állapotot meg kell őrizni és a hibát azonosítani.
