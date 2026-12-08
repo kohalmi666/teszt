@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: firmware-maintenance <noreply@example.com>
+Date: Tue, 8 Dec 2026 08:00:00 +0100
+Subject: [PATCH] arm: dts: rv1103: enable Pico Plus I2C3 M1 at 400 kHz
+
+Match the known-good Luckfox runtime configuration.
+
+The shared IPC DTS already selects i2c3m1_xfer (GPIO1_D2 SDA,
+GPIO1_D3 SCL), so only enable the controller and set its bus
+frequency here.
+---
+ .../boot/dts/rv1103g-luckfox-pico-plus.dts       | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts b/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
+--- a/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
++++ b/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
+@@ -50,8 +50,8 @@
+ /* I2C3_M1 */
+ &i2c3 {
+-	status = "disabled";
+-	clock-frequency = <100000>;
++	status = "okay";
++	clock-frequency = <400000>;
+ };
+ 
+ /* I2C0_M2 */
