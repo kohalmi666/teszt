@@ -39,10 +39,14 @@ A partíciók pontos kiosztását a build során a board configgal együtt újra
 A felhasználó helyi SDK-ja: `/projekt/luckfox-pico`.
 A vizsgált SDK commit: `824b817f8` (main).
 A munkafa tiszta volt.
-A Buildroot forráskönyvtár a helyi checkoutban nem volt jelen a `sysdrv/source` alatt; a vendor `build.sh` a következő útvonalat várja:
+
+A Buildroot forráskönyvtár a helyi checkoutban nem volt jelen a `sysdrv/source` alatt, mert ezt a könyvtárat a vendor `.gitignore` kizárja. A hivatalos SDK a Buildroot 2023.02.6 forrásarchívumát tartalmazza:
+`sysdrv/tools/board/buildroot/buildroot-2023.02.6.tar.gz` (7,554,641 bájt).
+
+A `sysdrv/Makefile` `buildroot_create` / `buildroot` szabályai ezt az archívumot bontják ki ide:
 `sysdrv/source/buildroot/buildroot-2023.02.6`.
 
-A hivatalos SDK `build.sh` alapján a Buildroot verzió: **2023.02.6**.
+A vendor `build.sh` Buildroot útvonala ugyanez. Külön Buildroot git clone vagy submodule nem szükséges.
 
 ### Rögzített upstream
 
@@ -51,6 +55,7 @@ A hivatalos SDK `build.sh` alapján a Buildroot verzió: **2023.02.6**.
 - Rögzített commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
 - A commit 2026-03-22-i, aláírt upstream commit.
 - SDK Buildroot útvonal: `sysdrv/source/buildroot/buildroot-2023.02.6`.
+- A Buildroot forrásarchívum a rögzített SDK commit része.
 
 A build reprodukálhatósága érdekében a script ezt a commitot checkoutolja, nem követi automatikusan a későbbi upstream main változásait.
 
@@ -65,7 +70,7 @@ A build reprodukálhatósága érdekében a script ezt a commitot checkoutolja, 
 
 ### Kiinduló Buildroot defconfig
 
-A felhasználó által bemutatott `luckfox_pico_defconfig` tartalma bekerült a `config/buildroot/luckfox_pico_defconfig` fájlba. Ez az eredeti alapkonfiguráció; a kívánt új csomagok még nincsenek hozzáadva.
+A felhasználó által bemutatott `luckfox_pico_defconfig` tartalma bekerült a `config/buildroot/luckfox_pico_defconfig` fájlba. Ez megegyezik az upstream SDK alap defconfigjával; a kívánt új csomagok még nincsenek hozzáadva.
 
 A kiinduló konfiguráció külső ARM Cortex-A7 toolchaint használ:
 - GCC 8
@@ -93,6 +98,16 @@ A felhasználó által lekérdezett kernel defconfig:
 - `CONFIG_SND_USB_AUDIO=y`
 
 Ezek önmagukban nem bizonyítják a watchdog vagy az audio működését. DTS-ben ellenőrizni kell a watchdog és audio/I2S/codec node-okat, a pinmuxot és a kernel logot.
+
+### GitHub munkarepo állapota
+
+A `kohalmi666/teszt` repó `main` ágát a felhasználó kifejezett jóváhagyásával teljesen lecseréltük az új Luckfox projektre.
+
+- Kezdő commit: `40cb69a7b6b79f3f8c0c4bcc52fe2ed596f8ce02`
+- Véglegesített fájlmódokkal: `a6ca935cdaa2c7588c9c186d7c6d1e1d7aa1a417`
+- Az STC1000 fájlok eltűntek az aktuális `main` fából; a korábbi commitok a Git történetében megmaradnak.
+- A repo saját board configot, alap Buildroot defconfigot, bootstrap/build scripteket és dokumentációt tartalmaz.
+- A bootstrap a hivatalos SDK-t a fenti rögzített commitra állítja be.
 
 ### Nyitott kérdések / következő vizsgálatok
 

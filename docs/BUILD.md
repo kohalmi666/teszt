@@ -7,6 +7,8 @@
 - A commit a felhasználó által használt SDK `main` commitjával egyezik.
 - A vendor `build.sh` Buildroot útvonala: `sysdrv/source/buildroot/buildroot-2023.02.6`.
 
+A Buildroot forrás nem külön git checkout: az SDK a `sysdrv/tools/board/buildroot/buildroot-2023.02.6.tar.gz` archívumot tartalmazza. A `sysdrv/Makefile` build szabálya ezt bontja ki a `sysdrv/source/buildroot/` alá, amelyet a vendor `.gitignore` kizár.
+
 A commit rögzítése azért fontos, hogy egy későbbi upstream `main` változás ne módosítsa észrevétlenül a buildkörnyezetet.
 
 ## Előkészítés
@@ -28,7 +30,6 @@ A jelenlegi script a vendor `./build.sh all` folyamatot indítja el:
 ```
 
 A build előtt még ellenőrizni kell:
-- a Buildroot forrás tényleges letöltését/előállítását az SDK-ban;
 - a board configból generált környezeti változókat;
 - a rootfs méretet;
 - az audio és watchdog eszközfát;
@@ -37,7 +38,7 @@ A build előtt még ellenőrizni kell:
 ## Javasolt fejlesztési sorrend
 
 1. SDK bootstrap és vendor alap build ellenőrzése.
-2. Buildroot forrás és config betöltésének ellenőrzése.
+2. Buildroot archívum kibontásának és config betöltésének ellenőrzése.
 3. Mosquitto és MC csomagopciók hozzáadása.
 4. Ethernet és SSH ellenőrzése.
 5. Watchdog DTS, driver és userspace teszt.
