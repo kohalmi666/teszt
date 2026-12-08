@@ -15,5 +15,17 @@ if [[ ! -f "$SDK_DIR/.BoardConfig.mk" ]]; then
   exit 1
 fi
 
+EXTERNAL_DIR="$ROOT_DIR/buildroot-external"
+for required in external.desc Config.in external.mk; do
+  if [[ ! -f "$EXTERNAL_DIR/$required" ]]; then
+    echo "HIBA: hiányos Buildroot external tree: $EXTERNAL_DIR/$required" >&2
+    exit 1
+  fi
+done
+
+# A vendor build.sh -> project/build.sh -> sysdrv/Makefile lánc örökli ezt
+# a környezeti változót; Buildroot az első defconfig híváskor rögzíti.
+export BR2_EXTERNAL="$EXTERNAL_DIR"
+
 cd "$SDK_DIR"
 exec ./build.sh all
