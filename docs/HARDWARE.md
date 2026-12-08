@@ -25,6 +25,17 @@ A watchdog tesztet csak úgy szabad elvégezni, hogy a váratlan újraindulás k
 
 ## Hang
 
+A gyári Pico Plus DTS-ben az audioútvonal azonosítva:
+- `simple-audio-card` kártya, neve: `rv-acodec`;
+- I²S formátum;
+- CPU DAI: `i2s0_8ch`;
+- codec DAI: `acodec`;
+- `i2s0_8ch` és `acodec` státusza `okay`;
+- RV1103 codec kompatibilitás: `rockchip,rv1103-codec`;
+- PA/erősítő engedélyező GPIO: `GPIO1_A1`, aktív magas szint.
+
+A felhasználó a panel alsó részén lévő TP hangkimenetet a gyári Buildroot firmware-rel már használja. A saját firmware-ben ezt a gyári I²S0 + belső ACODEC útvonalat kell megőrizni. A TP pont pontos elektromos jelét és kimeneti szintjét a DTS önmagában nem bizonyítja.
+
 A vizsgált kernel defconfig audio része:
 - `CONFIG_SOUND=y`
 - `CONFIG_SND_SOC=y`
@@ -33,8 +44,23 @@ A vizsgált kernel defconfig audio része:
 - `CONFIG_SND_SOC_RV1106=y`
 - `CONFIG_SND_USB_AUDIO=y`
 
-A fizikai kimenet és a codec még nincs azonosítva. Az I2S vezérlő engedélyezése nem jelent önmagában analóg hangkimenetet; szükséges lehet külső DAC/codec és megfelelő DTS sound-card kapcsolat.
+## I²C
+
+A gyári rendszerben a felhasználó `i2cdetect 3 -y` paranccsal működő 3-as buszt mért; a 0x2c, 0x2d, 0x2e és 0x2f címek válaszoltak.
+
+A forrás-DTS-ben azonban a Pico Plus board fájl (`rv1103g-luckfox-pico-plus.dts`) az `i2c3` és `i2c0` node-okat `status = "disabled"` értékkel állítja be. A közös IPC DTS megadja ezek pinmuxát, de nem kapcsolja be a vezérlőket. Ezért a forrás-DTS és a futó gyári rendszer között eltérés van, amelyet még tisztázni kell.
+
+A futó adapter azonosításához:
+```sh
+i2cdetect -l
+cat /sys/bus/i2c/devices/i2c-3/name
+readlink -f /sys/bus/i2c/devices/i2c-3/device/of_node
+```
+
+A saját firmware-ben szükséges az adott vezérlő és pinmux engedélyezése, `CONFIG_I2C`, `CONFIG_I2C_CHARDEV` és Buildroot `i2c-tools`. A buszszámot runtime kell ellenőrizni; a 3-as számot nem szabad kizárólag a DTS node nevéből levezetni.
 
 ## Kötelezően tisztázandó
 
-A hangkimenet milyen hardverre csatlakozik: 3,5 mm jack, I2S DAC, USB audio vagy más?
+- A futó gyári Buildroot rendszer i2c-3 adapterének OF-node útvonala és aktív DTB-je.
+- Miért működik az I²C3 a gyári rendszeren, miközben a vizsgált board DTS disabled állapotot tartalmaz.
+- A TP hangkimenet pontos fizikai jelének és szintjének ellenőrzése.
