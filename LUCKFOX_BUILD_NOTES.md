@@ -1145,3 +1145,18 @@ Ez jelenleg csak a tesztelőszkript toolchain-útvonal feltevésének hibáját 
 A felhasználó által futtatott `find` parancs igazolta, hogy az ARM GCC tényleges helye a SDK gyökeréhez képest `tools/linux/toolchain/...`, nem pedig `sysdrv/tools/linux/toolchain/...`. A fordító létezik a következő útvonalon: `/projekt/teszt/work/luckfox-pico/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-gcc`.
 
 A `scripts/test-external-packages.sh` TOOLCHAIN_GCC változóját ennek megfelelően javítottuk. A hiba kizárólag a szkriptben szereplő hibás útvonal volt; Buildroot konfiguráció és csomagfordítás továbbra sem történt meg.
+
+### Izolált Buildroot teszt – hiányos forráskönyvtár – 2026-12-08
+
+A toolchain útvonalának javítása után a felhasználó újraindította a scripts/test-external-packages.sh szkriptet. A szkript most ezt jelezte:
+
+```text
+HIBA: a Buildroot tesztforrás könyvtár már létezik, de hiányos: /projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test
+Biztonsági okból nem törlöm és nem bontom ki újra.
+```
+
+A szkript a könyvtárat csak akkor tekinti kibontott Buildroot forrásfának, ha benne megtalálható a Makefile. A könyvtár létezik, de ez a feltétel nem teljesül. Ez arra utal, hogy egy korábbi kibontási kísérlet félbemaradt vagy hibával megszakadt; a pontos ok (például megszakítás, tárhely vagy archívumhiba) a jelenlegi kimenetből nem állapítható meg.
+
+A szkript helyesen nem törölte automatikusan a meglévő könyvtárat. A Buildroot konfiguráció és a csomagfordítás nem indult el.
+
+Következő lépés: a meglévő könyvtár, a tarball olvashatósága és a szabad tárhely csak olvasási műveletekkel ellenőrizendő. Alternatív megoldásként egy új, egyedi BR2_TEST_SOURCE és hozzá tartozó BR2_TEST_OUTPUT útvonal adható meg; így a hiányos könyvtár érintetlen marad.
