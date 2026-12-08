@@ -1,0 +1,131 @@
+name: Luckfox Pico Plus firmware
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luckfox-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-firmware:
+    name: Build complete SPI-NAND firmware
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Free unused runner storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/share/dotnet \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/chromium
+          sudo docker image prune --all --force || true
+          sudo apt-get clean
+          echo "=== Available disk space ==="
+          df -h /
+
+      - name: Install Luckfox SDK host dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git openssh-client make gcc g++ gcc-multilib g++-multilib \
+            expect gawk texinfo libssl-dev bison flex fakeroot cmake unzip \
+            gperf autoconf device-tree-compiler libncurses5-dev pkg-config \
+            bc python3 python-is-python3 passwd openssl file cpio rsync \
+            curl wget zlib1g-dev libelf-dev lzop libtool automake
+          echo "=== Disk space after dependencies ==="
+          df -h /
+
+      - name: Check shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
+
+      - name: Fetch pinned Luckfox SDK and apply project configuration
+        shell: bash
+        run: ./scripts/bootstrap-sdk.sh
+
+      - name: Build U-Boot, kernel, Buildroot, and firmware images
+        shell: bash
+        run: ./scripts/build-firmware.sh
+
+      - name: Verify firmware images and exported ARM programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE_DIR="work/luckfox-pico/output/image"
+          BIN_DIR="build/external-bin"
+
+          for image in update.img rootfs.img oem.img userdata.img; do
+            test -s "$IMAGE_DIR/$image" || {
+              echo "Missing or empty firmware image: $IMAGE_DIR/$image" >&2
+              exit 1
+            }
+          done
+
+          for binary in hangd mosquitto mosquitto_pub mosquitto_sub tinyplay tinymix tinypcminfo; do
+            path="$BIN_DIR/$binary"
+            test -x "$path" || {
+              echo "Missing or non-executable target program: $path" >&2
+              exit 1
+            }
+            file "$path"
+            readelf -h "$path" | grep -Eq 'Machine:.*ARM' || {
+              echo "Unexpected ELF architecture: $path" >&2
+              exit 1
+            }
+          done
+
+          {
+            echo "Project commit: $GITHUB_SHA"
+            echo "SDK commit: 824b817f889c2cbff1d48fcdb18ab494a68f69d1"
+            echo "Target: Luckfox Pico Plus / RV1103 / SPI NAND"
+            echo "Build time UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            sha256sum "$IMAGE_DIR"/*.img "$IMAGE_DIR"/*.bin "$BIN_DIR"/*
+          } > "$IMAGE_DIR/BUILD_MANIFEST.txt"
+
+          echo "=== Firmware output sizes ==="
+          du -h "$IMAGE_DIR"/*.img "$IMAGE_DIR"/*.bin
+          echo "=== Exported programs ==="
+          ls -lh "$BIN_DIR"
+
+      - name: Upload firmware and freshly built target programs
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: luckfox-pico-plus-firmware-${{ github.sha }}
+          path: |
+            work/luckfox-pico/output/image/*.img
+            work/luckfox-pico/output/image/*.bin
+            work/luckfox-pico/output/image/BUILD_MANIFEST.txt
+            build/external-bin/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
