@@ -424,3 +424,5 @@ A pontos upstream buildroot/buildroot 2023.02.6 tag Config.in fájljaiból ellen
 A jelenlegi defconfigban BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y és BR2_TOOLCHAIN_EXTERNAL_WCHAR=y. A custom uClibc external toolchain threads támogatásának alapértelmezése Buildroot 2023.02.6-ban y. A tényleges dinamikus linkelési képességet a külső toolchain ellenőrzésével/builddel még igazolni kell.
 
 A csomagok bekapcsolása még nem történt meg. A docs/PACKAGES.md frissült a pontos szimbólumokkal, függőségekkel és a natív GCC/TCC korlátaival. Következő lépés: a Mosquitto, mc és i2c-tools defconfig-módosítás diffjének előkészítése, majd jóváhagyás kérése; build után rootfs méretmérés.
+
+A patch fájl hunk-fejlécét a forrás 73. sorához igazítottuk, és a régi/új hunk sorainak számát is ellenőriztük (7/7). A fájl GitHubon frissítve; tényleges `git apply --check` továbbra is csak a tiszta SDK munkapéldányban lesz véglegesen igazolható.
