@@ -1482,3 +1482,20 @@ Következtetés:
 A teszt-defconfig és a BR2_EXTERNAL regisztráció megvan. A .config 0 bájtos állapota a teszt-konfiguráció generálása után, később keletkezett; a pontos kiváltó parancs/művelet nem ismert. A szkript meglévő .config esetén történő védelmi leállása miatt a jelenlegi outputot nem szabad a tesztelőszkripttel újraindítani vagy felülírni.
 
 Következő lépés: kizárólag read-only módon ellenőrizni a szkript teljes 35–90. sorát, a fájlok pontos időbélyegét, és ha rendelkezésre áll, a shell history 10:49–11:03 közötti releváns parancsait. Ne futtassunk defconfig/olddefconfig, reinstall/rebuild, clean vagy build célokat, és ne írjuk a .config fájlt. A helyreállítás előtt azonosítani kell, mi ürítette ki a konfigurációt; szükség esetén külön, új output könyvtár használata lehet a biztonságos út, de erről előbb tervet kell bemutatni.
+
+
+### .config kiürülésének időablaka pontosítva – 2026-12-08
+
+A felhasználó további vizsgálata:
+
+- A `.config` birth time: 2026-12-08 10:49:25.367; módosítási és ctime: 10:59:54.039; méret: 0 bájt.
+- A `test_defconfig` 10:49:22-kor jött létre, 2255 bájt, ép.
+- A `.br2-external.mk` 10:49:22-kor jött létre, majd 11:03:22-kor módosult; továbbra is a helyes `/projekt/teszt/buildroot-external` external fát regisztrálja.
+- A tesztelőszkript 67–72. sora a `defconfig`, majd `olddefconfig` parancsot futtatja; a 78–83. sor a három csomagot fordítja. A 47–52. sor a meglévő `.config` puszta létezése esetén leáll.
+- A csomag stamp idők szerint a hangd telepítési stampje 10:54-kor, a TinyALSA target install stampje 10:53-kor készült; a `.config` kiürülésének időpontja ezek után van.
+- A szűrt shell history nem mutatott olyan releváns parancsot, amely egyértelműen kiürítené a fájlt. A history parancs csak grep-pel szűrt kivonat volt, így ebből nem bizonyítható, hogy nem történt ilyen művelet.
+- A `lsattr` mindkét konfigurációs fájlnál csak a szokásos extents (`e`) attribútumot jelezte; immutable attribútum nincs.
+- A parancs futásakor megjelent `bash: c: command not found` üzenet külön shell parancshiba; a bemutatott kimenet alapján nem magyarázza a korábban, 10:59:54-kor történt .config módosítást.
+
+Következtetés:
+A .config a konfigurálás után és a csomagfordítások után, 10:59:54-kor vált 0 bájtossá. A konkrét kiváltó parancs továbbra sem azonosított. A legjobb következő read-only vizsgálat a bash history nem szűrt, időbélyeges lekérése a 10:49–11:03 időablakra (ha a shell history tárol timestampet), például `HISTTIMEFORMAT='%F %T ' history` vagy `fc -ln` releváns parancsszámokkal. Ha nincs timestamp vagy nincs megőrzött előzmény, az ok utólag nem bizonyítható. Ne módosítsuk a jelenlegi outputot; új, külön output könyvtár használata lehet majd a biztonságos újratesztelés, előzetes terv és felhasználói jóváhagyás után.
