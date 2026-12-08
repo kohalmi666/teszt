@@ -1911,3 +1911,93 @@ Javasolt feladatok:
 7. Fizikai panel első boot után `cat /proc/cmdline`, `grep -E 'MemTotal|MemAvailable|CmaTotal|CmaFree' /proc/meminfo`, majd audio/ethernet/I²C/watchdog teszt.
 
 **A mostani körben kizárólag az audit dokumentációját frissítettem.** A Buildroot defconfig, board config, kernel defconfig, DTS és vendor SDK fájlok változatlanok; az image-et nem építettem újra. Bármilyen eltávolító kód/config patch előtt diffet és függőségi indoklást kell mutatni.
+
+
+## Folytatás – vendor buildlánc ellenőrzése videó eltávolításához (2026-12-08)
+
+A GitHub `main` ág aktuális állapotát és a rögzített upstream Luckfox SDK-t ismét ellenőriztem. Aktuális projekt HEAD az audit után: `81abd11d0488abc35d7d390521c6833eccbb746c`. A saját repo továbbra is az igazságforrás; a vendor SDK csak a `bootstrap-sdk.sh` által rögzített `824b817f889c2cbff1d48fcdb18ab494a68f69d1` commiton használható.
+
+### Saját projekt konfigurációjából közvetlenül igazolt tények
+
+A `config/board/BoardConfig-SPI_NAND-Buildroot-RV1103_Luckfox_Pico_Plus-IPC.mk` jelenleg:
+- `RK_BOOTARGS_CMA_SIZE="24M"`;
+- `RK_CAMERA_SENSOR_IQFILES` két kamerás IQ fájlt nevez meg;
+- `RK_CAMERA_SENSOR_CAC_BIN` kamera CAC binárist nevez meg;
+- `RK_BUILD_APP_TO_OEM_PARTITION=y`;
+- `RK_ENABLE_ROCKCHIP_TEST=y`;
+- `RK_PRE_BUILD_OEM_SCRIPT=luckfox-buildroot-oem-pre.sh`;
+- `RK_APP_TYPE=RKIPC_RV1103`.
+
+A Buildroot defconfigban továbbra is engedélyezett:
+- `BR2_PACKAGE_LIBDRM=y`;
+- `BR2_PACKAGE_LIBV4L=y`;
+- `BR2_PACKAGE_LIBV4L_UTILS=y`.
+
+A bootstrap jelenleg csak a saját board configot, Buildroot defconfigot másolja be, és két DTS patch-et alkalmaz (I²C3 M1/400 kHz és watchdog). Kernel config patch jelenleg nincs.
+
+### Rögzített vendor SDK buildláncából igazolt tények
+
+A vendor `project/build.sh` `build_all()` függvénye sorrendben és feltétel nélkül meghívja:
+1. `build_sysdrv`;
+2. `build_media`;
+3. `build_app`;
+4. `build_firmware`.
+
+A `build_media()` a teljes vendor `media/Makefile`-t futtatja. A `media/Makefile` minden, saját Makefile-lal rendelkező média-alkönyvtárat lefordít (a `samples/` kivételével), majd a mintaprogramokat is buildeli, és a csomagokat a media outputba másolja.
+
+A `build_app()` a `RK_APP_TYPE` alapján vendor alkalmazásokat fordít; a meta exportot a media outputra hivatkozva futtatja.
+
+A `build_firmware()` csomagoláskor:
+- a vendor app `root/` tartalmát a rootfs-be másolja;
+- a vendor media `root/` tartalmát a rootfs-be másolja;
+- a vendor `external/` könyvtárat is bemásolja;
+- az OEM könyvtárat külön image-ként csomagolja, ha `RK_BUILD_APP_TO_OEM_PARTITION=y`;
+- a board által megadott OEM előkészítő scriptet futtatja.
+
+Ezért önmagában a Buildroot `libv4l` kikapcsolása nem távolítaná el a vendor media/OEM image-be kerülő MPP/AIQ/video komponenseket.
+
+A vendor `__GET_BOOTARGS_FROM_BOARD_CFG()` kizárólag akkor fűzi hozzá a `rk_dma_heap_cma=...` paramétert, ha a `RK_BOOTARGS_CMA_SIZE` nem üres. A kernel `rk-dma-cma.c` forrásában:
+- `RK_DMA_HEAP_CMA_DEFAULT_SIZE = SZ_32M`;
+- a hiányzó vagy nulla méret a 32 MiB defaultot választja;
+- explicit méret esetén azt a `rk_dma_heap_cma` paraméterből olvassa;
+- a területet `cma_declare_contiguous(..., "rk-dma-heap-cma", ...)` hívással deklarálja.
+
+Következmény: a paramétert nem szabad üresre hagyni. A 24 MiB csökkentése csak explicit, nem nulla értékkel történhet; az 1 MiB egyelőre csak tesztjelölt, nem igazolt végleges érték.
+
+### Megőrzendő funkciók és jelenlegi kernel konfiguráció
+
+A pinned kernel defconfigban a hangútvonalhoz tartozó beállítások külön szerepelnek:
+- `CONFIG_SOUND=y`;
+- `CONFIG_SND=y`;
+- `CONFIG_SND_SOC=y`;
+- `CONFIG_SND_SOC_ROCKCHIP=y`;
+- `CONFIG_SND_SOC_ROCKCHIP_I2S_TDM=y`;
+- `CONFIG_SND_SOC_RV1106=y`;
+- `CONFIG_SND_SIMPLE_CARD=y`.
+
+A hálózati Ethernethez `CONFIG_STMMAC_ETH=y`, I²C userspace-hez `CONFIG_I2C_CHARDEV=y` és a Rockchip I²C driver, watchdoghoz `CONFIG_WATCHDOG=y` és `CONFIG_DW_WATCHDOG=y` szerepel. Ezeket a videó eltávolításakor meg kell tartani.
+
+A kamera/video konfigurációban jelenleg többek között:
+- `CONFIG_MEDIA_SUPPORT=y`;
+- `CONFIG_VIDEOBUF2_CMA_SG=y`;
+- `CONFIG_V4L_PLATFORM_DRIVERS=y`;
+- `CONFIG_VIDEO_ROCKCHIP_CIF=m`;
+- `CONFIG_VIDEO_ROCKCHIP_ISP=m`;
+- `CONFIG_VIDEO_IMX415=m`, `CONFIG_VIDEO_MIS5001=m`, `CONFIG_VIDEO_MIA1321=m`, `CONFIG_VIDEO_SC3336=m`;
+- `CONFIG_ROCKCHIP_MULTI_RGA=m`;
+- `CONFIG_DMABUF_HEAPS_ROCKCHIP_CMA_HEAP=y`;
+- `CONFIG_DMA_CMA=y`.
+
+A `CONFIG_CMA`, `CONFIG_DMA_CMA` és Rockchip DMA heap teljes eltávolítása még nem tekinthető biztonságosnak: a kernelben külön NPU DMA heap opció is szerepel (`CONFIG_ROCKCHIP_RKNPU_DMA_HEAP=y)), és a megtartandó hardveres blokkok DMA-igényét külön ellenőrizni kell. A videós CMA heap csökkentése/eltávolítása és az általános CMA infrastruktúra kikapcsolása nem azonos művelet.
+
+### Következő ellenőrzési feladat – módosítás előtt
+
+1. A vendor `media/Makefile.param`, média-alkönyvtárak és telepített `root/` fájlok tételes vizsgálata, különös tekintettel arra, hogy tartalmaz-e megtartandó audio komponenst.
+2. A vendor `project/app` telepített root/OEM fájljainak és az `S21appinit` / `RkLunch.sh` indítási láncnak a vizsgálata. A teljes vendor app build kikapcsolása előtt az indítószkripteket is kezelni kell.
+3. A kamera/ISP/V4L/RGA modulok függőségeinek ellenőrzése a pinned kernel Kconfigban; a DRM/display és RGA elemeket nem szabad pusztán név alapján eltávolítani.
+4. A megtartandó audio útvonal igazolása a kernel ASoC + DTS + Buildroot TinyALSA kombinációval.
+5. Csak ezután készülhet javasolt patch/diff. A patch-et előbb bemutatom indoklással; konfigurációs vagy SDK módosítást és firmware buildet jóváhagyás előtt nem végzek.
+
+### Módosítási státusz
+
+Ebben a folytatási körben csak forrásvizsgálat történt. A board config, Buildroot defconfig, kernel defconfig, DTS, vendor buildszkriptek és a kész firmware image **nem változtak**. Nincs új firmware build, és nincs állítás arról, hogy a videó már eltűnt volna.
