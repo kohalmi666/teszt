@@ -1334,3 +1334,17 @@ Ez a relatív útvonal a normál vendor Buildroot forrásfához van igazítva: `
 Fontos: a normál vendor buildhez tartozó defconfig relatív útvonalát nem szabad globálisan egy szinttel módosítani, mert az eredeti SDK Buildroot elrendezésében a négy szint a helyes. A javításnak kizárólag az izolált tesztszkriptben kell történnie: a teszt számára előállított ideiglenes/teszt defconfigban a toolchain útvonalat az aktuális SDK abszolút GCC/toolchain könyvtárára kell átállítani, vagy a teszt Buildroot forrásfájának útvonalához megfelelő öt szintre kell igazítani. A konfigurációmódosítás előtt diffet és felhasználói jóváhagyást kell kérni.
 
 A csomagfordítás még nem indult el; a következő javítás után újra kell futtatni a toolchain ellenőrzést és csak ezután a TinyALSA csomagot.
+
+
+### Izolált Buildroot toolchain útvonaljavítása – 2026-12-08
+
+A felhasználó jóváhagyta, hogy a toolchain útvonalhibát kizárólag az izolált tesztszkriptben javítsuk; a normál firmware-build defconfigja változatlan marad.
+
+A `scripts/test-external-packages.sh` módosítása a main ágon:
+- a szkript ellenőrzi, hogy a forrás defconfig pontosan egy `BR2_TOOLCHAIN_EXTERNAL_PATH` sort tartalmaz;
+- létrehozza az output könyvtárban a `test_defconfig` fájlt az eredeti defconfigból;
+- ebben kizárólag a toolchain relatív útvonalát állítja át öt szintű `../` útvonalra, amely az izolált teszt Buildroot forrásfájából a SDK gyökerében lévő `tools/linux/toolchain/...` könyvtárra mutat;
+- a `defconfig` cél ezt a tesztpéldányt használja, az eredeti `config/buildroot/luckfox_pico_defconfig` nem módosul;
+- az `olddefconfig` és a három saját csomag buildelési lépése változatlan.
+
+Commit: `44104541ccc618aeeffc0c7144199dfb3526a08c` (`Fix isolated Buildroot toolchain relative path`). A módosítás GitHubon a `main` ágra került. A szkript tényleges újrafuttatása és a cross-compiler konfiguráció sikeressége még nincs igazolva. Következő lépés a friss main lehúzása és az izolált csomagteszt újrafuttatása; a korábbi output könyvtárban már van `.config`, ezért azt nem szabad felülírni. Új, külön `BR2_TEST_OUTPUT` útvonalat kell megadni, vagy a régi output megőrzése mellett külön új tesztforrás/output könyvtárat kell választani.
