@@ -1,0 +1,5 @@
+config BR2_PACKAGE_TINYALSA_CUSTOM
+	bool "tinyalsa with command-line tools"
+	help
+	  Build TinyALSA and its utility programs from the pinned upstream commit.
+	  Installs tinyplay, tinycap, tinymix and tinypcminfo.
