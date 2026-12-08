@@ -739,3 +739,107 @@ Az `external/sdk/mbed_arm/*.o` és `libmbed.a` megléte arra utal, hogy a Mbed T
 6. Csak az elemzés után készülhet konkrét Buildroot package/overlay diff; módosítás továbbra is csak felhasználói jóváhagyás után történhet.
 
 Állapot: az új commitot és a két TAR tartalomjegyzékét ellenőriztük. Sem build-konfiguráció, sem forráskód, sem overlay nem módosult.
+
+
+---
+
+## Külső binárisok forrásból fordíthatósága – Buildroot 2023.02.6 vizsgálat – 2026-12-08
+
+A felhasználó pontosította a célt: az `external/bin/` alatt jelenleg tárolt futtatható programokat később saját forrásból, reprodukálhatóan újra lehessen fordítani a Luckfox Pico Plus ARM/uClibc targetjére. A firmware-integrációt ezért eleve fordítható forráscsomagokra kell alapozni; a jelenlegi ARM binárisok csak referencia-artefactok, nem lehetnek a build bemenetei.
+
+### Az external/bin tényleges tartalma
+
+A main ágon az `external/bin/` alatt nyolc futtatható program található:
+- `hangd` – 739 632 bájt;
+- `mosquitto` – 276 452 bájt;
+- `mosquitto_pub` – 186 252 bájt;
+- `mosquitto_sub` – 194 476 bájt;
+- `tinyplay` – 120 712 bájt;
+- `tinymix` – 120 760 bájt;
+- `tinypcminfo` – 116 616 bájt.
+
+A könyvtárban további adatok:
+- `ca.pem` – CA tanúsítványcsomag, nem fordítandó program;
+- `teszt_1k.wav` – hangteszt fájl, nem fordítandó program;
+- `VERZIOK.txt` – buildkörnyezet-verziók.
+
+A `VERZIOK.txt` szerinti referencia-build:
+- ARM toolchain: `arm-rockchip830-linux-uclibcgnueabihf-gcc`, GCC 8.3.0;
+- hangd 0.5.1, commit `f1207b0`;
+- minimp3 commit `48e3a08`;
+- Mbed TLS v3.6.2;
+- TinyALSA commit `a7cd26a`;
+- Mosquitto v2.0.20, TLS nélkül.
+
+A `external/sdk/out/` és a `pico_bin.tar` régebbi, hangd 0.2-es artifactokat is tartalmaznak. A mostani fordítási alapnak a jelenlegi `external/hangd/hangd.c` 0.5.1 forrást kell tekinteni, nem az SDK/out 0.2 binárist.
+
+### Buildroot 2023.02.6 – hivatalos csomagok ellenőrzött állapota
+
+A rögzített Buildroot release forrásfájljait a `buildroot/buildroot` repository `2023.02.6` tagjén ellenőriztük.
+
+**Mosquitto:**
+- Van natív Buildroot package: `package/mosquitto`.
+- A verzió 2.0.18, tehát a jelenlegi external bináris 2.0.20-as verziójától eltér.
+- A csomag a klienseket (mosquitto_pub/sub) fordítja; a broker csak `BR2_PACKAGE_MOSQUITTO_BROKER=y` esetén épül.
+- A TLS támogatást a Buildroot recipe az OpenSSL csomag jelenlétéhez köti (`BR2_PACKAGE_OPENSSL=y`), GNUTLS önmagában nem elég.
+- A recipe a host oldali `mosquitto_passwd` programot is előállítja; a targetre telepített eszközök és a jelszófájl-provisioning külön ellenőrzendő.
+- Javaslat: ne legyen külön kézzel bemásolt mosquitto bináris. A Buildroot csomag fordítsa a broker + klienseket; verziórögzítésnél dönteni kell, hogy 2.0.18 megfelel-e, vagy a recipe-t 2.0.20-ra emeljük.
+
+**TinyALSA:**
+- Van natív Buildroot package: `package/tinyalsa`.
+- Buildroot 2023.02.6 verziója 2.0.0, nem a referencia `a7cd26a` commit.
+- A Buildroot recipe alapértelmezésben `-Dutils=disabled` opcióval fordítja, ezért a `tinyplay`, `tinymix`, `tinypcminfo` eszközök nem készülnek el.
+- A 2023. februári Buildroot levelezőlistán létezik patch az opcionális `BR2_PACKAGE_TINYALSA_TOOLS` opcióra, de ez a módosítás nincs benne a rögzített 2023.02.6 tagben.
+- Két reális megoldás: (A) kis, célzott Buildroot recipe patch az eszközök engedélyezésére; (B) saját külső TinyALSA package a verziófájlban rögzített `a7cd26a` upstream commitból, Meson `-Dutils=enabled` beállítással. A referencia-verzió reprodukálása miatt a B megoldás előnyösebb, ha a commit ténylegesen elérhető és buildelhető.
+
+**Mbed TLS:**
+- Van natív Buildroot package: `package/mbedtls`.
+- Buildroot 2023.02.6 verziója 2.28.5, míg a külső hangd 3.6.2-vel készült.
+- A jelenlegi `hangd.c` által használt API-k: entropy, CTR-DRBG, SSL config/context, TLS handshake/read/write, CA lánc és X.509 parse, valamint `psa_crypto_init`. Ezeknek egy része a 2.28.x és 3.x vonalon is létezik, de API-kompatibilitás és linkelés még nincs fordítással bizonyítva.
+- Nem szabad automatikusan a régi Buildroot 2.28.5-öt elfogadni, de nem is indokolt előre kijelenteni, hogy biztosan inkompatibilis. Első tesztként a 2.28.5 staging headerekkel kell a 0.5.1 hangd forrást lefordítani; ha API- vagy viselkedési eltérés van, akkor verziórögzített 3.6.2 külső package/Buildroot package override következzen.
+- Az `external/sdk/mbed_arm/*.o` és `libmbed.a` előre fordított objektumai nem tekinthetők forrásalapú, reprodukálható buildnek, és nem lesznek a végleges firmware build bemenetei.
+
+**minimp3:**
+- A `hangd.c` a `minimp3.h` fejlécet közvetlenül include-olja és `MINIMP3_IMPLEMENTATION` makrót definiál.
+- A fejléc jelenleg hiányzik a main fájafából és a vizsgált TAR archívumokból.
+- A verziófájl pontos upstream commitot ad: `48e3a08`.
+- Az upstream projekt egyetlen fejlécből álló MP3 dekóder; licenc: CC0-1.0. Forrás: https://github.com/lieff/minimp3 és https://github.com/lieff/minimp3/blob/48e3a08/minimp3.h (a commit URL elérhetőségét letöltéskor ellenőrizni kell).
+- A hangd csomag buildje során ezt a pontos commitot kell letölteni/ellenőrizni, majd a fejlécet a fordítási include útvonalhoz adni; nem a mozgó master ágat kell használni.
+
+### Fontos buildrendszer-hiány a saját repóban
+
+A jelenlegi `scripts/build-firmware.sh` a vendor `./build.sh all` parancsot hívja, de a saját Buildroot kiegészítő csomagfát még nem adja át a Buildrootnak.
+A jelenlegi `scripts/bootstrap-sdk.sh` csak a board configot, Buildroot defconfigot és két kernel patch-et másol/alkalmaz; nincs benne `BR2_EXTERNAL` setup.
+
+Ahhoz, hogy a saját `hangd` és TinyALSA csomagok a vendor Buildroot buildben is láthatók legyenek, szükséges egy szabványos Buildroot external tree:
+- `buildroot-external/external.desc`;
+- `buildroot-external/Config.in`;
+- `buildroot-external/external.mk`;
+- `buildroot-external/package/hangd/{Config.in,hangd.mk}`;
+- szükség esetén `buildroot-external/package/tinyalsa-custom/{Config.in,tinyalsa-custom.mk}`;
+- opcionálisan verziórögzített minimp3 csomag vagy a hangd package letöltési lépése.
+
+A `BR2_EXTERNAL` útvonalat a vendor build teljes hívási láncán át kell juttatni a Buildroot make-ig. Ezt még ellenőrizni kell az upstream SDK build scriptjeiben; a jelenlegi `build-firmware.sh` önmagában még nem biztosítja.
+
+### Javasolt végleges fordítási architektúra
+
+1. A Buildroot marad a közös, egyetlen cross-build rendszer és a toolchain/sysroot forrása.
+2. A Mosquitto broker + pub/sub a Buildroot natív csomagjából készül; a 2.0.18 vs 2.0.20 verziódöntés a csomagteszt után.
+3. A TinyALSA könyvtár + három CLI eszköz egyetlen forrásbuildből készüljön; a rögzített `a7cd26a` verzió előnyben, ha fordítható.
+4. A `hangd` saját Buildroot package legyen, amely az `external/hangd/hangd.c` és `hang_logika.h` fájlokat használja, és a TinyALSA + Mbed TLS + pthread + I²C kernel headers függőségekkel linkel.
+5. A `minimp3.h` pontos commitból, hash-ellenőrzéssel érkezzen.
+6. A firmware build végén a target rootfsből külön export lépés állítsa elő a `build/external-bin/` könyvtárat, benne a hangd, mosquitto, mosquitto_pub/sub, tinyplay, tinymix, tinypcminfo futtathatókkal. A `ca.pem` és `teszt_1k.wav` külön adatfájl marad, nem fordítási eredmény.
+7. Legyen külön `scripts/build-external.sh` vagy hasonló wrapper, amely ugyanazt a Buildroot package buildet futtatja, és a hét programot exportálja. Ne legyen második, külön toolchain-konfiguráció.
+8. A 85 MB rootfs limit miatt a fejlesztői fordító és fejlesztői headerek host oldalon maradjanak; a target image-be csak a futtatáshoz szükséges programok és runtime library-k kerüljenek. A natív GCC igény ettől külön, méretméréssel döntendő el.
+
+### Következő ellenőrzések, módosítás előtt
+
+1. Az SDK vendor build scriptjeiben végigkövetni, hogyan hívja a Buildroot make-et, és hogyan lehet biztonságosan átadni a `BR2_EXTERNAL` változót.
+2. A `tinyalsa@a7cd26a` commit elérhetőségét, Meson opcióit és telepített eszközneveit ellenőrizni.
+3. A hangd 0.5.1 forrás fordítását tesztelni a Buildroot 2.28.5 Mbed TLS staging sysrootjával; ha nem kompatibilis, előkészíteni 3.6.2 package override-ot.
+4. A Mosquitto 2.0.20 forrás checksumját és Buildroot recipe kompatibilitását ellenőrizni; döntés 2.0.18 vs 2.0.20.
+5. A target Mosquitto jelszófájl-provisioninget a Buildroot által fordított brokerhez igazítani; a jelenlegi sima szöveges `felhasznalo:jelszo` formátum nem tekinthető kompatibilisnek az upstream Mosquitto password_file formátumával.
+6. A `hangd` package build/link parancsait és a szükséges staging függőségeket ténylegesen tesztelni.
+7. Konkrét diffet bemutatni a felhasználónak; Buildroot config, build script, package és overlay változtatás csak jóváhagyás után.
+
+Állapot: a Buildroot 2023.02.6 csomag-recepteket és a saját forrásokat olvastuk; teljes fordítás és csomagintegráció még nem történt. Sem a konfiguráció, sem a firmware build script, sem az external binárisok nem változtak.
