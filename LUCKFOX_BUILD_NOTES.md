@@ -935,3 +935,41 @@ Jóváhagyásra előkészítendő, de még nem módosított elemek:
 7. Külön export lépés a Buildroot target rootfsből a hét futtatható program `build/external-bin/` könyvtárba másolására.
 
 **Munkastátusz:** a vendor make-hívás lánca forráskódból ellenőrizve; a `BR2_EXTERNAL` környezeti változó átadásának megoldása megalapozott, de buildpróbával még nem igazolt. Egyetlen SDK-, Buildroot-, script- vagy csomagfájl sem módosult ebben a vizsgálatban.
+
+
+#### Mbed TLS recipe és minimp3 commit – pontosítás
+
+A Buildroot 2023.02.6 `package/mbedtls/mbedtls.mk` receptje:
+- Mbed TLS verzió: 2.28.5;
+- CMake alapú build;
+- staging telepítés engedélyezett;
+- a target konfigurációban a thread támogatást a Buildroot toolchain thread opciói alapján kapcsolja be.
+
+A `hangd` forrás a PSA Crypto API-t, valamint az Mbed TLS entropy, CTR-DRBG, SSL és X.509 API-jait használja. A 2.28.5 és a korábban használt 3.6.2 közötti teljes forráskompatibilitást nem bizonyítottuk. A következő helyes lépés a fordítási próba a 2.28.5 staging headerekkel; ha fordítási vagy futásidejű eltérés jelentkezik, rögzített 3.6.2 külső csomagot kell készíteni. A régi `external/sdk/mbed_arm/*.o` objektumok továbbra sem használhatók végleges build bemenetként.
+
+A `lieff/minimp3` repo `48e3a08` commitjának teljes SHA-ja:
+`48e3a085f0e1a99446b34614e1e7f17f09dc2e82`.
+
+A commitban a szükséges `minimp3.h` fájl létezik, és a fájl fejléce a CC0-1.0 public-domain dedication licencet jelöli. A hangd csomaghoz ezt a konkrét commitot kell rögzíteni; a teljes SHA ismert, de a Buildroot letöltési archívum checksumját még elő kell állítani/ellenőrizni.
+
+#### Mosquitto – upstream recept és telepítési eltérés
+
+A Buildroot 2023.02.6 `package/mosquitto/mosquitto.mk` receptjének részletes ellenőrzése:
+- 2.0.18 verzió;
+- `WITH_TLS=yes` csak akkor, ha `BR2_PACKAGE_OPENSSL=y`, egyébként `WITH_TLS=no`;
+- `WITH_CJSON` a Buildroot CJSON opciójától függ;
+- a broker a `src` könyvtár fordításával kerül be, ha `BR2_PACKAGE_MOSQUITTO_BROKER=y`;
+- a targeten a broker és a kliensek települnek;
+- a `mosquitto_passwd` segédprogramot a recept host eszközként fordítja, nem a target rootfsbe telepíti.
+
+**Fontos hitelesítési megjegyzés:** a `external/mosquitto/mosquitto.conf` jelenlegi kommentje azt állítja, hogy TLS nélkül a `password_file` sima `felhasznalo:jelszo` formátumú. Ez az upstream Mosquitto működésére nem helyes általános szabály: a TLS ki-/bekapcsolása nem teszi plaintext formátumúvá a `password_file` fájlt. Az upstream `mosquitto_passwd` által létrehozott hash-elt fájlformátummal kell számolni. A jelenlegi, eszközön használt egyedi bináris és jelszófájl tényleges viselkedését még nem vizsgáltuk, ezért a meglévő éles fájlt nem szabad automatikusan lecserélni; külön kompatibilitási próba és átállítási terv szükséges.
+
+**Init-script ütközés:** a Buildroot natív Mosquitto broker csomagja SysV init esetén `/etc/init.d/S50mosquitto` fájlt telepít. A projekt `external/mosquitto/S94mosquitto` szkriptje ezzel szemben a `/userdata/bin/mosquitto` binárist indítja, `/userdata/mosquitto/mosquitto.conf` konfigurációval, és saját újraindító felügyelőt futtat. A kettő változtatás nélküli együttes telepítése két brokerindítási kísérletet és portütközést okozhat. A végleges csomagolásnál egyetlen indítási útvonalat kell kiválasztani; a jelenlegi supervisor megtartása esetén a Buildroot `S50mosquitto` indítószkriptet ki kell váltani vagy el kell távolítani, és a bináris/config útvonalakat egységesíteni kell.
+
+#### Külső binárisok és rootfs – telepítési határ
+
+A jelenlegi telepítési dokumentáció szerint az alkalmazásbinárisok a `/userdata/bin` könyvtárba kerülnek, a hangd/Mosquitto konfigurációk és a két saját init script külön települ. Ez nem azonos a Buildroot szokásos `/usr/bin`, `/usr/sbin`, `/etc/init.d` telepítési helyeivel.
+
+A Buildroot package-ekből származó binárisok exportja ezért külön feladat: a hét programot a Buildroot target/staging kimenetéből a projekt `build/external-bin/` könyvtárába kell másolni, majd a meglévő Pico feltöltő/telepítő folyamatnak kell a megfelelő `/userdata/bin` helyre juttatnia. A rootfsbe telepített natív Mosquitto init script és a külső S94 supervisor ütközését a végleges tervben rendezni kell. Nem szabad automatikusan a jelenlegi `external/bin` fájlokat a rootfs overlaybe másolni.
+
+**Munkastátusz:** a Mosquitto, Mbed TLS és minimp3 forrás/recept eltérések pontosítása dokumentálva; forrásfájl, buildscript, Buildroot konfiguráció vagy telepítőszkript nem módosult.
