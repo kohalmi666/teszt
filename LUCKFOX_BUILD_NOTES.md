@@ -1189,3 +1189,8 @@ Módosítások a main ágon:
 - a scripts/test-external-packages.sh Git fájlmódja 100755 (futtatható).
 
 A változtatás GitHubon rögzített; a helyi gépen a git pull után a fájl végrehajtható bitjének ellenőrzése: stat -c '%A %a %n' scripts/test-external-packages.sh. A tényleges shell futás, Buildroot defconfig és csomagfordítás a felhasználó gépén még nem történt meg.
+
+
+### Első izolált Buildroot tesztfuttatás – 2026-12-08
+
+A felhasználó jelezte, hogy a javított `scripts/test-external-packages.sh` szkriptet lefuttatta. A futás teljes terminálkimenete és kilépési kódja még nem érkezett meg, ezért egyelőre nem tekinthető igazoltnak sem a Buildroot konfiguráció, sem a TinyALSA, minimp3 és hangd csomagok sikeres fordítása. A következő lépés a teljes kimenet kiértékelése; csak annak alapján frissíthető a tesztek státusza.
