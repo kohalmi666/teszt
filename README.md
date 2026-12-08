@@ -16,7 +16,7 @@ Az előző STC1000 reverse-engineering projekt fájljai kikerültek a `main` ág
 - Kernel: hardveres watchdog és a szükséges hangkimenet
 - Fejlesztés: C programok fordítása a panelen; natív GCC és kisebb alternatívák vizsgálata
 
-A kamera/video funkciók eltávolítása csak a függőségek ellenőrzése után történik. A hangkimenet fizikai megvalósítása még tisztázandó.
+A kamera/video funkciók eltávolítása csak a függőségek ellenőrzése után történik. A gyári hangútvonal azonosított: I²S0 + belső RV1103 ACODEC, a panel TP kimenetének gyári használata igazolt.
 
 ## Könyvtárak
 
@@ -36,7 +36,7 @@ cd teszt
 ./scripts/bootstrap-sdk.sh
 ```
 
-A script a hivatalos Luckfox SDK rögzített commitját tölti le a `work/luckfox-pico` könyvtárba, majd a repóban tárolt saját board- és Buildroot-konfigurációt helyezi be a munkapéldányba.
+A script a hivatalos Luckfox SDK rögzített commitját tölti le a `work/luckfox-pico` könyvtárba, majd bemásolja a saját board- és Buildroot-konfigurációt. Végül ellenőrzi és alkalmazza az I²C3 M1 / 400 kHz és watchdog kernel patcheket.
 
 A firmware buildelését csak a konfigurációk és a hardverfüggő beállítások ellenőrzése után indítsd. Részletek: [docs/BUILD.md](docs/BUILD.md).
 
