@@ -47,3 +47,10 @@ A 85 MB-os rootfs partíció szűkös. A natív GCC, Python és nagyobb fejleszt
 ## Forrásverzió
 
 A hivatalos SDK forrása és a rögzített commit: [docs/BUILD.md](docs/BUILD.md).
+
+
+## GitHub Actions build
+
+A `main` ágra történő push és a `main` felé nyitott pull request elindítja a teljes firmware buildet a GitHub Actions-ben. A futás Ubuntu 22.04 x86_64 környezetben a rögzített Luckfox SDK commitot tölti le, előkészíti a saját board/Buildroot konfigurációt, majd lefuttatja a `scripts/build-firmware.sh` teljes buildfolyamatot.
+
+A sikeres futás végén a GitHub Actions **Artifacts** részéből letölthetők az elkészült firmware image-ek és a hét frissen fordított külső program. A CI-futás fordítási ellenőrzés; fizikai panelen történő boot- és perifériatesztet nem végez.
