@@ -230,3 +230,32 @@ A pontos buszazonosítást ezek alapján kell elvégezni, nem pusztán az `i2c3`
 - Az upstream SDK commitja külön rögzített.
 - Konfigurációmódosítás előtt diffet és indoklást készítünk.
 - Minden mérés/build eredmény bekerül ebbe a fájlba.
+
+
+#### I²C3 runtime azonosítás – felhasználói mérés
+
+A gyári Buildroot rendszeren:
+```text
+i2c-3   rk3x-i2c   I2C adapter
+i2c-4   rk3x-i2c   I2C adapter
+```
+Az `i2c-3` OF-node feloldása:
+`/sys/firmware/devicetree/base/i2c@ff460000`.
+
+Az SDK rögzített commitjának `rv1106.dtsi` fájlja ezt a node-ot egyértelműen így definiálja:
+`i2c3: i2c@ff460000`, `reg = <0xff460000 0x1000>`, driver kompatibilitás: `rockchip,rv1106-i2c`.
+
+Következtetés: a gyári rendszer `i2c-3` adaptere valóban az SDK DTS szerinti `i2c3` hardveres vezérlő. A buszszámozási bizonytalanság megszűnt. Az eredeti eltérés továbbra is fennáll: a vizsgált Pico Plus board DTS `&i2c3` node-ja `disabled`, de a futó rendszerben aktív és regisztrált.
+
+Következő célzott runtime ellenőrzés:
+```sh
+for n in i2c@ff460000 i2c@ff470000; do
+  echo "=== $n ==="
+  if [ -f "/sys/firmware/devicetree/base/$n/status" ]; then
+    tr -d '\\000' < "/sys/firmware/devicetree/base/$n/status"; echo
+  else
+    echo "(status property absent)"
+  fi
+done
+```
+A hiányzó `status` property a device tree-ben alapértelmezés szerint engedélyezett állapotot jelent. A runtime státusz és pinctrl további vizsgálata segít kideríteni, hogy a futó DTB eltér-e a forrás-DTS-től, vagy a státusz a bootfolyamat során módosul.
