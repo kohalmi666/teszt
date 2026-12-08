@@ -67,3 +67,11 @@ A saját csomagok:
 A Mosquitto broker és a kliensek továbbra is a Buildroot natív csomagjából készülnek. A `BR2_PACKAGE_HANGD=y` opció a saját defconfigban bekapcsolja a hangd csomagot; annak függőségei automatikusan kiválasztják a TinyALSA és minimp3 csomagokat.
 
 **Ellenőrzési korlát:** a csomagok hozzáadása és a `BR2_EXTERNAL` átadása még nem jelenti azt, hogy a teljes SDK build sikeres. A következő lépés tiszta Buildroot konfigurációs próba, majd külön csomagfordítás. A Mbed TLS 2.28.5 API-kompatibilitása, a target linkelés és az eszközön való futás csak ezek után tekinthető igazoltnak.
+
+A teljes firmware build sikeres lefutása után a wrapper meghívja a `scripts/export-external-bin.sh` szkriptet is. Ez a Buildroot `output/target` könyvtárából ellenőrzi és a `build/external-bin/` könyvtárba másolja a hét programot. Ha külön szeretnéd újraexportálni őket, futtasd:
+
+```bash
+bash scripts/export-external-bin.sh
+```
+
+A szkript nem másolja át a régi `external/bin` binárisokat, és nem módosítja a telepített eszköz fájljait.
