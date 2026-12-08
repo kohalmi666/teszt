@@ -28,4 +28,7 @@ done
 export BR2_EXTERNAL="$EXTERNAL_DIR"
 
 cd "$SDK_DIR"
-exec ./build.sh all
+./build.sh all
+
+# A Buildroot target rootfsből külön előállítjuk a hét újrafordított binárist.
+"$ROOT_DIR/scripts/export-external-bin.sh"
