@@ -15,7 +15,7 @@ frequency here.
 diff --git a/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts b/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
 --- a/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
 +++ b/sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
-@@ -50,8 +50,8 @@
+@@ -73,8 +73,8 @@
  /* I2C3_M1 */
  &i2c3 {
 -	status = "disabled";
