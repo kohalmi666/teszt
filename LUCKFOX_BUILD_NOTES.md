@@ -1160,3 +1160,18 @@ A szkript a könyvtárat csak akkor tekinti kibontott Buildroot forrásfának, h
 A szkript helyesen nem törölte automatikusan a meglévő könyvtárat. A Buildroot konfiguráció és a csomagfordítás nem indult el.
 
 Következő lépés: a meglévő könyvtár, a tarball olvashatósága és a szabad tárhely csak olvasási műveletekkel ellenőrizendő. Alternatív megoldásként egy új, egyedi BR2_TEST_SOURCE és hozzá tartozó BR2_TEST_OUTPUT útvonal adható meg; így a hiányos könyvtár érintetlen marad.
+### Buildroot kibontási útvonal – a hiba oka azonosítva – 2026-12-08
+
+A felhasználó ellenőrzése alapján:
+- a Buildroot archívum (`buildroot-2023.02.6.tar.gz`) `tar -tzf` ellenőrzése sikeres, exit code 0;
+- az archívum mérete körülbelül 7,3 MiB;
+- a tesztforrás könyvtár 77 MiB;
+- a fájlrendszeren 2,8 GiB szabad hely áll rendelkezésre;
+- a kibontott Buildroot Makefile létezik, de egy szinttel beljebb: `buildroot-2023.02.6-external-test/buildroot-2023.02.6/Makefile`;
+- a teszt output könyvtár a külső tesztkönyvtárban külön megvan.
+
+A tesztszkript azért állt le, mert a `BR2_DIR` gyökérben keresi a Makefile-t, miközben az archívum kibontott tartalma a `buildroot-2023.02.6/` alkönyvtárba került. Az archívum sérülése és a tárhelyhiány a felhasználó által elvégzett ellenőrzések alapján nem valószínű; a konkrét kibontási könyvtárstruktúra viszont egyértelmű.
+
+Javasolt javítás: a tesztszkript ismerje fel a közvetlen és az egy szinttel mélyebb Buildroot forrásgyökeret, és az utóbbit használja `make -C` célként, miközben a külön `output` könyvtár maradjon a jelenlegi helyén. A már kibontott forrásfát nem kell törölni vagy újrakibontani. A javítás még nem került alkalmazásra; a következő lépés a szkript diffjének bemutatása és jóváhagyása.
+
+A Buildroot defconfig és a csomagfordítás még nem indult el.
