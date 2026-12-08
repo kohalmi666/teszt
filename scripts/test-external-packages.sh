@@ -54,9 +54,19 @@ fi
 mkdir -p "$OUT_DIR"
 export BR2_EXTERNAL="$EXTERNAL_DIR"
 
+# Az izolált Buildroot forrásfája egy szinttel mélyebben van,
+# mint a vendor SDK normál Buildroot könyvtára.
+if [[ "$(grep -c '^BR2_TOOLCHAIN_EXTERNAL_PATH=' "$DEFCONFIG")" -ne 1 ]]; then
+  echo "HIBA: a defconfigban nem található pontosan egy BR2_TOOLCHAIN_EXTERNAL_PATH sor." >&2
+  exit 1
+fi
+TEST_DEFCONFIG="$OUT_DIR/test_defconfig"
+sed 's|^BR2_TOOLCHAIN_EXTERNAL_PATH=.*|BR2_TOOLCHAIN_EXTERNAL_PATH="../../../../../tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf"|' \
+  "$DEFCONFIG" > "$TEST_DEFCONFIG"
+
 make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" \
   BR2_EXTERNAL="$BR2_EXTERNAL" \
-  BR2_DEFCONFIG="$DEFCONFIG" defconfig
+  BR2_DEFCONFIG="$TEST_DEFCONFIG" defconfig
 
 make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" \
   BR2_EXTERNAL="$BR2_EXTERNAL" olddefconfig
