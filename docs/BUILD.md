@@ -1,0 +1,51 @@
+# Build útmutató
+
+## Rögzített SDK
+
+- Upstream: https://github.com/LuckfoxTECH/luckfox-pico
+- Commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`
+- A commit a felhasználó által használt SDK `main` commitjával egyezik.
+- A vendor `build.sh` Buildroot útvonala: `sysdrv/source/buildroot/buildroot-2023.02.6`.
+
+A commit rögzítése azért fontos, hogy egy későbbi upstream `main` változás ne módosítsa észrevétlenül a buildkörnyezetet.
+
+## Előkészítés
+
+```bash
+git clone https://github.com/kohalmi666/teszt.git
+cd teszt
+./scripts/bootstrap-sdk.sh
+```
+
+A script nem töröl meglévő könyvtárat. Ha a `work/luckfox-pico` már létezik, leáll.
+
+## Build
+
+A jelenlegi script a vendor `./build.sh all` folyamatot indítja el:
+
+```bash
+./scripts/build-firmware.sh
+```
+
+A build előtt még ellenőrizni kell:
+- a Buildroot forrás tényleges letöltését/előállítását az SDK-ban;
+- a board configból generált környezeti változókat;
+- a rootfs méretet;
+- az audio és watchdog eszközfát;
+- a szükséges csomagok konfigurációját.
+
+## Javasolt fejlesztési sorrend
+
+1. SDK bootstrap és vendor alap build ellenőrzése.
+2. Buildroot forrás és config betöltésének ellenőrzése.
+3. Mosquitto és MC csomagopciók hozzáadása.
+4. Ethernet és SSH ellenőrzése.
+5. Watchdog DTS, driver és userspace teszt.
+6. Audio útvonal azonosítása és tesztelése.
+7. Natív C fejlesztői környezet méretvizsgálata.
+8. Kamera/video függőségek áttekintése és eltávolítása, ha biztonságos.
+9. Rootfs méret optimalizálás, image build és boot teszt.
+
+## Tárhely
+
+A board config 85 MB rootfs partíciót határoz meg. A build végén ellenőrizni kell az UBIFS image méretét és a ténylegesen foglalt rootfs méretet. A natív GCC teljes csomagját nem tekintjük garantáltan elférőnek.
