@@ -843,3 +843,95 @@ A `BR2_EXTERNAL` útvonalat a vendor build teljes hívási láncán át kell jut
 7. Konkrét diffet bemutatni a felhasználónak; Buildroot config, build script, package és overlay változtatás csak jóváhagyás után.
 
 Állapot: a Buildroot 2023.02.6 csomag-recepteket és a saját forrásokat olvastuk; teljes fordítás és csomagintegráció még nem történt. Sem a konfiguráció, sem a firmware build script, sem az external binárisok nem változtak.
+
+
+### Vendor Buildroot-hívás és BR2_EXTERNAL átadás – 2026-12-08
+
+A rögzített upstream SDK commitban (`824b817f889c2cbff1d48fcdb18ab494a68f69d1`) a Buildroot hívási láncát végigkövettük.
+
+Érintett fájlok:
+- `project/build.sh`
+- `sysdrv/Makefile`
+- a Buildroot 2023.02.6 `Makefile`
+
+A tényleges lánc:
+1. Az SDK `build.sh all` a `project/build.sh` buildfolyamatát futtatja.
+2. A `project/build.sh` `build_rootfs()` függvénye a `make rootfs -C ${SDK_SYSDRV_DIR}` parancsot hívja.
+3. A `sysdrv/Makefile` `rootfs` célja a kiválasztott Buildroot rootfs buildcélját futtatja; a Pico Plus Buildroot beállításnál ez a `buildroot` cél.
+4. A `sysdrv/Makefile` `buildroot` szabálya szükség esetén kibontja a `sysdrv/tools/board/buildroot/buildroot-2023.02.6.tar.gz` archívumot, majd egymás után három Buildroot make parancsot futtat:
+   - `make ... luckfox_pico_defconfig`
+   - `make ... source`
+   - `make ...` (teljes build)
+5. A végén a Buildroot `output/images/rootfs.tar` tartalmát a vendor rootfs kimeneti könyvtárába bontja ki.
+
+A `sysdrv/Makefile` nem törli, nem írja felül és nem tiltja le a `BR2_EXTERNAL` változót. A `project/build.sh` általános `RK_*` környezeti változókat tisztítja/kezeli, de a `BR2_EXTERNAL` változót nem távolítja el.
+
+A Buildroot 2023.02.6 saját Makefile-ja a `BR2_EXTERNAL` make változót használja, és az első konfigurációs híváskor létrehozza a Buildroot könyvtárban a `.br2-external.mk` állapotfájlt. A Buildroot dokumentáció szerint a változó átadható bármelyik Buildroot make hívásnak; az útvonal automatikusan rögzül a Buildroot kimeneti/forrás állapotfájljában a további hívásokhoz.
+
+**Következtetés:** jelenlegi SDK-hívási láncban várhatóan elegendő a saját `build-firmware.sh` scriptből abszolút útvonallal exportálni a `BR2_EXTERNAL` változót az SDK `build.sh all` meghívása előtt. A három egymást követő Buildroot make hívás az örökölt környezeti változót megkapja. Ez tisztább és kisebb beavatkozás, mint a vendor `sysdrv/Makefile` módosítása.
+
+Ezt a viselkedést még izolált, minimális próba-builddel kell igazolni. A teljes firmware build és a csomagok tényleges fordítása továbbra sem történt meg.
+
+#### Javasolt BR2_EXTERNAL fa
+
+A repo gyökerében létrehozandó külső Buildroot fa:
+
+```text
+buildroot-external/
+├── external.desc
+├── Config.in
+├── external.mk
+└── package/
+    ├── tinyalsa-custom/
+    │   ├── Config.in
+    │   └── tinyalsa-custom.mk
+    ├── minimp3/
+    │   ├── Config.in
+    │   └── minimp3.mk
+    └── hangd/
+        ├── Config.in
+        └── hangd.mk
+```
+
+A `build-firmware.sh` javasolt bekötése (még nem alkalmazott diff):
+
+```diff
+ cd "$SDK_DIR"
++export BR2_EXTERNAL="$ROOT_DIR/buildroot-external"
+ exec ./build.sh all
+```
+
+A külső fa `external.desc` fájljában egy stabil, ASCII azonosítót kell használni; a `Config.in` a saját csomagok Kconfig fájljait source-olja, az `external.mk` pedig betölti a csomagok make receptjeit. A csomagok a Buildroot target toolchainjét és staging sysrootját használják, nem külön toolchaint.
+
+#### TinyALSA pontos forráscommit ellenőrzése
+
+A `tinyalsa/tinyalsa` repositoryban a korábban rögzített rövid commit azonosító teljes SHA-ja:
+`a7cd26a17fe2add2ff38d2f281ed0b919187a068`.
+
+A commit 2026-10-23-i, üzenete: `tinycap: Support WoV PCM capture`.
+
+A commitban ellenőrzött Meson fájlok:
+- `meson.build`: a TinyALSA könyvtár fordítása mellett a `utils` opció bekapcsolásakor belép a `utils/` alkönyvtárba;
+- `meson_options.txt`: létezik a `utils` feature opció;
+- `utils/meson.build`: a négy segédprogramot építi: `tinyplay`, `tinycap`, `tinymix`, `tinypcminfo`.
+
+A mi igényünk a négy eszközből háromra terjed ki: `tinyplay`, `tinymix`, `tinypcminfo`. A `tinycap` opcionálisan szintén telepíthető, de nem része a jelenlegi hét bináris listának. A pontos commit tehát tartalmazza a szükséges eszközöket, és a Buildroot saját Meson infrastruktúrájával külső csomagként építhető. A csomag receptjében explicit `-Dutils=enabled` beállítás szükséges; a forrásletöltés/hash és a tényleges target fordítás még hátravan.
+
+#### Mosquitto verziódöntés
+
+A meglévő Buildroot 2023.02.6 natív Mosquitto receptje a korábbi ellenőrzés szerint 2.0.18-at épít. A meglévő `external/bin` Mosquitto 2.0.20-as.
+
+Első körben a Buildroot natív csomagjának használata javasolt, mert egyetlen forrásbuildből adja a brokert és a `mosquitto_pub/sub` klienseket, és kezeli a target függőségeket. A 2.0.18 és 2.0.20 közötti eltérés tudatosan dokumentálandó; ha a hangrendszer vagy más kliens működése miatt szükséges a pontos 2.0.20, akkor külön, verziórögzített külső csomag vagy ellenőrzött Buildroot receptfrissítés kell. A döntés és a funkcionális kompatibilitás még nyitott.
+
+#### A következő buildbekötési diff tartalma
+
+Jóváhagyásra előkészítendő, de még nem módosított elemek:
+1. `build-firmware.sh`: abszolút `BR2_EXTERNAL` útvonal exportja, a külső fa létezésének és kötelező fájljainak ellenőrzése.
+2. `buildroot-external/`: `external.desc`, `Config.in`, `external.mk`.
+3. Saját TinyALSA csomag a rögzített `a7cd26a17fe2add2ff38d2f281ed0b919187a068` commitból, Meson utils engedélyezéssel.
+4. Saját minimp3 header csomag vagy ellenőrzött forrásletöltési lépés a rögzített `48e3a08` commitból, checksum-ellenőrzéssel.
+5. Saját `hangd` csomag a jelenlegi `external/hangd` forrásból.
+6. Mosquitto első körben a Buildroot natív 2.0.18 receptjéből, broker + pub/sub engedélyezéssel.
+7. Külön export lépés a Buildroot target rootfsből a hét futtatható program `build/external-bin/` könyvtárba másolására.
+
+**Munkastátusz:** a vendor make-hívás lánca forráskódból ellenőrizve; a `BR2_EXTERNAL` környezeti változó átadásának megoldása megalapozott, de buildpróbával még nem igazolt. Egyetlen SDK-, Buildroot-, script- vagy csomagfájl sem módosult ebben a vizsgálatban.
