@@ -1271,3 +1271,19 @@ Következő célzott diagnosztika:
 - a Buildroot `.config`-ban rögzített BR2_EXTERNAL érték;
 - a valódi Buildroot Makefile adatbázisából (`make -qp`) a `tinyalsa-custom`, `minimp3`, `hangd` célok megléte.
 A buildet nem szabad újraindítani vagy az outputot törölni a célregisztráció ellenőrzése előtt.
+
+
+### BR2_EXTERNAL és csomagcélok igazolva – 2026-12-08
+
+A felhasználó által futtatott Buildroot diagnosztika eredménye:
+- `output/.br2-external.mk` betölti a `TESZT` külső fát.
+- A generált konfiguráció a `/root/pico2/teszt/buildroot-external` útvonalat használja, és az `external.mk` fájlt is felsorolja.
+- A konfigurációban `BR2_PACKAGE_TINYALSA_CUSTOM=y`, `BR2_PACKAGE_MINIMP3=y`, `BR2_PACKAGE_HANGD=y`.
+- A valódi Buildroot Makefile adatbázisában mindhárom cél létezik:
+  - `tinyalsa-custom`
+  - `minimp3`
+  - `hangd`
+
+Következtetés: a BR2_EXTERNAL betöltése és a saját csomagcélok regisztrációja igazolt. A korábbi grep az output wrapper Makefile-ján ezért volt félrevezető. A csomagok tényleges fordítása továbbra sincs igazolva; a következő lépés egyetlen csomag, a `tinyalsa-custom` célzott dry-run/fordítási naplózása.
+
+Útvonal-ellenőrzés még szükséges: a Buildroot által rögzített `/root/pico2/teszt/buildroot-external` és a repo/SDK által használt `/projekt/teszt/buildroot-external` kanonikus útvonalának összevetése. A felhasználó többször megszakította a `make -qp` futását Ctrl-C-vel, de végül a célok kimenete megjelent; a lekérdezés nem módosította a csomagforrásokat.
