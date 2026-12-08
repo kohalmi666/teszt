@@ -387,3 +387,24 @@ A ténylegesen betöltött runtime DT tulajdonságok numerikus ellenőrzésére 
 od -An -tu4 /sys/firmware/devicetree/base/i2c@ff460000/clock-frequency
 ```
 A device tree property big-endian cellként van tárolva, ezért a host byte order szerinti od kimenet értelmezésénél endianitásra figyelni kell; biztosabb megoldás a dtc/dtc -I fs dekódolás, ha elérhető. A cfg 400000 értéke már ismert, de ez a lekérdezés külön ellenőrizné a runtime DT értékét.
+
+#### Jóváhagyott I²C3 M1 kernel patch elkészült – 2026-12-08
+
+A felhasználó jóváhagyta az I²C3 M1 400 kHz-es beállítását és a bootstrap automatizálását. A módosítások a main ágon elkészültek:
+- Új patch: patches/kernel/0001-rv1103-pico-plus-enable-i2c3-m1-400khz.patch
+- Bootstrap módosítás: scripts/bootstrap-sdk.sh a patch meglétét ellenőrzi, majd git apply --check után alkalmazza.
+- Patch dokumentáció: patches/README.md frissítve.
+
+A patch a rögzített upstream DTS-ben a következő módosítást végzi:
+- I²C3 status: disabled → okay;
+- clock-frequency: 100000 → 400000.
+
+A pinmux nem változik: a közös IPC DTS-ben már i2c3m1_xfer van hozzárendelve (M1, SDA GPIO1_D2, SCL GPIO1_D3). I²C0 és I²C4 változatlan.
+
+Commitok:
+- 9c534e4145c06fe3572abd10cb1a116eb2bdc3be – patch létrehozása;
+- da8e63fe701600d2528b5010d9d28ce61893131c – bootstrap automatizálás;
+- 1a9b9c7d362c0353c9b738a39194cae6a1fb056e – patch hunk sorszámának igazítása a rögzített upstream forráshoz (I²C3 blokk 73. sor);
+- 0959206f19e1a659e0ec9e4334b9eb0662ab9f30 – patch dokumentáció.
+
+Fontos validációs státusz: a GitHubon a fájlok commitolva vannak, de a patch tényleges git apply --check és git apply futtatása a felhasználó helyi SDK-ján még nem történt meg. A bootstrap következő futtatása ezt automatikusan elvégzi. Build vagy target teszt még nem történt.
