@@ -22,7 +22,7 @@ A rögzített upstream DTS láncban az `rv1106.dtsi` definiálja a watchdogot:
 - IRQ: GIC SPI 46;
 - alapértelmezett státusz: `disabled`.
 
-A Pico Plus board DTS-ben nem találtunk `&wdt` felülírást, és az EVB DTS sem engedélyezi külön. Következésképpen a kernel driver engedélyezése önmagában nem elég: a jelenlegi saját DTS patch mellé külön `&wdt { status = "okay"; };` beállítás szükséges lehet. Ezt még nem adtuk hozzá; a bővítés jóváhagyásra vár.
+A Pico Plus board DTS-ben nem volt `&wdt` felülírás, ezért a driver engedélyezése önmagában nem volt elég. A felhasználó jóváhagyásával elkészült a `0002-rv1103-pico-plus-enable-watchdog.patch`, amely a board DTS-ben `&wdt { status = "okay"; };` beállítást ad hozzá. A bootstrap ezt az I²C3 patch-csel együtt ellenőrzi és alkalmazza.
 
 Build után ellenőrizni kell:
 - a kernel boot logot;
@@ -69,6 +69,6 @@ A saját firmware-ben szükséges az I²C3 engedélyezése, `CONFIG_I2C`, `CONFI
 
 ## Kötelezően tisztázandó
 
-- A watchdog engedélyezésének jóváhagyása és a `/dev/watchdog` runtime teszt.
+- A watchdog patch alkalmazásának/buildjének ellenőrzése és a `/dev/watchdog` runtime teszt.
 - A TP hangkimenet pontos fizikai jelének és szintjének ellenőrzése.
 - A saját firmware bootja után az I²C3 adapter sorszámának, DT értékének és tényleges buszsebességének ellenőrzése.
