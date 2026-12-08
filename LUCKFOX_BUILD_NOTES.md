@@ -1461,3 +1461,24 @@ A következő lépés még nem a konfiguráció újragenerálása. Előbb read-o
 4. hogy a tesztelőszkript melyik parancs vagy megszakítás után hagyhatta a .config fájlt 0 bájtosan.
 
 Ne futtassunk `defconfig`, `olddefconfig`, package reinstall/rebuild, clean vagy teljes build célokat, és ne töröljük az outputot, amíg a .config kiürülésének oka nem tisztázott. A javítási tervet és diffet külön jóváhagyásra kell bemutatni.
+
+
+### Izolált Buildroot .config anomália – a teszt-defconfig és BR2_EXTERNAL épek – 2026-12-08
+
+A felhasználó további read-only vizsgálata:
+
+- A helyi `scripts/test-external-packages.sh` releváns részei szerint:
+  - ha az outputban már létezik `.config`, a szkript leáll (47. sor környéke);
+  - a szkript exportálja/beadja a `BR2_EXTERNAL` útvonalat;
+  - a `test_defconfig` fájlt az eredeti defconfigból állítja elő;
+  - `defconfig`, majd `olddefconfig` futtatásával generálja a konfigurációt;
+  - a csomagcélokat külön make hívásokkal indítja.
+- Az output `test_defconfig` fájlja 2255 bájtos, 2026-12-08 10:49:22 időbélyeggel, és tartalmazza a teszt Buildroot forrásmélységéhez javított, ötszintű toolchain relatív útvonalat.
+- Az output `.config` fájlja 0 bájtos, időbélyege 2026-12-08 10:59:54.
+- Az output `.br2-external.mk` fájlja 457 bájtos, 11:03-as időbélyeggel; a `TESZT` external fát és a `/projekt/teszt/buildroot-external` útvonalat helyesen regisztrálja.
+- Az output wrapper Makefile a tényleges Buildroot forrásfára mutat, a wrapper önmagában normálisan delegálja a célokat a forrás Makefile-nak.
+
+Következtetés:
+A teszt-defconfig és a BR2_EXTERNAL regisztráció megvan. A .config 0 bájtos állapota a teszt-konfiguráció generálása után, később keletkezett; a pontos kiváltó parancs/művelet nem ismert. A szkript meglévő .config esetén történő védelmi leállása miatt a jelenlegi outputot nem szabad a tesztelőszkripttel újraindítani vagy felülírni.
+
+Következő lépés: kizárólag read-only módon ellenőrizni a szkript teljes 35–90. sorát, a fájlok pontos időbélyegét, és ha rendelkezésre áll, a shell history 10:49–11:03 közötti releváns parancsait. Ne futtassunk defconfig/olddefconfig, reinstall/rebuild, clean vagy build célokat, és ne írjuk a .config fájlt. A helyreállítás előtt azonosítani kell, mi ürítette ki a konfigurációt; szükség esetén külön, új output könyvtár használata lehet a biztonságos út, de erről előbb tervet kell bemutatni.
