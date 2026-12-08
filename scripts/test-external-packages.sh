@@ -3,18 +3,32 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SDK_DIR="${SDK_DIR:-${ROOT_DIR}/work/luckfox-pico}"
-BR2_DIR="${BR2_DIR:-${SDK_DIR}/sysdrv/source/buildroot/buildroot-2023.02.6}"
-DEFCONFIG="${DEFCONFIG:-${SDK_DIR}/sysdrv/tools/board/buildroot/luckfox_pico_defconfig}"
+SDK_SYSDRV="$SDK_DIR/sysdrv"
+BR2_ARCHIVE="$SDK_SYSDRV/tools/board/buildroot/buildroot-2023.02.6.tar.gz"
+TOOLCHAIN_GCC="$SDK_SYSDRV/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-gcc"
+BR2_PARENT="$SDK_SYSDRV/source/buildroot"
+BR2_DIR="${BR2_TEST_SOURCE:-${BR2_PARENT}/buildroot-2023.02.6-external-test}"
+DEFCONFIG="${DEFCONFIG:-${ROOT_DIR}/config/buildroot/luckfox_pico_defconfig}"
 EXTERNAL_DIR="$ROOT_DIR/buildroot-external"
-OUT_DIR="${BR2_TEST_OUTPUT:-${BR2_DIR}/output-external-test}"
+OUT_DIR="${BR2_TEST_OUTPUT:-${BR2_DIR}/output}"
 
-for path in "$SDK_DIR/build.sh" "$BR2_DIR/Makefile" "$DEFCONFIG" \
+for path in "$SDK_DIR/build.sh" "$BR2_ARCHIVE" "$TOOLCHAIN_GCC" "$DEFCONFIG" \
             "$EXTERNAL_DIR/external.desc" "$EXTERNAL_DIR/Config.in" "$EXTERNAL_DIR/external.mk"; do
   if [[ ! -e "$path" ]]; then
     echo "HIBA: hiányzó szükséges fájl: $path" >&2
     exit 1
   fi
 done
+
+if [[ ! -f "$BR2_DIR/Makefile" ]]; then
+  if [[ -e "$BR2_DIR" ]]; then
+    echo "HIBA: a Buildroot tesztforrás könyvtár már létezik, de hiányos: $BR2_DIR" >&2
+    echo "Biztonsági okból nem törlöm és nem bontom ki újra." >&2
+    exit 1
+  fi
+  mkdir -p "$BR2_DIR"
+  tar -xzf "$BR2_ARCHIVE" --strip-components=1 -C "$BR2_DIR"
+fi
 
 if [[ -e "$OUT_DIR/.config" ]]; then
   echo "HIBA: a teszt Buildroot output már konfigurálva van: $OUT_DIR" >&2
