@@ -973,3 +973,114 @@ A jelenlegi telepítési dokumentáció szerint az alkalmazásbinárisok a `/use
 A Buildroot package-ekből származó binárisok exportja ezért külön feladat: a hét programot a Buildroot target/staging kimenetéből a projekt `build/external-bin/` könyvtárába kell másolni, majd a meglévő Pico feltöltő/telepítő folyamatnak kell a megfelelő `/userdata/bin` helyre juttatnia. A rootfsbe telepített natív Mosquitto init script és a külső S94 supervisor ütközését a végleges tervben rendezni kell. Nem szabad automatikusan a jelenlegi `external/bin` fájlokat a rootfs overlaybe másolni.
 
 **Munkastátusz:** a Mosquitto, Mbed TLS és minimp3 forrás/recept eltérések pontosítása dokumentálva; forrásfájl, buildscript, Buildroot konfiguráció vagy telepítőszkript nem módosult.
+
+
+## BR2_EXTERNAL és külső programok forrásbuildje – megvalósítási állapot 2026-12-08
+
+A felhasználó jóváhagyta a saját Buildroot external tree és a build-wrapper bekötését. A módosítások a `main` ágon elkészültek.
+
+### Elkészült fájlok
+
+```text
+buildroot-external/
+├── external.desc
+├── Config.in
+├── external.mk
+└── package/
+    ├── tinyalsa-custom/
+    │   ├── Config.in
+    │   └── tinyalsa-custom.mk
+    ├── minimp3/
+    │   ├── Config.in
+    │   └── minimp3.mk
+    └── hangd/
+        ├── Config.in
+        └── hangd.mk
+```
+
+- External tree neve: `TESZT`; a Buildroot által generált make változó: `BR2_EXTERNAL_TESZT_PATH`.
+- `external.mk` betölti a saját csomagok make receptjeit.
+- `Config.in` betölti a három saját csomag Kconfig definícióját.
+
+### Build script bekötése
+
+A `scripts/build-firmware.sh`:
+1. ellenőrzi az SDK buildscriptet és a board configot;
+2. ellenőrzi az external tree három kötelező fájlját;
+3. abszolút útvonallal exportálja a `BR2_EXTERNAL` változót;
+4. futtatja a vendor `./build.sh all` folyamatot;
+5. sikeres firmware build után meghívja a bináris exportáló szkriptet.
+
+A vendor buildlánc a Buildroot defconfig, source és teljes build hívásai között örökíti a környezeti változót. A Buildroot első konfigurációs hívásakor rögzíti a külső fa útvonalát. Ez a bekötés forráskód alapján megalapozott; tiszta SDK-ban végzett Buildroot-konfigurációs próba még nem történt.
+
+### Saját csomagok
+
+**tinyalsa-custom**
+- Git forrás: `https://github.com/tinyalsa/tinyalsa.git`
+- rögzített commit: `a7cd26a17fe2add2ff38d2f281ed0b919187a068`
+- Buildroot Meson package.
+- `-Dutils=enabled`, docs és examples tiltva.
+- staging és target telepítés.
+- A forrás Meson buildje négy utilt tartalmazhat: tinyplay, tinycap, tinymix, tinypcminfo. Az export jelenleg a három kért eszközt veszi át; tinycap nem része a hét binárisnak.
+
+**minimp3**
+- Git forrás: `https://github.com/lieff/minimp3.git`
+- rögzített commit: `48e3a085f0e1a99446b34614e1e7f17f09dc2e82`
+- header-only generic package.
+- A `minimp3.h` a staging sysroot `usr/include` könyvtárába kerül; target binárist nem készít.
+
+**hangd**
+- helyi forrás: `external/hangd` (Buildroot local site method).
+- verzió: 0.5.1.
+- függőségek: tinyalsa-custom, minimp3, mbedtls.
+- target compilerrel fordít, linkeli a tinyalsa, mbedtls, mbedx509, mbedcrypto, pthread és libm könyvtárakat.
+- target telepítési út: `/usr/bin/hangd`.
+- A projekt forrásfájában nincs licencfájl; a recept ezt nem állítja MIT-nek, licencadatként Unknown szerepel.
+
+A saját defconfigba bekerült: `BR2_PACKAGE_HANGD=y`. A Kconfig függőségei kiválasztják a TinyALSA, minimp3 és Mbed TLS csomagokat. A Buildroot natív Mosquitto 2.0.18 broker + kliens opciói változatlanul engedélyezettek.
+
+### Bináris export
+
+Új szkript: `scripts/export-external-bin.sh`.
+
+Forrása a Buildroot `output/target` könyvtára:
+`sysdrv/source/buildroot/buildroot-2023.02.6/output/target`.
+
+A szkript előbb ellenőrzi mind a hét végrehajtható állomány meglétét, és csak utána másolja őket a `build/external-bin/` könyvtárba:
+- hangd
+- mosquitto
+- mosquitto_pub
+- mosquitto_sub
+- tinyplay
+- tinymix
+- tinypcminfo
+
+A `VERZIOK.txt` rögzíti a Buildroot, SDK, toolchain és upstream forrásverziókat. A régi `external/bin` fájlok nem bemenetek, nem íródnak felül. A CA bundle és WAV tesztfájl nem fordítási eredmény.
+
+### Előzetes ellenőrzés
+
+- A két shell szkript szintaxisa `bash -n` ellenőrzéssel sikeres.
+- A Buildroot 2023.02.6 TinyALSA receptje megerősíti, hogy a natív csomag alapértelmezésben `-Dutils=disabled`; a saját csomag ezt bekapcsolja.
+- A Buildroot Mbed TLS Config.in-ben a `BR2_PACKAGE_MBEDTLS` opció létezik, nincs további Kconfig-függősége.
+- A Buildroot Mosquitto recept a broker binárist `/usr/sbin`, a klienseket `/usr/bin` alá telepíti.
+- Teljes Buildroot konfigurációs próba, csomagfordítás, firmware build és hardveres teszt még nem történt.
+
+### Nyitott integrációs kockázatok
+
+1. **Mosquitto init-script ütközés:** a Buildroot csomag `/etc/init.d/S50mosquitto` fájlt telepít, míg a külső alkalmazáscsomag jelenlegi supervisorja `S94mosquitto` néven indítja a `/userdata/bin/mosquitto` programot. A két útvonal változtatás nélküli együttes használata portütközést okozhat. Még nincs kiválasztva, melyik init útvonal maradjon; a rootfs build előtt ezt rendezni kell.
+2. **Mosquitto password_file:** a TLS nélküli build nem jelenti azt, hogy a password_file plaintext lehet. A jelenlegi userdata jelszófájl tényleges kompatibilitását tesztelni kell, és hash-elt fájlra átállás előtt mentés/rollback kell.
+3. **Mbed TLS API:** a hangd eredetileg 3.6.2-vel készült, a Buildroot 2.28.5-öt ad. A fordítási kompatibilitás ismeretlen, ezt a csomag build fogja eldönteni.
+4. **Buildroot kimeneti útvonal:** az export szkript a vendor SDK szokásos Buildroot `output/target` útvonalát használja; ezt az első teljes build után ellenőrizni kell.
+5. **Rootfs méret:** a hangd, TinyALSA, Mosquitto és függőségeik méretét az UBIFS image-ben mérni kell.
+
+### Releváns commitok
+
+- `b890b98` – external.desc
+- `077f592` – external.mk
+- `22fda0e` – TinyALSA package
+- `955ec94` – minimp3 package
+- `e3f09c6` – hangd package
+- `72a4cce` – BR2_EXTERNAL export a build wrapperben
+- `bcfe361` – hangd engedélyezése a defconfigban
+- `55575c6` – külső bináris export szkript
+- `08e3cd6` / `7d97797` – export lépés integrálása a firmware build wrapperbe
