@@ -1120,3 +1120,14 @@ A `scripts/test-external-packages.sh` most már nem használja és nem módosít
 A tesztszkript ehelyett a SDK-ban található eredeti Buildroot tarballból külön forrásfát készít: `sysdrv/source/buildroot/buildroot-2023.02.6-external-test`, külön `output` könyvtárral. A repo saját defconfigját használja, és ellenőrzi a külső toolchain GCC binárisát. Így a konfigurációs és csomagfordítási próba nem írja felül a vendor Buildroot forrást vagy annak korábbi outputját.
 
 A szkriptet továbbra is a felhasználó gépén kell futtatni, mert a rögzített SDK és ARM toolchain nem áll rendelkezésre ebben a futtatókörnyezetben. Eddigi státusz: a szkript elkészült, a tényleges `defconfig` és csomagbuild még nem futott.
+
+
+### Felhasználói bootstrap eredmény – 2026-12-08
+
+A felhasználó lefuttatta a `./scripts/bootstrap-sdk.sh` szkriptet a `/projekt/teszt` projektgyökérből. A futás sikeres volt:
+- az SDK klónozása a `/projekt/teszt/work/luckfox-pico` útvonalra befejeződött;
+- a checkout a rögzített `824b817f889c2cbff1d48fcdb18ab494a68f69d1` commiton áll;
+- a `0001-rv1103-pico-plus-enable-i2c3-m1-400khz.patch` és `0002-rv1103-pico-plus-enable-watchdog.patch` patch-ek alkalmazása sikeres;
+- a saját board config és Buildroot defconfig bemásolása sikeres.
+
+Ez a bootstrap lépést igazolja, nem a Buildroot konfigurációt, csomagfordítást, teljes firmware buildet vagy hardveres működést. Következő lépés az izolált külső csomagteszt futtatása: `SDK_DIR=/projekt/teszt/work/luckfox-pico bash scripts/test-external-packages.sh` a projekt gyökeréből.
