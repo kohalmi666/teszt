@@ -1730,3 +1730,63 @@ A sikeres végállapot a tool kimenetében: `Upgrade firmware ok.`.
 
 Az elkészült `update.img` SHA256:
 `26c70c0566748061202a780dbf90a350464aedf2001a2bd8f751d78484eb475f`.
+
+
+## Végleges fordítási és telepítési leírás – 2026-12-08
+
+A felhasználó kérésére külön, részletes dokumentáció készült mindkét telepítési platformra, valamint a reprodukálható teljes fordításra. Minden dokumentáció a `main` ágra került commitolásra.
+
+### Új telepítési dokumentum – Windows és Linux
+
+Fájl: `docs/INSTALL.md`  
+Commit: `b2078a3649916c85fbb780c1c49be72c863d0071`
+
+Tartalom:
+- az Actions artifact letöltése és kibontása;
+- a megfelelő `work/luckfox-pico/output/image/update.img` kiválasztása;
+- az aktuális image SHA-256 hash ellenőrzése;
+- Windows 10/11: RK Driver Assistant, SocToolKit v1.98, BOOT + USB flash mód, Firmware / Upgrade;
+- Linux: Ubuntu 22.04 x86_64, upgrade_tool v2.17 telepítése és `upgrade_tool uf update.img`;
+- első indítás, hardveres ellenőrzések és hibaelhárítás;
+- figyelmeztetés az adatok mentésére és a teljes firmware frissítésére.
+
+A Windows eljárás a Luckfox Pico Plus hivatalos Flash Image oldalát követi. A vendor leírása SocToolKit platformként RV1106-ot ír elő; a fizikai panel és a projekt célja továbbra is RV1103 Pico Plus. A Linux eljárás a vendor által dokumentált Ubuntu 22.04 x86_64 + upgrade_tool folyamat.
+
+Hivatalos források:
+- https://wiki.luckfox.com/Luckfox-Pico-Plus-Mini/Flash-image/
+- https://files.luckfox.com/wiki/Luckfox-Pico/Software/SocToolKit_v1.98_20240705_01_win.zip
+- https://wiki.luckfox.com/assets/files/upgrade_tool_v2.17-bfd48dcdba9fd8013872ca2abff19a8d.zip
+
+### Teljes fordítási útmutató
+
+Fájl: `docs/BUILD.md`  
+Commit: `7efd63f77111472042b897563853885e1a5dee25`
+
+Tartalom:
+- Ubuntu 22.04 x86_64 host és a CI-vel egyező apt függőségek;
+- tiszta `main` klónozás;
+- `scripts/bootstrap-sdk.sh` működése, rögzített SDK commit, board symlink, defconfig és kernel patchek;
+- `scripts/build-firmware.sh` és a teljes vendor `./build.sh all` folyamat;
+- a három saját Buildroot-csomag fordításának helye a buildfolyamatban;
+- kimeneti könyvtárak, image-ek, programok és GitHub Actions artifact;
+- sikeres CI futás commitja, méretek és SHA-256;
+- igazolt és hardveres próbát még igénylő funkciók.
+
+### README frissítés
+
+A főoldal rövid, végrehajtható clone/bootstrap/build parancsokat, valamint a telepítési és fordítási útmutatókra mutató linkeket kapott.
+- első README dokumentációs commit: `1c2f80d75d761331306d0209e7d02287cb6c2cfe`
+- linkek végső egyszerűsítése: `008fa366ec29355b36bd20a789fec608c71000a0`
+
+### Artifact ZIP ellenőrzése
+
+A letöltött `luckfox-pico-plus-firmware.zip` archívum tartalmát helyben is listáztuk:
+- 9 firmware/image bináris: `update.img`, `rootfs.img`, `oem.img`, `userdata.img`, `boot.img`, `uboot.img`, `idblock.img`, `env.img`, `download.bin`;
+- `BUILD_MANIFEST.txt`;
+- 7 program: `hangd`, `mosquitto`, `mosquitto_pub`, `mosquitto_sub`, `tinyplay`, `tinymix`, `tinypcminfo`;
+- `VERZIOK.txt`.
+
+Az artifactban szereplő 17 SHA-256 bejegyzés egyezik az archívumban levő fájlok újraszámolt hash-eivel. A teljes `update.img` hash:
+`26c70c0566748061202a780dbf90a350464aedf2001a2bd8f751d78484eb475f`.
+
+A jelenlegi dokumentáció nem állítja, hogy a fizikai panelre már felírtuk a firmware-t; ez a telepítési lépés és az első boot/perifériateszt továbbra is a felhasználó hardverén végzendő.
