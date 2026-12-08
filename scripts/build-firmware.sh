@@ -31,4 +31,4 @@ cd "$SDK_DIR"
 ./build.sh all
 
 # A Buildroot target rootfsből külön előállítjuk a hét újrafordított binárist.
-"$ROOT_DIR/scripts/export-external-bin.sh"
+bash "$ROOT_DIR/scripts/export-external-bin.sh"
