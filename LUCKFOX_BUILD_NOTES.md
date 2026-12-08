@@ -192,13 +192,11 @@ Az RV1103 SoC DTS is beállítja az I²C3 pinmuxot, de ez nem írja felül a boa
 
 Ez ellentmond a felhasználó futó gyári Buildroot rendszerén mért ténynek: az `i2cdetect 3 -y` működik, és a 0x2c–0x2f címek válaszolnak.
 
-Lehetséges magyarázatok, egyelőre nem bizonyítottak:
-- a futó firmware DTB-je nem pontosan ebből a forrásállapotból készült;
-- bootloader vagy runtime device-tree módosítás/overlay engedélyezi a vezérlőt;
-- az SDK buildfolyamata más DTS-t/DTB-t választ vagy generál;
-- az i2cdetect buszszám másik regisztrált adapterhez tartozik, mint amit a forrásfájl alapján elsőre feltételeznénk.
+A felhasználó pontosította, hogy az I²C3-at a gyári rendszer telepítése után ő maga engedélyezte a `luckfox-config` eszközzel. Ez megmagyarázza, miért aktív a futó rendszerben annak ellenére, hogy az SDK board DTS alapállapotban `disabled` értéket tartalmaz. A runtime DTB tehát a konfigurációs lépés után már az engedélyezett állapotot mutatja.
 
-Nem szabad még módosítani az I²C státuszt, amíg a futó rendszer adapterének OF-node útvonalát és a futó DTB-t nem ellenőriztük.
+A korábbi buszszámozási vizsgálat alapján az `i2c-3` a `ff460000` címen lévő SoC I²C3 vezérlő. A státuszvizsgálat szerint az I²C3 és I²C4 egyaránt aktív a futó rendszerben. Az I²C4 engedélyezésének eredete még nem ismert.
+
+Nem szükséges az I²C3-at újra engedélyezni a gyári konfigurációban; a saját Buildroot konfigurációban viszont gondoskodni kell arról, hogy a kívánt I²C3 státusz és pinmux megmaradjon. A `luckfox-config` által végzett módosítás pontos mechanizmusát (DTS/DTB módosítás, overlay vagy más konfigurációs fájl) még nem azonosítottuk.
 
 A felhasználótól célzott runtime adatok szükségesek:
 ```sh
@@ -215,7 +213,7 @@ A pontos buszazonosítást ezek alapján kell elvégezni, nem pusztán az `i2c3`
 
 ### Következő vizsgálatok
 
-1. A futó gyári rendszer I²C3 adapterének és aktív device tree-jének azonosítása; a forrás-DTS-ben talált disabled státusz és runtime működés ellentmondásának feloldása.
+1. A `luckfox-config` által végzett I²C3 engedélyezés pontos mechanizmusának feltárása; az I²C4 engedélyezési eredetének tisztázása.
 2. Az I²S0 + RV1103 ACODEC hangútvonal megőrzése és a TP kimenet ellenőrzése.
 3. `i2c-dev` és Buildroot `i2c-tools` engedélyezése.
 4. Mosquitto és MC Buildroot opciók ellenőrzése.
@@ -259,3 +257,26 @@ for n in i2c@ff460000 i2c@ff470000; do
 done
 ```
 A hiányzó `status` property a device tree-ben alapértelmezés szerint engedélyezett állapotot jelent. A runtime státusz és pinctrl további vizsgálata segít kideríteni, hogy a futó DTB eltér-e a forrás-DTS-től, vagy a státusz a bootfolyamat során módosul.
+
+
+#### I²C runtime státusz – 2026-12-08
+
+A felhasználó lefuttatta a runtime device tree státuszvizsgálatát:
+```text
+i2c@ff460000: okay
+i2c@ff470000: okay
+```
+
+A korábbi sysfs mérés szerint:
+- `i2c-3` → `/sys/firmware/devicetree/base/i2c@ff460000` → SoC I²C3;
+- `i2c-4` → a `ff470000` címen lévő SoC I²C4 vezérlő.
+
+Felhasználói pontosítás: az I²C3-at a gyári rendszer telepítése után a felhasználó a `luckfox-config` segítségével engedélyezte. Ez a forrás-DTS és runtime státusz közötti eltérés ismert magyarázata; nem kell többé firmware-verzió eltérésként vagy automatikus bootloader-módosításként kezelni.
+
+Biztosan megállapítható:
+- a gyári rendszerben az I²C3 és I²C4 runtime státusza egyaránt `okay`;
+- az I²C3 engedélyezése a felhasználó által végzett `luckfox-config` beállítás eredménye;
+- az I²C4 engedélyezésének eredete még nem ismert;
+- a `luckfox-config` belső működését még meg kell vizsgálni, hogy a saját firmware-ben ugyanazt a kívánt állapotot reprodukáljuk.
+
+A saját Buildroot konfigurációban az I²C3 engedélyezését és megfelelő pinmuxát explicit módon kell biztosítani. Az I²C4-et csak akkor kell bekapcsolni, ha a felhasználói igény vagy további hardveres vizsgálat indokolja.
