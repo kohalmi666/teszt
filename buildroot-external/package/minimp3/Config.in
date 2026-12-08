@@ -1,0 +1,5 @@
+config BR2_PACKAGE_MINIMP3
+	bool "minimp3 header"
+	help
+	  Fetch the pinned minimp3 single-header MP3 decoder and install it
+	  into the staging sysroot for the hangd package.
