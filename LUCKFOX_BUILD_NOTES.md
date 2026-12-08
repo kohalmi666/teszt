@@ -426,3 +426,14 @@ A jelenlegi defconfigban BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y és BR2_TOOLCHAIN_EXT
 A csomagok bekapcsolása még nem történt meg. A docs/PACKAGES.md frissült a pontos szimbólumokkal, függőségekkel és a natív GCC/TCC korlátaival. Következő lépés: a Mosquitto, mc és i2c-tools defconfig-módosítás diffjének előkészítése, majd jóváhagyás kérése; build után rootfs méretmérés.
 
 A patch fájl hunk-fejlécét a forrás 73. sorához igazítottuk, és a régi/új hunk sorainak számát is ellenőriztük (7/7). A fájl GitHubon frissítve; tényleges `git apply --check` továbbra is csak a tiszta SDK munkapéldányban lesz véglegesen igazolható.
+
+
+#### Csomagfüggőségi láncok részletes ellenőrzése – 2026-12-08
+
+A Buildroot 2023.02.6 pontos receptjeiből további megállapítások:
+- Midnight Commander: `libglib2` függőség kötelező. Ha nincs ncurses kiválasztva, a Config.in S-Langot választ. A libglib2 libffi, PCRE1 és zlib függőséget is kiválaszt; a jelenlegi defconfig PCRE2-t tartalmaz, ez nem helyettesíti a PCRE1 csomagot. Az mc ezért több függőséget hoz be, mint az mc bináris önmagában.
+- Mosquitto: 2.0.18. A TLS támogatást a Buildroot recept csak `BR2_PACKAGE_OPENSSL=y` esetén kapcsolja be; a defconfigban meglévő GNUTLS nem kapcsolja be ezt az opciót. cJSON, c-ares és libwebsockets opcionálisak, jelenleg nem szükségesek a broker alapfunkciójához. A broker MMU-t és dinamikus library-ket igényel.
+- i2c-tools: a Python3 engedélyezése miatt a Buildroot recept a py-smbus modult is fordítja/telepíti.
+- A tényleges target méretet továbbra sem lehet a forráskódból pontosan megállapítani; a Buildroot build után a `du`/target könyvtár és az UBIFS image mérete lesz mérvadó.
+
+A csomagok továbbra sincsenek bekapcsolva a defconfigban. A docs/PACKAGES.md a függőségi láncokkal és méretkockázatokkal frissült.
