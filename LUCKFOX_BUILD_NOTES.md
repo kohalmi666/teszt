@@ -13,11 +13,56 @@ Kért funkciók:
 - OpenSSH
 - BusyBox
 - hardveres watchdog, elérhető `/dev/watchdog` eszközzel
-- működő hangkimenet
+- működő hangkimenet a panel alsó részén található TP tesztponton
+- I²C buszok és userspace hozzáférés
 - C programok fordításának lehetősége a panelen
 
 Nem szükséges:
 - kamera/video funkciók, de eltávolításuk előtt a függőségeket fel kell mérni.
+
+### Hangkimenet – felhasználói pontosítás
+
+A panel alsó felén található TP pontok egyike a hangkimenet. A felhasználó ezt már használja a gyári Buildroot firmware-rel.
+
+Következmény:
+- nem jack/USB hangkimenetet kell hozzáadni;
+- a gyári firmware-ben működő audioútvonalat kell megőrizni;
+- a pontos TP jel, codec/DAC, I²S kapcsolat, pinmux és DTS hangkártya-leírás az SDK/device tree vizsgálatával azonosítandó;
+- az audio működését a saját firmware elkészülte után ugyanazon a TP ponton kell ellenőrizni.
+
+A vizsgált kernel defconfig audio része:
+- `CONFIG_SOUND=y`
+- `CONFIG_SND_SOC=y`
+- `CONFIG_SND_SOC_ROCKCHIP=y`
+- `CONFIG_SND_SOC_ROCKCHIP_I2S_TDM=y`
+- `CONFIG_SND_SOC_RV1106=y`
+- `CONFIG_SND_USB_AUDIO=y`
+
+Ezek önmagukban nem bizonyítják a watchdog vagy az audio működését. A DTS-ben ellenőrizni kell az audio/I²S/codec node-okat és a pinmuxot.
+
+### I²C – gyári rendszerben igazolt működés
+
+A felhasználó a gyári Buildroot rendszeren ezt futtatta:
+```sh
+i2cdetect 3 -y
+```
+
+A 3-as I²C busz scan eredményében a következő címek válaszoltak:
+- `0x2c`
+- `0x2d`
+- `0x2e`
+- `0x2f`
+
+Ez igazolja, hogy a gyári firmware-ben a 3-as busz elérhető, és az `i2cdetect` userspace eszköz működik. A négy válaszoló cím önmagában nem bizonyít négy külön fizikai eszközt; lehet címdekódolás vagy egy eszköz több címen történő válasza is.
+
+A saját firmware követelményei:
+- az adott I²C vezérlő és pinmux engedélyezése a kernelben/DTS-ben;
+- `CONFIG_I2C` és az adott SoC I²C controller driver megtartása;
+- `CONFIG_I2C_CHARDEV` / `i2c-dev` elérhetősége, hogy létrejöjjön a `/dev/i2c-*` interfész;
+- Buildroot `i2c-tools` csomag, benne `i2cdetect`, `i2cget`, `i2cset`, `i2cdump`;
+- boot után a 3-as busz megjelenésének és a scan eredményének ellenőrzése.
+
+A kernel konfigurációs szimbólumokat és a tényleges buszszámozást a rögzített SDK kernelconfigjában és DTS-ében még ellenőrizni kell. Nem szabad feltételezni, hogy a buszszám minden buildben automatikusan 3 marad.
 
 ### Hardver / partíciók
 
@@ -57,8 +102,6 @@ A vendor `build.sh` Buildroot útvonala ugyanez. Külön Buildroot git clone vag
 - SDK Buildroot útvonal: `sysdrv/source/buildroot/buildroot-2023.02.6`.
 - A Buildroot forrásarchívum a rögzített SDK commit része.
 
-A build reprodukálhatósága érdekében a script ezt a commitot checkoutolja, nem követi automatikusan a későbbi upstream main változásait.
-
 ### Board konfigurációból ismert értékek
 
 - `RK_BOOT_MEDIUM=spi_nand`
@@ -83,7 +126,7 @@ Már engedélyezettként ismert:
 - Python3 és több Python-csomag
 - hálózati alapcsomagok, curl, rsync stb.
 
-Mosquitto és Midnight Commander még nincs igazolva/engedélyezve.
+Mosquitto, Midnight Commander és i2c-tools még nincs engedélyezve/ellenőrizve.
 
 ### Kernel konfigurációból ismert értékek
 
@@ -97,32 +140,30 @@ A felhasználó által lekérdezett kernel defconfig:
 - `CONFIG_SND_SOC_RV1106=y`
 - `CONFIG_SND_USB_AUDIO=y`
 
-Ezek önmagukban nem bizonyítják a watchdog vagy az audio működését. DTS-ben ellenőrizni kell a watchdog és audio/I2S/codec node-okat, a pinmuxot és a kernel logot.
+A watchdog DTS node, I²C controller/chardev opciók és az audio device tree útvonal még ellenőrzendő.
 
 ### GitHub munkarepo állapota
 
 A `kohalmi666/teszt` repó `main` ágát a felhasználó kifejezett jóváhagyásával teljesen lecseréltük az új Luckfox projektre.
 
-- Kezdő commit: `40cb69a7b6b79f3f8c0c4bcc52fe2ed596f8ce02`
 - Véglegesített fájlmódokkal: `a6ca935cdaa2c7588c9c186d7c6d1e1d7aa1a417`
+- Jegyzetfrissítés: ez a commit és a mostani pontosítások következő commitja.
 - Az STC1000 fájlok eltűntek az aktuális `main` fából; a korábbi commitok a Git történetében megmaradnak.
-- A repo saját board configot, alap Buildroot defconfigot, bootstrap/build scripteket és dokumentációt tartalmaz.
-- A bootstrap a hivatalos SDK-t a fenti rögzített commitra állítja be.
 
-### Nyitott kérdések / következő vizsgálatok
+### Következő vizsgálatok
 
-1. A hangkimenet fizikai típusa: jack, I2S külső DAC, USB audio vagy más.
-2. A DTS teljes include láncában van-e engedélyezett audio codec/I2S útvonal.
-3. A watchdog DTS node engedélyezett-e, és létrejön-e a `/dev/watchdog`.
-4. A Buildroot 2023.02.6 csomagkínálatában a Mosquitto és MC pontos szimbólumai.
-5. A natív GCC vagy TCC elérhetősége, függőségei és rootfs-helyigénye.
-6. A video/media funkciók tényleges függőségei; csak ezután lehet őket kikapcsolni.
-7. A végleges rootfs mérete és a 85 MB-os partícióba való biztonságos illeszkedése.
+1. A panel TP hangkimenetéhez tartozó gyári DTS/audio codec útvonal azonosítása.
+2. A 3-as I²C busz kernelconfigja, DTS node-ja és buszszámának eredete.
+3. `i2c-dev` és Buildroot `i2c-tools` engedélyezése.
+4. Mosquitto és MC Buildroot opciók ellenőrzése.
+5. Watchdog DTS node és `/dev/watchdog` ellenőrzése.
+6. Natív GCC vagy TCC elérhetősége, függőségei és rootfs-helyigénye.
+7. A video/media funkciók függőségeinek áttekintése.
+8. Végleges rootfs méret és 85 MB-os partícióba illeszkedés.
 
 ### Munkamódszer
 
 - A GitHub repó `main` ága a saját konfiguráció és dokumentáció igazságforrása.
 - Az upstream SDK commitja külön rögzített.
-- A helyi SDK munkakönyvtár csak buildkörnyezet; az eredeti helyi checkoutot nem módosítjuk automatikusan.
 - Konfigurációmódosítás előtt diffet és indoklást készítünk.
 - Minden mérés/build eredmény bekerül ebbe a fájlba.
