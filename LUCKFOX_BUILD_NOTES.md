@@ -1138,3 +1138,10 @@ Ez a bootstrap lépést igazolja, nem a Buildroot konfigurációt, csomagfordít
 A felhasználó lefuttatta az `SDK_DIR=/projekt/teszt/work/luckfox-pico bash scripts/test-external-packages.sh` parancsot. A szkript az előzetes fájlellenőrzésnél leállt, mert nem találta az előre feltételezett GCC útvonalat: `sysdrv/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-gcc`.
 
 Ez jelenleg csak a tesztelőszkript toolchain-útvonal feltevésének hibáját jelenti; nem bizonyítja, hogy az SDK-ból hiányzik a toolchain, és Buildroot konfiguráció vagy fordítás még nem indult. Következő lépés a tényleges GCC bináris helyének felderítése az SDK-ban, majd a tesztszkript útvonal-ellenőrzésének javítása a bizonyított elérési úthoz.
+
+
+### Toolchain útvonalhiba javítása – 2026-12-08
+
+A felhasználó által futtatott `find` parancs igazolta, hogy az ARM GCC tényleges helye a SDK gyökeréhez képest `tools/linux/toolchain/...`, nem pedig `sysdrv/tools/linux/toolchain/...`. A fordító létezik a következő útvonalon: `/projekt/teszt/work/luckfox-pico/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibcgnueabihf-gcc`.
+
+A `scripts/test-external-packages.sh` TOOLCHAIN_GCC változóját ennek megfelelően javítottuk. A hiba kizárólag a szkriptben szereplő hibás útvonal volt; Buildroot konfiguráció és csomagfordítás továbbra sem történt meg.
