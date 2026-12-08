@@ -1,0 +1,59 @@
+# Bridge a távoli brokerhez (a haz-ai gépe, EoIP-n át). Beállítás a Picón:
+#   cp /userdata/mosquitto/bridge.conf.minta /userdata/mosquitto/conf.d/bridge.conf
+#   vi /userdata/mosquitto/conf.d/bridge.conf      (a TAVOLI_IP és az IDE_A_JELSZOT sor)
+#   chmod 600 /userdata/mosquitto/conf.d/bridge.conf
+#   /etc/init.d/S94mosquitto restart
+# A távoli brokeren ehhez kell a pico-karinthy felhasználó és az ACL-je (lásd pico/README.md).
+# FIGYELEM: a mosquitto configban a sor végén nem lehet megjegyzés - csak külön sorban.
+
+connection karinthy
+address TAVOLI_IP:1883
+remote_username pico-karinthy
+remote_password IDE_A_JELSZOT
+remote_clientid pico-karinthy
+local_clientid pico-karinthy-helyi
+bridge_protocol_version mqttv311
+try_private true
+cleansession true
+keepalive_interval 30
+restart_timeout 5 60
+
+# A bridge állapota a távoli brokeren (megtartott "1" / "0"; kiesésnél a távoli broker írja be a "0"-t).
+# A haz-ai ebből tudja, hogy a Karinthy panelei nem érhetők el (v2.19.1).
+notifications true
+notification_topic Karinthy/ai/bridge/online
+
+# KI (Pico -> távoli): minden, amit a Karinthy panelek küldenek
+topic Karinthy/# out 0
+topic Karinthy-futes/# out 0
+
+# BE (távoli -> Pico): csak a panelekNEK szóló témák (a haz-ai parancsai, a haz-ai címe, a jelenet-válasz,
+# az E.ON-összesítő (v2.34), a lámpa / redőny /set). A panelek saját állapotát nem hozzuk vissza: a távoli régi megtartott üzenete ne írja
+# felül a helyit.
+topic Karinthy/ai/+/parancs in 0
+topic Karinthy/ai/+/haz_ai in 0
+topic Karinthy/ai/+/jelenet_valasz in 0
+topic Karinthy/ai/+/halozat in 0
+topic Karinthy/vilagitas/+/set in 0
+topic Karinthy/redony/+/set in 0
+topic Karinthy-futes/ai/+/parancs in 0
+topic Karinthy-futes/ai/+/haz_ai in 0
+# v2.28 (haz-ai): a távoli frissítés kérése a moduloknak (páramérő v1.19, STC-modul v1.5)
+topic Karinthy/para/+/frissites in 0
+topic Karinthy/stc/+/frissites in 0
+# v2.35 (haz-ai) / firmware v11.53: ha a MÉRŐPANEL a Picóra kapcsolódik: KI minden, BE csak a frissítés-parancs
+# (a neve: a mérőpanel Setup › Általános › Név; a haz-ai [[haz]] meres = "<név>")
+# topic Karinthy-meres/# out 0
+# topic Karinthy-meres/ai/meres/parancs in 0
+
+# Páramérők: ha mind a Picóra kapcsolódik (ajánlott), ide nem kell semmi. Ha valamelyik a távoli brokeren marad,
+# a témáját hozd BE (a fűtés panel a Picóról olvassa), pl.:
+# topic Haz/para/furdo in 0
+# topic Haz/para/furdo/co2 in 0
+# topic Haz/para/furdo/t in 0
+# topic Haz/para/furdo/p in 0
+# topic Haz-meres/meres/# in 0
+# (a mérőpanel – firmware v11.50: a neve a mérőpanel Setup › Általános › Név; a haz-ai [[haz]] meres = "<név>")
+# (a /p a légnyomás – firmware v11.50, ha a modulnak van légnyomásmérője)
+# Ha a távolról is látni akarod őket (pl. Home Assistant), KI:
+# topic Haz/para/# out 0

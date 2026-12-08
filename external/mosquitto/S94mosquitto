@@ -1,0 +1,45 @@
+#!/bin/sh
+# A helyi MQTT-broker inditasa (helye: /etc/init.d/S94mosquitto; a hangd elott). Program: /userdata/bin/mosquitto,
+# config: /userdata/mosquitto/mosquitto.conf (+ conf.d/*.conf: a bridge). Ha a mosquitto kilep, 3 mp mulva ujraindul.
+# A naplo: tail -f /tmp/mosquitto.log  (a Picon nincs syslog; 256 kB felett a figyelo uriti). Config-hiba: /tmp/mosquitto.ki
+PID=/var/run/mosquitto_figyelo.pid
+CFG=/userdata/mosquitto/mosquitto.conf
+
+case "$1" in
+start)
+	[ -f $PID ] && kill -0 "$(cat $PID)" 2>/dev/null && { echo "mosquitto mar fut"; exit 0; }
+	[ -x /userdata/bin/mosquitto ] || { echo "nincs /userdata/bin/mosquitto"; exit 0; }
+	[ -f $CFG ] || { echo "nincs $CFG"; exit 0; }
+	(
+		while true; do
+			/userdata/bin/mosquitto -c $CFG >/tmp/mosquitto.ki 2>&1
+			echo "$(date) mosquitto kilepett ($?), ujrainditas 3 mp mulva" >> /tmp/mosquitto.log
+			sleep 3
+		done
+	) </dev/null >/dev/null 2>&1 &      # a figyelo ne orokolje a hivo (pl. SSH) kimenetet
+	echo $! > $PID
+	(
+		while kill -0 "$(cat $PID 2>/dev/null)" 2>/dev/null; do      # a naplo merete (a mosquitto hozzafuz: az urites biztonsagos)
+			[ "$(wc -c < /tmp/mosquitto.log 2>/dev/null || echo 0)" -gt 262144 ] && : > /tmp/mosquitto.log
+			sleep 60
+		done
+	) </dev/null >/dev/null 2>&1 &
+	echo "mosquitto elinditva"
+	;;
+stop)
+	[ -f $PID ] && kill "$(cat $PID)" 2>/dev/null
+	rm -f $PID
+	killall mosquitto 2>/dev/null
+	echo "mosquitto leallitva"
+	;;
+restart)
+	$0 stop
+	sleep 1
+	$0 start
+	;;
+*)
+	echo "Hasznalat: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
+exit 0

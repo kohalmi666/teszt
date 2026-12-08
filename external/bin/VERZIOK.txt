@@ -1,0 +1,7 @@
+Forditva: 2026-12-03T16:58:28+01:00
+Fordito: arm-rockchip830-linux-uclibcgnueabihf-gcc (crosstool-NG 1.24.0) 8.3.0
+hangd: 0.5.1 (f1207b0)
+minimp3: 48e3a08 Sun Nov 22 20:11:58 2026 +0300
+mbedtls: v3.6.2
+tinyalsa: a7cd26a Fri Oct 23 11:26:08 2026 +0800
+mosquitto: v2.0.20 (TLS nelkul)

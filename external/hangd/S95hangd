@@ -1,0 +1,36 @@
+#!/bin/sh
+# hangd inditasa (helye: /etc/init.d/S95hangd). A hangd a /userdata/bin-ben, a config a /userdata/hangd-ben.
+# Ha a hangd kilep, 3 mp mulva ujraindul.
+PID=/var/run/hangd_figyelo.pid
+
+case "$1" in
+start)
+	[ -f $PID ] && kill -0 "$(cat $PID)" 2>/dev/null && { echo "hangd mar fut"; exit 0; }
+	[ -x /userdata/bin/hangd ] || { echo "nincs /userdata/bin/hangd"; exit 0; }
+	(
+		while true; do
+			/userdata/bin/hangd -c /userdata/hangd/hangd.conf >/dev/null 2>&1
+			logger -t hangd "kilepett ($?), ujrainditas 3 mp mulva"
+			sleep 3
+		done
+	) </dev/null >/dev/null 2>&1 &      # a figyelo ne orokolje a hivo (pl. SSH) kimenetet - kulonben az ssh nem ter vissza
+	echo $! > $PID
+	echo "hangd elinditva"
+	;;
+stop)
+	[ -f $PID ] && kill "$(cat $PID)" 2>/dev/null
+	rm -f $PID
+	killall hangd 2>/dev/null
+	echo "hangd leallitva"
+	;;
+restart)
+	$0 stop
+	sleep 1
+	$0 start
+	;;
+*)
+	echo "Hasznalat: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
+exit 0

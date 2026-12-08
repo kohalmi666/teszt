@@ -1,0 +1,101 @@
+# MQTT-témakatalógus – MINDEN téma, amit a panelek, a modulok és a haz-ai használnak (a bridge összerakásához és utánanézéshez)
+# Frissítve: firmware v11.53, haz-ai v2.35.0, para v1.22, c3_analog v1.13 (2026-12-07). Claude minden témaváltozásnál frissíti (CLAUDE.md).
+#
+# Oszlopok:  irány | küldő → fogadó | minta | megtartott | mire való | óta
+#   irány (a Pico bridge szemével):
+#     ki   = a Picón lévő eszköz küldi, a távoli brokernek (haz-ai) kell      → bridge:  topic <minta> out 0
+#     be   = a haz-ai (vagy más távoli kliens) küldi a Picón lévő eszköznek    → bridge:  topic <minta> in 0
+#     helyi = csak a Picón belül megy (modul → fűtés panel); a bridge-be NEM kell külön sor (a ki-sor úgyis viszi a haz-ai-nak)
+#     tavoli = a távoli brokeren keletkezik és ott is marad; a bridge-be NEM kell sor
+#   Változók:
+#     {FO} {FUTES} {MERES}  a fő / fűtés / mérőpanel neve (Setup › Általános › Név; a haz-ai config [[haz]] fo / futes / meres)
+#     {SZ}                  a panel AI-szerepe: fo | futes | meres
+#     {PARA}                egy páramérő témája (a páramérő Setupjában, pl. Karinthy/para/furdo; a fűtés panel Szellőzés oldalán is)
+#     {STC}                 egy STC-modul (c3_analog) témája (pl. Karinthy/stc/kazan; a fűtés panel STC-helyeinél is)
+#     {PARA2}               a c3_analog beépített 2. mérőjének (páramérő-rész) témája
+#   A bridge-hez elég (ha a modulok témája a {FO}/ alá esik, a {FO}/# már viszi):
+#     ki:  {FO}/#  {FUTES}/#  {MERES}/#   (+ minden modul-előtag, ami nem ezek alá esik)
+#     be:  a lenti „be” sorok, minden panelre / modulra
+#
+# ---------------------------------------------------------------------------------------------------------------------------------
+# irány  | küldő → fogadó          | minta                              | megt. | mire való                                          | óta
+# ---------------------------------------------------------------------------------------------------------------------------------
+#
+# == Bridge =========================================================================================================================
+tavoli   | távoli broker → haz-ai   | {FO}/ai/bridge/online              | igen  | a bridge él-e (1/0, a notification_topic); 0: a ház paneljei offline | haz-ai 2.19.1
+#
+# == Fő panel (szerep: fo) =========================================================================================================
+ki       | fő panel → haz-ai        | {FO}/ai/fo/online                  | igen  | végakarat (LWT): 1 = él, 0 = kiesett (csak AI felügyelettel)    | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/rendszer                | igen  | verzió, idő, uptime, boot, heap, AI-engedélyek, frissítés-állapot | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/lampak                  | igen  | lámpák állapota                                     | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/redonyok                | igen  | redőnyök állapota / pozíció                          | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/riaszto                 | igen  | riasztó állapota                                     | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/mozgas                  | igen  | mozgásérzékelők                                      | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/ontozes                 | igen  | öntözés                                              | fw 10.34
+ki       | fő panel → haz-ai        | {FO}/ai/fo/hang                    | igen  | hangrendszer (Pico hangd) állapota                   | fw 11.x
+ki       | fő panel → haz-ai        | {FO}/ai/fo/esemeny                 | nem   | eseménynapló (sorszámozott, a haz-ai Napló / ntfy)   | fw 10.36
+ki       | fő panel → haz-ai        | {FO}/ai/fo/diag                    | nem   | diagnosztika percenként (ha a Diagnosztika oldalon be van kapcsolva) | fw 10.53
+ki       | fő panel → haz-ai        | {FO}/ai/fo/valasz                  | nem   | válasz a parancsra (id, ok, üzenet)                  | fw 10.35
+ki       | fő panel → haz-ai        | {FO}/ai/fo/jelenet                 | nem   | Jelenetek oldal: jelenet kérése a haz-ai-tól         | fw 11.13
+be       | haz-ai → fő panel        | {FO}/ai/fo/parancs                 | nem   | aláírt AI-parancs (lámpa, redőny, riasztó, frissítés …) | haz-ai 1.2
+be       | haz-ai → fő panel        | {FO}/ai/fo/haz_ai                  | igen  | a haz-ai címe (a panel „haz-ai” linkje, belépés)     | haz-ai 2.8
+be       | haz-ai → fő panel        | {FO}/ai/fo/jelenet_valasz          | nem   | a jelenet eredménye a Jelenetek oldalnak             | haz-ai 2.14
+be       | haz-ai → fő panel        | {FO}/ai/fo/halozat                 | igen  | E.ON-összesítő (12 hónap + napok) az Energia oldalra | haz-ai 2.34
+be       | külső (pl. Home Assistant) → fő panel | {FO}/vilagitas/+/set  | nem   | lámpa BE/KI kívülről (ON / OFF)                     | fw 10.37
+be       | külső (pl. Home Assistant) → fő panel | {FO}/redony/+/set     | nem   | redőny kívülről                                     | fw 10.x
+ki       | fő panel → külső         | {FO}/lat_allapot/state             | igen  | régi állapot-témák (Home Assistant)                  | régi
+ki       | fő panel → külső         | {FO}/lat_allapot2/state            | igen  | régi állapot-témák (Home Assistant)                  | régi
+ki       | fő panel → külső         | {FO}/int_read_kapcsolo/state       | igen  | régi állapot-témák (Home Assistant)                  | régi
+ki       | fő panel → külső         | {FO}/int_read_kapcsolo2/state      | igen  | régi állapot-témák (Home Assistant)                  | régi
+ki       | fő panel → külső         | {FO}/int_read_mozgas/state         | igen  | régi állapot-témák (Home Assistant)                  | régi
+#
+# == Fűtés panel (szerep: futes) ===================================================================================================
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/online            | igen  | végakarat (LWT)                                      | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/rendszer          | igen  | verzió, idő, uptime, boot, frissítés-állapot         | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/zonak             | igen  | fűtési zónák                                         | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/kazan             | igen  | kazán, füsthő, kazánkeringető                        | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/szenzorok         | igen  | DS18B20-ak                                           | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/kimenetek         | igen  | kimenetek (MCP23017)                                 | fw 10.34
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/szabalyok         | igen  | szabályok                                            | fw 10.x
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/viz               | igen  | víz, vízfogyás, szellőzés (páramérők értékei)        | fw 11.x
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/stc               | igen  | STC-helyek (c3_analog hőmérők)                       | fw 11.x
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/esemeny           | nem   | eseménynapló                                         | fw 10.36
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/diag              | nem   | diagnosztika (ha be van kapcsolva)                   | fw 10.53
+ki       | fűtés panel → haz-ai     | {FUTES}/ai/futes/valasz            | nem   | válasz a parancsra                                   | fw 10.35
+be       | haz-ai → fűtés panel     | {FUTES}/ai/futes/parancs           | nem   | aláírt AI-parancs (célhő, zóna, frissítés …)         | haz-ai 1.2
+be       | haz-ai → fűtés panel     | {FUTES}/ai/futes/haz_ai            | igen  | a haz-ai címe                                        | haz-ai 2.8
+#
+# == Mérőpanel (szerep: meres) =====================================================================================================
+ki       | mérőpanel → haz-ai, fő panel | {MERES}/meres/online           | igen  | végakarat (LWT): 1 / 0 – mindig, az AI-tól függetlenül | fw 11.50
+ki       | mérőpanel → haz-ai, fő panel | {MERES}/meres/allapot          | igen  | csatornák: W, mai kWh, mérőállás (5 mp-enként)      | fw 11.50
+ki       | mérőpanel → haz-ai       | {MERES}/ai/meres/rendszer          | igen  | verzió, idő, frissítés-állapot (csak AI felügyelettel) | fw 11.53
+ki       | mérőpanel → haz-ai       | {MERES}/ai/meres/valasz            | nem   | válasz a frissítés-parancsra                         | fw 11.53
+be       | haz-ai → mérőpanel       | {MERES}/ai/meres/parancs           | nem   | aláírt parancs – CSAK a frissítés (minden mást elutasít) | fw 11.53
+#
+# == Páramérő (para) ===============================================================================================================
+ki/helyi | páramérő → fűtés panel, haz-ai | {PARA}                       | nem   | páratartalom (%, puszta szám)                       | para 1.0
+ki/helyi | páramérő → fűtés panel, haz-ai | {PARA}/t                     | nem   | hőmérséklet (°C)                                    | para / fw 11.21
+ki/helyi | páramérő → fűtés panel, haz-ai | {PARA}/co2                   | nem   | CO₂ (ppm), ha van érzékelő                          | para
+ki/helyi | páramérő → fűtés panel, haz-ai | {PARA}/p                     | nem   | légnyomás (hPa), ha van érzékelő                    | para 1.20 / fw 11.50
+ki       | páramérő → haz-ai        | {PARA}/allapot                     | igen  | verzió, IP, jel, frissítés-állapot (Eszközök lap, Frissítések) | para 1.x / haz-ai 2.23
+be       | haz-ai → páramérő        | {PARA}/frissites                   | nem   | távoli frissítés kérése (az image aláírt)            | haz-ai 2.28 / para 1.19
+tavoli   | haz-ai → (törlés)        | {PARA}/allapot                     | igen  | üres megtartott üzenet: az „Elfelejt” gomb törli a modult | haz-ai 2.23
+#
+# == STC-modul (c3_analog) =========================================================================================================
+ki/helyi | STC-modul → fűtés panel, haz-ai | {STC}/t                     | nem   | az STC-1000 kijelzőjén olvasott hőmérséklet (°C)    | c3_analog 1.0
+ki/helyi | STC-modul → fűtés panel, haz-ai | {STC}/allapot               | igen  | verzió, állapot, frissítés-állapot                  | c3_analog 1.x
+be       | haz-ai → STC-modul       | {STC}/frissites                    | nem   | távoli frissítés kérése                              | haz-ai 2.28 / c3_analog 1.5
+ki/helyi | STC-modul (2. mérő) → fűtés panel, haz-ai | {PARA2}           | nem   | a beépített páramérő-rész: páratartalom             | c3_analog
+ki/helyi | STC-modul (2. mérő) → fűtés panel, haz-ai | {PARA2}/t         | nem   | hőmérséklet                                         | c3_analog
+ki/helyi | STC-modul (2. mérő) → fűtés panel, haz-ai | {PARA2}/co2       | nem   | CO₂                                                 | c3_analog
+ki/helyi | STC-modul (2. mérő) → fűtés panel, haz-ai | {PARA2}/p         | nem   | légnyomás                                           | c3_analog 1.11
+ki       | STC-modul (2. mérő) → haz-ai | {PARA2}/allapot                | igen  | a 2. mérő állapota                                  | c3_analog
+#
+# == Fő panel ↔ fűtés panel =======================================================================================================
+# NEM MQTT: saját protokoll (FP, futes_tav.ino) és közvetlen UDP-út a moduloktól (kozvetlen) – a bridge-et nem érinti.
+#
+# == A haz-ai ACL-je a távoli brokeren (mosquitto, „haz-ai” felhasználó) – minta: haz-ai/README.md 1.3 =============================
+#   topic read +/ai/#   topic read +/meres/#   topic read +/para/#   topic read +/stc/#
+#   topic write +/ai/+/parancs   topic write +/ai/+/haz_ai   topic write +/ai/+/jelenet_valasz   topic write +/ai/+/halozat
+#   topic write +/para/+/allapot   topic write +/stc/+/allapot   topic write +/para/+/frissites   topic write +/stc/+/frissites
+#   (pontos minta: haz-ai/mosquitto/haz-ai.acl.example)

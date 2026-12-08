@@ -1,0 +1,5 @@
+# A helyi broker felhasználói (a Picón: /userdata/mosquitto/passwd, chmod 600). SIMA SZÖVEG, soronként:
+#   felhasznalo:jelszo
+# Legegyszerűbb: ugyanaz a felhasználó / jelszó, amivel a panelek és a páramérők most a távoli brokerre lépnek be -
+# akkor a Setupban csak az MQTT IP-t kell átírni. Módosítás után: /etc/init.d/S94mosquitto restart
+# (A '#' kezdetű sorokat a mosquitto kihagyja.)
