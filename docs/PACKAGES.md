@@ -73,3 +73,17 @@ A `BR2_PACKAGE_I2C_TOOLS=y` a szokásos I²C segédprogramokat telepíti. Mivel 
 ## Jelenlegi döntési állapot
 
 A három csomag szimbóluma és függőségi útja ellenőrzött, és a felhasználó jóváhagyásával bekerültek a defconfigba. A csomagok végleges rootfs mérete csak a build eredményéből állapítható meg.
+
+
+## Saját Buildroot external csomagok
+
+A projekt `buildroot-external/` fája három saját csomagot tartalmaz:
+- `tinyalsa-custom`: a rögzített TinyALSA commitból fordít, a parancssori eszközökkel együtt;
+- `minimp3`: rögzített commitból staging header telepítés;
+- `hangd`: az `external/hangd` forrás fordítása a Buildroot cross-toolchainnel, TinyALSA és Mbed TLS függőségekkel.
+
+A `BR2_PACKAGE_HANGD=y` a saját defconfigban engedélyezett. A Mosquitto broker és kliensek a Buildroot natív 2.0.18 csomagjából készülnek. A régi binárisok nem részei a buildnek.
+
+A `scripts/build-firmware.sh` exportálja a `BR2_EXTERNAL` változót, majd sikeres firmware build után a `scripts/export-external-bin.sh` a Buildroot target rootfsből a hét programot a `build/external-bin/` könyvtárba másolja.
+
+**Még nem igazolt:** teljes Buildroot konfiguráció, hangd fordítás Mbed TLS 2.28.5-tel, Mosquitto init-script együttélés, rootfs méret és hardveres futás. A Buildroot által telepített `S50mosquitto` és a jelenlegi `S94mosquitto` külső supervisor ütközését a telepítés előtt rendezni kell.
