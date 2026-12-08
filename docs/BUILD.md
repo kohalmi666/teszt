@@ -19,7 +19,9 @@ cd teszt
 ./scripts/bootstrap-sdk.sh
 ```
 
-A script nem töröl meglévő könyvtárat. Ha a `work/luckfox-pico` már létezik, leáll.
+A script nem töröl meglévő könyvtárat. Ha a `work/luckfox-pico` már létezik, leáll. A checkout után bemásolja a board configot és a Buildroot defconfigot, majd először mindkét kernel patch `git apply --check` ellenőrzését futtatja le. Csak ha mindkettő tisztán alkalmazható, akkor alkalmazza őket:
+- I²C3 M1 engedélyezése 400 kHz-en;
+- hardveres watchdog DTS node engedélyezése.
 
 ## Build
 
@@ -32,16 +34,17 @@ A jelenlegi script a vendor `./build.sh all` folyamatot indítja el:
 A build előtt még ellenőrizni kell:
 - a board configból generált környezeti változókat;
 - a rootfs méretet;
+- a patch-ek tényleges alkalmazását a tiszta SDK checkouton;
 - az audio és watchdog eszközfát;
-- a szükséges csomagok konfigurációját.
+- a Buildroot csomagkonfigurációt és a külső toolchain kompatibilitását.
 
 ## Javasolt fejlesztési sorrend
 
 1. SDK bootstrap és vendor alap build ellenőrzése.
 2. Buildroot archívum kibontásának és config betöltésének ellenőrzése.
-3. Mosquitto és MC csomagopciók hozzáadása.
+3. Mosquitto, MC és i2c-tools csomagopciók ellenőrzése a Buildroot konfigurációban.
 4. Ethernet és SSH ellenőrzése.
-5. Watchdog DTS, driver és userspace teszt.
+5. Watchdog DTS patch, driver és userspace teszt.
 6. Audio útvonal azonosítása és tesztelése.
 7. Natív C fejlesztői környezet méretvizsgálata.
 8. Kamera/video függőségek áttekintése és eltávolítása, ha biztonságos.
