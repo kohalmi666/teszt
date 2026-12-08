@@ -542,3 +542,9 @@ Előbb mindkét patch fájl meglétét és `git apply --check` alkalmazhatóság
 5. Boot után Ethernet, SSH, Mosquitto, mc, I²C3 és watchdog runtime teszt.
 6. Audio kimenet ellenőrzése a már ismert I²S0 + RV1103 ACODEC útvonalon.
 7. Natív C fejlesztői lehetőség külön vizsgálata; natív GCC helyett egyelőre cross-compile marad az alapértelmezett javaslat.
+
+
+Kiegészítő helyi ellenőrzés:
+- A GitHubon tárolt aktuális `scripts/bootstrap-sdk.sh` tartalmával megegyező script Bash szintaxisellenőrzése (`bash -n`) sikeres.
+- A két kernel patch egymás utáni `git apply --check` és `git apply` tesztje egy helyi teszt-repóban sikeres volt, amely a rögzített upstream DTS érintett sorait és sorszámait rekonstruálta.
+- Ez továbbra sem teljes SDK checkouton végzett teszt; a valódi bootstrap csak a felhasználó hostján, tiszta SDK célkönyvtárba történő klónozáskor lesz véglegesen ellenőrizve.
