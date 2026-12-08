@@ -1518,3 +1518,27 @@ grep -E '^(BR2_PACKAGE_(TINYALSA_CUSTOM|MINIMP3|HANGD|MBEDTLS)=|BR2_TOOLCHAIN_EX
 ```
 
 Következmény: a korábban elkészült buildtermékek és telepített target fájlok ettől nem törlődtek; a Buildroot konfigurációs fájl viszont elveszett. A korábbi csomagfordítások sikerességét a tényleges ARM ELF buildtermékek igazolják, de a konfigurációs állapot jelenleg nem állítható helyre pusztán a 0 bájtos `.config`-ból. A következő teszthez külön új output könyvtár javasolt; a meglévő outputot meg kell őrizni. Új konfigurálást/buildet csak előzetes felhasználói jóváhagyás után szabad indítani.
+
+
+### Újrateszt jóváhagyva – external-test3 – 2026-12-08
+
+A felhasználó jóváhagyta az új, elkülönített Buildroot tesztfutást. A sérült `external-test2/output` és a teljes `external-test2` forrásfa megőrzendő; ezekre semmilyen törlő, konfiguráló vagy build művelet nem futhat.
+
+A main ági `scripts/test-external-packages.sh` támogatja a két szükséges felülírást:
+- `BR2_TEST_SOURCE`: izolált Buildroot forrásfája
+- `BR2_TEST_OUTPUT`: külön output könyvtár
+
+Az engedélyezett új célútvonalak:
+- Forrás: `/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test3`
+- Output: `/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test3/output`
+
+A tesztet a felhasználó helyi Linux terminálján kell elindítani, mert az asszisztens nem rendelkezik hozzáféréssel a `root@sun` gép shelljéhez. Indítás előtt ellenőrizni kell, hogy a két új útvonal még nem létezik; ha bármelyik már létezik, meg kell állni, nem szabad felülírni.
+
+Jóváhagyott futtatási paraméterezés:
+```bash
+BR2_TEST_SOURCE="$SDK/sysdrv/source/buildroot/buildroot-2023.02.6-external-test3" \
+BR2_TEST_OUTPUT="$SDK/sysdrv/source/buildroot/buildroot-2023.02.6-external-test3/output" \
+bash scripts/test-external-packages.sh
+```
+
+A szkript új forrásfát bont ki, a saját toolchain-útvonallal létrehozza a tesztkonfigurációt, majd lefordítja a `tinyalsa-custom`, `minimp3` és `hangd` csomagokat. Teljes firmware buildet vagy hardveres tesztet ez nem jelent. Az eredmény csak a felhasználó futtatása és a kimenet visszaküldése után rögzíthető.
