@@ -1241,3 +1241,14 @@ A felhasználó által futtatott ellenőrzés eredménye:
 Következtetés: a csomagok Kconfig engedélyezése igazolt, de egyik saját csomag fordítása/telepítése sincs igazolva. Az output mérete nem bizonyít build sikert. A staging hiányának okát a következő ellenőrzés tisztázza; nem szabad előre feltételezni, hogy az önmagában a hiba oka.
 
 Következő lépés: az output könyvtár struktúrájának, a host toolchain sysrootjának, a Buildroot make targeteknek és az esetleges config/build logoknak rövid, célzott lekérdezése. Az outputot nem töröljük és a teljes buildet nem indítjuk újra, amíg az elakadás oka nem ismert.
+
+
+### Buildroot forrásútvonal és toolchain sysroot – 2026-12-08
+
+A felhasználó diagnosztikai kimenete alapján:
+- Az izolált output tartalmazza a `host/arm-buildroot-linux-uclibcgnueabihf/sysroot` könyvtárat, tehát a külső toolchain sysroot előkészítése megtörtént.
+- Az `output/staging` könyvtár nem létezik; ezt külön kell vizsgálni, de önmagában még nem magyarázza a saját csomagok hiányát.
+- A Buildroot forrás Makefile ellenőrzése hibás útvonalon történt: a parancs a `.../buildroot-2023.02.6/Makefile` helyet kereste a tesztforrás szülőkönyvtárában, miközben a tesztszkript az extra belső könyvtáras elrendezést is támogatja: `.../buildroot-2023.02.6-external-test/buildroot-2023.02.6/Makefile`.
+- Ezért a Makefile célok elérhetőségéről még nincs adat.
+
+Következő diagnosztika: a tényleges belső Buildroot forráskönyvtár Makefile-jának és az output által generált Makefile-nak ellenőrzése; a külső csomagok make céljainak lekérdezése dry-run módban. Nincs ok az output törlésére vagy teljes újrafuttatására.
