@@ -1391,3 +1391,21 @@ Ellenőrizendő:
 - a `.config` releváns opciói és a target rootfs mérete.
 
 Ezek az ellenőrzések még nem történtek meg. A teljes firmware build, UBIFS méretellenőrzés, flash-elés és hardveres teszt továbbra is nyitott.
+
+
+### Izolált Buildroot output – a telepített programok üresek – 2026-12-08
+
+A felhasználó ellenőrizte a következő outputot:
+`/projekt/teszt/work/luckfox-pico/sysdrv/source/buildroot/buildroot-2023.02.6-external-test2/output`
+
+Megfigyelések:
+- A `target/usr/bin/hangd`, `tinyplay`, `tinymix` és `tinypcminfo` fájlok léteznek, végrehajtható jogosultságúak, de mind a négy **0 bájtos**. A `file` mindegyikre `empty` eredményt adott.
+- A felhasználó által futtatott staging fejléc-keresés nem adott találatot. Ez még nem zárja ki, hogy a staging sysroot máshol vagy symlinkként van; a tényleges `output/staging` és `output/host/.../sysroot` elrendezést célzottan ellenőrizni kell.
+- Mindhárom csomag buildkönyvtára létezik, és mindháromnál vannak build/install stamp fájlok. A hangd és TinyALSA esetében `.stamp_target_installed` is látható; minimp3 esetében `.stamp_staging_installed` és `.stamp_target_installed` is látható.
+- A buildkönyvtárak/stamp fájlok megléte a Buildroot lépések lefutását jelzi, de **nem bizonyítja**, hogy a telepített fájlok érvényes binárisok vagy fejlécek.
+- A `du` szerint az output target könyvtár 20 MiB, a build könyvtár 488 MiB. Ez nem végleges rootfs/UBIFS méret, és nem hasonlítható közvetlenül a 85 MB-os partícióhoz.
+- A parancs bemásolt része a 4. pont után összecsúszott; emiatt az 5. konfigurációs grep és a további staging/target ellenőrzés kimenete nem tekinthető érvényesnek. A `.config` releváns opciói ebből a futásból nem igazoltak.
+
+Következtetés: a korábbi „sikeres csomagfordítás” státuszt pontosítani kell. A Buildroot csomagcélok lefutottak és telepítési stampjeik létrejöttek, de a négy telepített program 0 bájtos, ezért jelen állapotban használhatatlanok. A hiba okát még nem ismerjük; lehet hibás buildkimenet, hibás install forrás, vagy a tesztelés/telepítés során létrejött üres fájl. Nem szabad teljes firmware buildet indítani, amíg a forrás build artefaktumait és a staging sysrootot nem ellenőriztük.
+
+Következő lépés: read-only vizsgálat a csomag buildkönyvtárakban lévő eredeti `hangd` és TinyALSA utility fájlokra, a minimp3 fejléc forrására, a staging symlink/sysroot tényleges helyére, valamint a target fájlok inode/méret/típus adataira. A meglévő outputot meg kell őrizni; új build vagy módosítás csak a hiba azonosítása és külön jóváhagyás után.
