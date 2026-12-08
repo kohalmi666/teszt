@@ -1111,3 +1111,12 @@ SDK_DIR=/abszolut/ut/luckfox-pico bash scripts/test-external-packages.sh
 ```
 
 **Fontos:** a tesztet a felhasználó gépén kell futtatni, mert az SDK és az ARM toolchain nem része a GitHub repónak, és a jelenlegi ChatGPT futtatókörnyezetben nincs jelen a `/projekt/luckfox-pico` checkout. A szkript elkészítése nem jelent buildsikert. A teljes firmware, UBIFS méret és hardveres teszt továbbra is külön lépés.
+
+
+### Tesztelőszkript biztonsági pontosítása
+
+A `scripts/test-external-packages.sh` most már nem használja és nem módosítja a vendor által használt eredeti Buildroot forráskönyvtárat. A vendor `sysdrv/Makefile` `buildroot_create` célja előbb rekurzívan törli a `buildroot-2023.02.6` könyvtárat, ezért ezt a teszthez nem szabad meghívni.
+
+A tesztszkript ehelyett a SDK-ban található eredeti Buildroot tarballból külön forrásfát készít: `sysdrv/source/buildroot/buildroot-2023.02.6-external-test`, külön `output` könyvtárral. A repo saját defconfigját használja, és ellenőrzi a külső toolchain GCC binárisát. Így a konfigurációs és csomagfordítási próba nem írja felül a vendor Buildroot forrást vagy annak korábbi outputját.
+
+A szkriptet továbbra is a felhasználó gépén kell futtatni, mert a rögzített SDK és ARM toolchain nem áll rendelkezésre ebben a futtatókörnyezetben. Eddigi státusz: a szkript elkészült, a tényleges `defconfig` és csomagbuild még nem futott.
