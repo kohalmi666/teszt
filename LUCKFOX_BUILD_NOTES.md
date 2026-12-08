@@ -1316,3 +1316,21 @@ A naplóban szereplő pontos binárisnév helyesen: `arm-rockchip830-linux-uclib
 Ezért jelenleg nem állapítható meg, hogy a fordító hiányzik, hibás jogosultságú, noexec fájlrendszeren van, vagy a host rendszerből hiányzik a futtatásához szükséges ELF interpreter/dinamikus könyvtár. A korábbi SDK-keresés a toolchaint a SDK gyökeréhez viszonyított `tools/linux/toolchain/...` helyen találta; a Buildroot által használt `sysdrv/tools/linux/toolchain/...` útvonalat most külön össze kell vetni.
 
 Következő lépés: read-only ellenőrzés a két lehetséges GCC útvonalon (`ls -l`, `file`, `readelf -l`, `ldd`) és a fájlrendszer mount opcióin. Ne módosítsuk még a defconfigot, toolchain fájlokat vagy teszt outputot.
+
+
+### Toolchain hiba oka – izolált teszt eltérő Buildroot forrásmélysége – 2026-12-08
+
+A felhasználó által lefuttatott ellenőrzés igazolta:
+- A GCC létezik és végrehajtható jogosultságú a `$SDK_DIR/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/` könyvtárban.
+- A GCC x86-64 ELF, dinamikus interpretere `/lib64/ld-linux-x86-64.so.2`.
+- A `sysdrv/tools/linux/toolchain/...` alatti párja nem létezik.
+- Az SDK-t tartalmazó fájlrendszer ext4, `rw,relatime`; `noexec` nincs a mount opciók között.
+
+A repo `config/buildroot/luckfox_pico_defconfig` fájljában jelenleg:
+`BR2_TOOLCHAIN_EXTERNAL_PATH="../../../../tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf"`
+
+Ez a relatív útvonal a normál vendor Buildroot forrásfához van igazítva: `$SDK/sysdrv/source/buildroot/buildroot-2023.02.6`. Az izolált tesztben viszont a Buildroot forrás egy extra könyvtárszinttel mélyebben van: `$SDK/sysdrv/source/buildroot/buildroot-2023.02.6-external-test/buildroot-2023.02.6`. Emiatt ugyanaz a négy szintű relatív útvonal a `$SDK/sysdrv/tools/...` helyre oldódik fel, nem a `$SDK/tools/...` helyre. Ez magyarázza a `toolchain-external-custom` konfigurációs hibát; a GCC önmagában nem hibás és nem hiányzik.
+
+Fontos: a normál vendor buildhez tartozó defconfig relatív útvonalát nem szabad globálisan egy szinttel módosítani, mert az eredeti SDK Buildroot elrendezésében a négy szint a helyes. A javításnak kizárólag az izolált tesztszkriptben kell történnie: a teszt számára előállított ideiglenes/teszt defconfigban a toolchain útvonalat az aktuális SDK abszolút GCC/toolchain könyvtárára kell átállítani, vagy a teszt Buildroot forrásfájának útvonalához megfelelő öt szintre kell igazítani. A konfigurációmódosítás előtt diffet és felhasználói jóváhagyást kell kérni.
+
+A csomagfordítás még nem indult el; a következő javítás után újra kell futtatni a toolchain ellenőrzést és csak ezután a TinyALSA csomagot.
