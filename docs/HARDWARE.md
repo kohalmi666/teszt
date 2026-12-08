@@ -72,3 +72,29 @@ A saját firmware-ben szükséges az I²C3 engedélyezése, `CONFIG_I2C`, `CONFI
 - A watchdog patch alkalmazásának/buildjének ellenőrzése és a `/dev/watchdog` runtime teszt.
 - A TP hangkimenet pontos fizikai jelének és szintjének ellenőrzése.
 - A saját firmware bootja után az I²C3 adapter sorszámának, DT értékének és tényleges buszsebességének ellenőrzése.
+
+
+## Kamera/video DMA memória – ellenőrzés a CI firmware-ben
+
+A board configban jelenleg `RK_BOOTARGS_CMA_SIZE="24M"` van. A vendor `project/build.sh` ezt a `rk_dma_heap_cma=24M` kernel bootargumentumba illeszti. A 2026-12-08-i CI artifact `env.img` fájljában a tényleges bootargs ellenőrzött:
+
+```text
+sys_bootargs= ubi.mtd=6 root=ubi0:rootfs rootfstype=ubifs rk_dma_heap_cma=24M
+```
+
+A rögzített SDK kernel `drivers/dma-buf/rk_heaps/rk-dma-cma.c` drivere a `rk_dma_heap_cma` paraméterből CMA területet hoz létre a Rockchip DMA heap számára. A kernel konfigurációban aktív a CMA és a Rockchip CMA heap:
+- `CONFIG_CMA=y`
+- `CONFIG_DMA_CMA=y`
+- `CONFIG_DMABUF_HEAPS_ROCKCHIP_CMA_HEAP=y`
+
+Ez a 24 MiB nem egyszerű alkalmazási RAM, hanem a DMA heap számára fenntartott, fizikailag folytonos pufferterület. Kamera/video DMA pufferek használhatják. A kernel driver forrásában a paraméter hiányának alapértéke 32 MiB, ezért a változó üresre állítása nem biztonságos memóriafelszabadítási módszer. A Luckfox projektben a csökkentett 1 MiB-os beállítás dokumentált kiindulópont, de csak a megmaradó DMA-fogyasztók függőségeinek vizsgálata után szabad alkalmazni.
+
+A video/ISP kernel driverek jelenleg a konfigurációban engedélyezettek; a video stack teljes eltávolítása még nem történt meg. Lásd a részletes auditot: [PACKAGES.md – Kamera/video stack](PACKAGES.md#kamera--video-stack--audit-a-2026-12-08-i-sikeres-image-alapján).
+
+A következő hardveres ellenőrzéshez a firmware boot után:
+```sh
+cat /proc/cmdline
+grep -E 'MemTotal|MemAvailable|CmaTotal|CmaFree' /proc/meminfo
+```
+
+A `CmaTotal` értéknek a buildben kért CMA területet kell tükröznie. A `CmaFree` az adott pillanatban szabad CMA kapacitást mutatja; a kettő nem azonos.
