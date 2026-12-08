@@ -1439,3 +1439,25 @@ A legutóbbi kimenet alapján:
 - A `.stamp_target_installed` fájlok 0 bájtosak, ami a Buildroot stamp fájlok szokásos működése; a stamp megléte nem bizonyítja a telepített fájl tartalmát.
 
 A pontos ok továbbra sem ismert. Különösen ellenőrizendő, hogy a tesztelőszkript vagy Buildroot `TARGET_DIR` nem egy másik outputra/útvonalra oldódik-e fel, illetve hogy a target üres fájlokat melyik művelet hozta létre. Következő lépés: ellenőrizni a `/projekt` és `/root/pico2` útvonalak mount/realpath azonosságát, a Buildroot `.config` meglétét, a `TARGET_DIR`/`STAGING_DIR` make változók pontos értékét, valamint a package install parancsokat a Buildroot `make -n` dry-run kimenetében. Nem szabad új buildet vagy fájlmódosítást végezni, amíg a diagnosztika nem azonosítja az okot.
+
+
+### Izolált Buildroot output – a .config üres, a dry-run célok nem érhetők el – 2026-12-08
+
+A felhasználó legutóbbi read-only diagnosztikája alapján:
+
+- A `realpath` szerint a `/projekt/teszt/...` és a tényleges `/root/pico2/teszt/...` útvonal ugyanarra az output könyvtárra oldódik fel. A `findmnt -T` szerint az output az ext4 `/dev/sda2` gyökérfájlrendszeren van; külön mount nem látszik.
+- Az `output/.config` fájl **0 bájtos** (módosítási idő: 2026-12-08 10:59). Ez a legfontosabb új megállapítás: az outputban jelenleg nincs érvényes Buildroot konfiguráció.
+- Emiatt a korábbi `make printvars` futás csak `BASE_DIR` és `HOST_DIR` változókat adott vissza; `TARGET_DIR` és `STAGING_DIR` nem jelent meg. A konfigurációs grep sem adott találatot.
+- A `make -n ... hangd-reinstall tinyalsa-custom-reinstall` nem talált `hangd-reinstall` szabályt. A parancs nem hajtott végre telepítést; a hiba önmagában nem bizonyít csomag- vagy install hibát, mert az output .config üres, és a hívásból a korábban használt BR2_EXTERNAL környezet is hiányzott.
+- A korábban ellenőrzött build artefaktumok továbbra is érvényes ARM ELF fájlok, míg a target példányok 0 bájtosak. A build/target tartalmi eltérés igazolt, de az üres target fájlok keletkezésének oka továbbra sem ismert.
+
+Következtetés:
+A `buildroot-2023.02.6-external-test2/output` könyvtár jelenlegi állapota konfiguráció szempontjából sérült vagy legalábbis hiányos: a .config üres. A korábbi build stampjei és a buildkönyvtárban maradt binárisok nem elegendők ahhoz, hogy az outputot érvényes, újrafelhasználható Buildroot buildállapotnak tekintsük. Nem szabad erre az outputra teljes firmware buildet alapozni.
+
+A következő lépés még nem a konfiguráció újragenerálása. Előbb read-only módon meg kell vizsgálni:
+1. a `scripts/test-external-packages.sh` aktuális main verziójában, hogy milyen feltételek mellett hozza létre és tölti fel a .config fájlt;
+2. a `test_defconfig` és az output .config fájlok méretét, idejét és tartalmát;
+3. a Buildroot `.br2-external.mk` fájlt, illetve a wrapper Makefile-t;
+4. hogy a tesztelőszkript melyik parancs vagy megszakítás után hagyhatta a .config fájlt 0 bájtosan.
+
+Ne futtassunk `defconfig`, `olddefconfig`, package reinstall/rebuild, clean vagy teljes build célokat, és ne töröljük az outputot, amíg a .config kiürülésének oka nem tisztázott. A javítási tervet és diffet külön jóváhagyásra kell bemutatni.
