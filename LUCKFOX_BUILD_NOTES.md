@@ -1585,3 +1585,19 @@ A javított `scripts/bootstrap-sdk.sh`:
 A GitHub-hosted nyilvános Ubuntu runner dokumentált standard erőforrása 4 CPU, 16 GB RAM és 14 GB SSD. A workflow eltávolít néhány buildhez nem szükséges előre telepített nagy SDK-t, de a teljes Luckfox SDK build még így is elérheti a tárhelykorlátot. Ezt a tényleges futás dönti el; az eredményig a teljes build nem tekinthető igazoltnak. A fizikai panel bootolása/perifériatesztje GitHub Actions-ben nem végezhető el.
 
 A workflow action-verziók a létrehozáskor elérhető aktuális stabil verziókra vannak állítva: `actions/checkout@v7.0.1`, `actions/upload-artifact@v7.0.2`.
+
+
+### CI futás – bootstrap sikeres, teljes fordítás folyamatban
+
+A workflow run `48037512144` állapotfrissítése a GitHub Jobs API alapján:
+- runner setup: sikeres;
+- projekt checkout: sikeres;
+- runner tárhely-előkészítés: sikeres;
+- host függőségek telepítése: sikeres;
+- bash szintaktikai ellenőrzés: sikeres;
+- rögzített SDK shallow fetch + konfiguráció bootstrap: sikeres;
+- teljes `./scripts/build-firmware.sh` / vendor `./build.sh all`: folyamatban;
+- image és ARM ELF ellenőrzés: még nem indult;
+- artifact feltöltés: még nem indult.
+
+A teljes build még nem tekinthető sikeresnek. A build step logja a futás közben a GitHub log letöltő API-n keresztül még nem volt elérhető (404, a futó stephez nincs lezárt log artifact). A következő mérvadó ellenőrzés a run végállapota, a job step-ek és a feltöltött artifactok.
