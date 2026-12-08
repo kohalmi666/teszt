@@ -1303,3 +1303,16 @@ Következtetés: a BR2_EXTERNAL betöltés és a három csomagcél regisztráci�
 Következő lépés:
 1. Ellenőrizni kell, hogy a /root/pico2/teszt/buildroot-external és a /projekt/teszt/buildroot-external ugyanarra a könyvtárra oldódik-e fel, illetve az előbbi létezik-e.
 2. Ezután a tinyalsa-custom csomagot kell elsőként futtatni naplófájlba irányítva, hogy az első konkrét hiba megmaradjon. A teljes csomagtesztet és az output törlését addig nem szabad megismételni.
+
+
+### Izolált Buildroot csomagpróba – a cross-compiler nem indítható – 2026-12-08
+
+A felhasználó lefuttatta a tinyalsa-custom célt naplózva. Az external útvonalak ellenőrzése igazolta, hogy `/root/pico2/teszt/buildroot-external` és `/projekt/teszt/buildroot-external` ugyanarra a könyvtárra oldódik fel; az external.mk mindkét útvonalon elérhető.
+
+A csomagbuild a `toolchain-external-custom` konfigurálásánál állt le, még a TinyALSA fordításának megkezdése előtt. A Buildroot ezt a fordítót próbálta indítani:
+`/root/pico2/teszt/work/luckfox-pico/sysdrv/tools/linux/toolchain/arm-rockchip830-linux-uclibcgnueabihf/bin/arm-rockchip830-linux-uclibceabihf-gcc`
+A naplóban szereplő pontos binárisnév helyesen: `arm-rockchip830-linux-uclibcgnueabihf-gcc`; a parancs `-v` futtatásakor a shell/Buildroot sikertelen végrehajtást jelzett. A make kilépési kódja 2, a hiba a `toolchain-external-custom/.stamp_configured` lépésnél történt.
+
+Ezért jelenleg nem állapítható meg, hogy a fordító hiányzik, hibás jogosultságú, noexec fájlrendszeren van, vagy a host rendszerből hiányzik a futtatásához szükséges ELF interpreter/dinamikus könyvtár. A korábbi SDK-keresés a toolchaint a SDK gyökeréhez viszonyított `tools/linux/toolchain/...` helyen találta; a Buildroot által használt `sysdrv/tools/linux/toolchain/...` útvonalat most külön össze kell vetni.
+
+Következő lépés: read-only ellenőrzés a két lehetséges GCC útvonalon (`ls -l`, `file`, `readelf -l`, `ldd`) és a fájlrendszer mount opcióin. Ne módosítsuk még a defconfigot, toolchain fájlokat vagy teszt outputot.
