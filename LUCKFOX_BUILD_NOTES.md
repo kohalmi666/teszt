@@ -1409,3 +1409,20 @@ Megfigyelések:
 Következtetés: a korábbi „sikeres csomagfordítás” státuszt pontosítani kell. A Buildroot csomagcélok lefutottak és telepítési stampjeik létrejöttek, de a négy telepített program 0 bájtos, ezért jelen állapotban használhatatlanok. A hiba okát még nem ismerjük; lehet hibás buildkimenet, hibás install forrás, vagy a tesztelés/telepítés során létrejött üres fájl. Nem szabad teljes firmware buildet indítani, amíg a forrás build artefaktumait és a staging sysrootot nem ellenőriztük.
 
 Következő lépés: read-only vizsgálat a csomag buildkönyvtárakban lévő eredeti `hangd` és TinyALSA utility fájlokra, a minimp3 fejléc forrására, a staging symlink/sysroot tényleges helyére, valamint a target fájlok inode/méret/típus adataira. A meglévő outputot meg kell őrizni; új build vagy módosítás csak a hiba azonosítása és külön jóváhagyás után.
+
+
+### Izolált Buildroot output – a fordítások jók, a target telepítés üres – 2026-12-08
+
+A felhasználó további read-only vizsgálata pontosította az előző megállapításokat:
+
+- A `output/build/hangd-0.5.1/hangd` ténylegesen elkészült: 131 792 bájtos, ARM 32-bit EABI5 PIE ELF, dinamikus interpreterrel `/lib/ld-uClibc.so.0`.
+- A TinyALSA négy utility-je a csomag buildkönyvtárában tényleges ARM ELF bináris: `build/utils/tinyplay` kb. 22 KiB, `tinymix` kb. 22 KiB, `tinycap` kb. 17 KiB, `tinypcminfo` kb. 13 KiB.
+- A minimp3 80 KiB-os `minimp3.h` fejléc megvan a csomag buildkönyvtárában.
+- A Buildroot target sysroot tényleges helyén, `output/host/arm-buildroot-linux-uclibcgnueabihf/sysroot/usr/` alatt megvannak a `tinyalsa/asoundlib.h`, `minimp3.h` és `lib/libtinyalsa.so` fájlok. Tehát a korábbi staging keresés azért nem adott találatot, mert a vizsgált `output/staging` útvonal nem létezik; a tényleges sysrootban a staging fájlok megvannak.
+- Az `output/staging` nem létezik. A `readlink -f` kimenete a `/root/pico2/.../output/staging` útvonalat írta ki, de nem igazolta, hogy ez létező symlink vagy működő staging útvonal. Ezt külön kell tisztázni.
+- Ezzel szemben a `output/target/usr/bin/hangd`, `tinyplay`, `tinymix`, `tinypcminfo` továbbra is 0 bájtosak. A buildkönyvtári eredeti binárisok tehát nem üresek; a hiba a target telepítés/target könyvtár környezetében keletkezik, vagy a target könyvtárat utólag valami felülírta. A pontos ok még nincs azonosítva.
+- A `.config` lekérdezés kimenete nem jelent meg, mert a felhasználó által bemásolt parancs vége összecsúszott. A konfigurációs kapcsolók aktuális értékét ezért még nem rögzítjük.
+
+Következtetés: a csomagok forrásletöltése, konfigurálása, fordítása, valamint a fejlécek és TinyALSA staging library telepítése bizonyított. A hangd és TinyALSA target binárisok buildtermékei érvényes ARM ELF fájlok, de a Buildroot target fájlrendszerbe telepített példányok 0 bájtosak. A korábbi „sikeres csomagfordítás” állítás tehát fordítási szintig helyes, de a target install jelenleg hibás/ellentmondásos. Teljes firmware build továbbra sem indítható.
+
+Következő lépés: a Buildroot package install lépésének és a target könyvtár pontos útvonalának read-only vizsgálata. Külön ellenőrizendő a `TARGET_DIR` és `STAGING_DIR` feloldása, a target fájlok inode-ja/típusa, a Buildroot csomag telepítési parancsainak dry-run vagy naplónyoma, valamint az, hogy a target fájlok nulla bájtos állapota a csomag install után vagy más folyamatból származik-e. Az outputot meg kell őrizni; javítás és újrafuttatás csak a hiba okának azonosítása és felhasználói jóváhagyás után.
