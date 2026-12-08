@@ -45,9 +45,7 @@ A bootstrap a rögzített Luckfox SDK commitot tölti le, bemásolja a saját bo
 
 A kész firmware a Luckfox Pico Plus SPI NAND flashébe írható Windows vagy Linux alól. Mindkét módszer lépései, az eszközök letöltési helyei és a biztonsági figyelmeztetések itt találhatók:
 
-- [Windows telepítési eljárás – SocToolKit](docs/INSTALL.md)
-- [Linux telepítési eljárás – upgrade_tool](docs/INSTALL.md)
-- [Teljes telepítési útmutató](docs/INSTALL.md)
+- [Telepítési útmutató – Windows és Linux](docs/INSTALL.md)
 
 A teljes SPI NAND frissítéshez az artifactból kicsomagolt `update.img` fájlt kell használni; a különálló partíció-image-eket nem szabad kézzel, önkényes címekre írni.
 
