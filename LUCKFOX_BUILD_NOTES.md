@@ -150,10 +150,73 @@ A `kohalmi666/teszt` repó `main` ágát a felhasználó kifejezett jóváhagyá
 - Jegyzetfrissítés: ez a commit és a mostani pontosítások következő commitja.
 - Az STC1000 fájlok eltűntek az aktuális `main` fából; a korábbi commitok a Git történetében megmaradnak.
 
+
+### DTS-vizsgálat – rögzített SDK commit
+
+A felhasználó megerősítette, hogy a futó gyári Buildroot ugyanennek a Luckfox SDK-nak a gyári buildje. Ezért első körben nem szükséges külön firmware/SDK feltöltése; a forrás-DTS vizsgálata a rögzített upstream commiton történik.
+
+Vizsgált fájlok a `824b817f889c2cbff1d48fcdb18ab494a68f69d1` commitból:
+- `sysdrv/source/kernel/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts`
+- `sysdrv/source/kernel/arch/arm/boot/dts/rv1103-luckfox-pico-ipc.dtsi`
+- `sysdrv/source/kernel/arch/arm/boot/dts/rv1103.dtsi`
+- `sysdrv/source/kernel/arch/arm/boot/dts/rv1106-evb.dtsi`
+- a board config: `project/cfg/BoardConfig_IPC/BoardConfig-SPI_NAND-Buildroot-RV1103_Luckfox_Pico_Plus-IPC.mk`
+
+#### Hangútvonal – DTS alapján azonosítva
+
+A `rv1103-luckfox-pico-ipc.dtsi` fájlban:
+- `acodec_sound` node: `compatible = "simple-audio-card"`;
+- kártyanév: `rv-acodec`;
+- audio formátum: I²S;
+- CPU DAI: `&i2s0_8ch`;
+- codec DAI: `&acodec`;
+- `&i2s0_8ch` státusza `okay`;
+- `&acodec` státusza `okay`, kompatibilitását az RV1103 DTS `rockchip,rv1103-codec` értékre állítja;
+- a codec `pa-ctl-gpios` tulajdonsága: `<&gpio1 RK_PA1 GPIO_ACTIVE_HIGH>`.
+
+Az `rv1106-evb.dtsi` szintén engedélyezi az `i2s0_8ch` node-ot. A felhasználó megerősítette, hogy a panel alsó részén lévő TP hangkimenetet a gyári Buildroot firmware-rel már használja.
+
+Következtetés: a saját firmware-ben ezt a gyári ASoC útvonalat kell megőrizni: I²S0 + belső RV1103 ACODEC + PA vezérlő GPIO1_A1. A TP pont pontos elektromos jelét és a tényleges kimeneti szintet a forrás-DTS önmagában nem azonosítja; a fizikai panelrajz vagy mérés szükséges hozzá.
+
+#### I²C – forrás-DTS és futó rendszer közötti ellentmondás
+
+A Pico Plus board DTS (`rv1103g-luckfox-pico-plus.dts`) kifejezetten ezt tartalmazza:
+- `&i2c3 { status = "disabled"; clock-frequency = <100000>; };`
+- `&i2c0 { status = "disabled"; clock-frequency = <100000>; };`
+
+A közös IPC DTS ugyanakkor pinmuxot állít be:
+- `&i2c3`: `pinctrl-0 = <&i2c3m1_xfer>`;
+- `&i2c0`: `pinctrl-0 = <&i2c0m2_xfer>`.
+
+Az RV1103 SoC DTS is beállítja az I²C3 pinmuxot, de ez nem írja felül a board DTS `status = "disabled"` értékét.
+
+Ez ellentmond a felhasználó futó gyári Buildroot rendszerén mért ténynek: az `i2cdetect 3 -y` működik, és a 0x2c–0x2f címek válaszolnak.
+
+Lehetséges magyarázatok, egyelőre nem bizonyítottak:
+- a futó firmware DTB-je nem pontosan ebből a forrásállapotból készült;
+- bootloader vagy runtime device-tree módosítás/overlay engedélyezi a vezérlőt;
+- az SDK buildfolyamata más DTS-t/DTB-t választ vagy generál;
+- az i2cdetect buszszám másik regisztrált adapterhez tartozik, mint amit a forrásfájl alapján elsőre feltételeznénk.
+
+Nem szabad még módosítani az I²C státuszt, amíg a futó rendszer adapterének OF-node útvonalát és a futó DTB-t nem ellenőriztük.
+
+A felhasználótól célzott runtime adatok szükségesek:
+```sh
+i2cdetect -l
+cat /sys/bus/i2c/devices/i2c-3/name
+readlink -f /sys/bus/i2c/devices/i2c-3/device/of_node
+```
+Ha az utolsó útvonal nem létezik, a sysfs adapter és az eszközfa kapcsolatát más módon kell felderíteni. A futó DTB másolata is hasznos lehet, ha elérhető:
+```sh
+ls -l /sys/firmware/fdt
+```
+A pontos buszazonosítást ezek alapján kell elvégezni, nem pusztán az `i2c3` névből.
+
+
 ### Következő vizsgálatok
 
-1. A panel TP hangkimenetéhez tartozó gyári DTS/audio codec útvonal azonosítása.
-2. A 3-as I²C busz kernelconfigja, DTS node-ja és buszszámának eredete.
+1. A futó gyári rendszer I²C3 adapterének és aktív device tree-jének azonosítása; a forrás-DTS-ben talált disabled státusz és runtime működés ellentmondásának feloldása.
+2. Az I²S0 + RV1103 ACODEC hangútvonal megőrzése és a TP kimenet ellenőrzése.
 3. `i2c-dev` és Buildroot `i2c-tools` engedélyezése.
 4. Mosquitto és MC Buildroot opciók ellenőrzése.
 5. Watchdog DTS node és `/dev/watchdog` ellenőrzése.
