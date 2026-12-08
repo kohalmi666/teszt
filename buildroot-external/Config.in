@@ -1,0 +1,7 @@
+menu "TESZT external packages"
+
+source "$BR2_EXTERNAL_TESZT_PATH/package/tinyalsa-custom/Config.in"
+source "$BR2_EXTERNAL_TESZT_PATH/package/minimp3/Config.in"
+source "$BR2_EXTERNAL_TESZT_PATH/package/hangd/Config.in"
+
+endmenu
