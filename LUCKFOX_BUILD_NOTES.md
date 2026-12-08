@@ -1542,3 +1542,46 @@ bash scripts/test-external-packages.sh
 ```
 
 A szkript új forrásfát bont ki, a saját toolchain-útvonallal létrehozza a tesztkonfigurációt, majd lefordítja a `tinyalsa-custom`, `minimp3` és `hangd` csomagokat. Teljes firmware buildet vagy hardveres tesztet ez nem jelent. Az eredmény csak a felhasználó futtatása és a kimenet visszaküldése után rögzíthető.
+
+
+## GitHub Actions teljes firmware build – 2026-12-08
+
+A felhasználó kérésére a tesztelés a GitHub Actions rendszerbe került. A `main` ágra került workflow:
+- fájl: `.github/workflows/firmware.yml`
+- commit: `b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- workflow run: `48037512144`
+- futás URL: https://github.com/kohalmi666/teszt/actions/runs/48037512144
+- első trigger: `push` a `main` ágra, 2026-12-08 10:13:45 UTC
+- aktuális rögzített állapot a jegyzet frissítésekor: futás `in_progress`, a runner setup és checkout sikeres, a tárhely-előkészítő lépés folyamatban. Teljes fordítási eredmény még nincs.
+
+A workflow:
+- Ubuntu 22.04 x86_64 runneren fut (Luckfox SDK támogatott buildkörnyezete);
+- push és pull request esetén automatikusan, továbbá kézzel `workflow_dispatch` útján is elindítható;
+- telepíti a vendor buildhez szükséges host csomagokat;
+- letölti a rögzített SDK commitot;
+- alkalmazza a saját board/Buildroot konfigurációt és kernel patcheket;
+- meghívja a `scripts/build-firmware.sh` szkriptet, amely a vendor `./build.sh all` teljes folyamatát futtatja (U-Boot, kernel, Buildroot, média/app komponensek és firmware image csomagolás);
+- ellenőrzi a `update.img`, `rootfs.img`, `oem.img`, `userdata.img` képeket, valamint a hét exportált program ARM ELF architektúráját;
+- feltölti a firmware képeket, a hét programot és SHA256 manifestet a futás artifactjai közé.
+
+A workflow commitja előtti előkészítő commitok:
+- `2002180a0a579865b60cd3bc36c6eebce27f885d`: bootstrap javítások;
+- `8303aa2308d77e20ada77ef0df1d90c4613d735a`: README CI leírás;
+- `60cc5abfda6150692ba743edfde1d30ac77f3c7e`: teljes build és helyi reprodukálás dokumentációja.
+
+### Bootstrap hibajavítás
+
+A vizsgálat a vendor rögzített `project/build.sh` forrásában igazolta, hogy a `.BoardConfig.mk` tartalmat csak akkor tölti be, ha a fájl szimbolikus link (`[ -L "$BOARD_CONFIG" ]`). A korábbi bootstrap közönséges fájlként másolta oda, ezért a friss SDK checkout buildje nem töltötte volna be a board változóit.
+
+A javított `scripts/bootstrap-sdk.sh`:
+- a teljes SDK történet klónozása helyett a rögzített commitra végez `git fetch --depth 1` műveletet;
+- a saját board configot a vendor `project/cfg/BoardConfig_IPC/` könyvtárába másolja;
+- a vendor által várt relatív `.BoardConfig.mk` symlinket hozza létre;
+- változatlanul ellenőrzi és alkalmazza mindkét kernel patch-et;
+- a saját Buildroot defconfigot a vendor által használt helyre másolja.
+
+### Buildelési korlát
+
+A GitHub-hosted nyilvános Ubuntu runner dokumentált standard erőforrása 4 CPU, 16 GB RAM és 14 GB SSD. A workflow eltávolít néhány buildhez nem szükséges előre telepített nagy SDK-t, de a teljes Luckfox SDK build még így is elérheti a tárhelykorlátot. Ezt a tényleges futás dönti el; az eredményig a teljes build nem tekinthető igazoltnak. A fizikai panel bootolása/perifériatesztje GitHub Actions-ben nem végezhető el.
+
+A workflow action-verziók a létrehozáskor elérhető aktuális stabil verziókra vannak állítva: `actions/checkout@v7.0.1`, `actions/upload-artifact@v7.0.2`.
