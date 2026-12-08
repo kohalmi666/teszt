@@ -1,8 +1,8 @@
 # Luckfox Pico Plus – egyedi Buildroot firmware
 
-Ez a repó a **Luckfox Pico Plus (RV1103), SPI NAND** egyedi firmware-ének konfigurációit, módosításait, build-szkriptjeit és dokumentációját tartalmazza.
+Ez a repó a **Luckfox Pico Plus (RV1103), SPI NAND** egyedi firmware-ének konfigurációit, módosításait, buildszkriptjeit és dokumentációját tartalmazza.
 
-Az előző STC1000 reverse-engineering projekt fájljai kikerültek a `main` ágból.
+Az előző STC1000 reverse-engineering projekt fájljai kikerültek a `main` ágból. A Luckfox projektben a `main` ág a konfiguráció és a dokumentáció elsődleges forrása.
 
 ## Célrendszer
 
@@ -22,35 +22,49 @@ A kamera/video funkciók eltávolítása csak a függőségek ellenőrzése utá
 
 - `config/`: saját board- és Buildroot-konfiguráció
 - `overlay/`: a cél rootfs-re települő saját fájlok
-- `patches/`: SDK-, kernel- és Buildroot-patchek
-- `scripts/`: SDK előkészítés és build indítása
-- `docs/`: hardver-, csomag- és builddokumentáció
+- `patches/`: kernelpatchek
+- `buildroot-external/`: saját Buildroot-csomagok
+- `external/`: saját alkalmazások és kiegészítő fájlok
+- `scripts/`: SDK előkészítés, build és bináris export
+- `docs/`: fordítási, telepítési, hardver- és csomagdokumentáció
 
-## Első lépések
+## Gyors kezdés – teljes firmware fordítása
 
-Ubuntu 22.04 x86_64 hoston:
+Ajánlott build host: Ubuntu 22.04 x86_64. A szükséges host csomagok és a részletes leírás a [fordítási útmutatóban](docs/BUILD.md) található.
 
 ```bash
-git clone https://github.com/kohalmi666/teszt.git
+git clone --branch main --single-branch https://github.com/kohalmi666/teszt.git
 cd teszt
 ./scripts/bootstrap-sdk.sh
+./scripts/build-firmware.sh
 ```
 
-A script a hivatalos Luckfox SDK rögzített commitját tölti le a `work/luckfox-pico` könyvtárba, majd bemásolja a saját board- és Buildroot-konfigurációt. Végül ellenőrzi és alkalmazza az I²C3 M1 / 400 kHz és watchdog kernel patcheket.
+A bootstrap a rögzített Luckfox SDK commitot tölti le, bemásolja a saját board és Buildroot konfigurációt, létrehozza a vendor build által igényelt board konfigurációs symlinket, majd ellenőrzi és alkalmazza az I²C3 M1 / 400 kHz és watchdog patcheket.
 
-A firmware buildelését csak a konfigurációk és a hardverfüggő beállítások ellenőrzése után indítsd. Részletek: [docs/BUILD.md](docs/BUILD.md).
+## Firmware telepítése
+
+A kész firmware a Luckfox Pico Plus SPI NAND flashébe írható Windows vagy Linux alól. Mindkét módszer lépései, az eszközök letöltési helyei és a biztonsági figyelmeztetések itt találhatók:
+
+- [Telepítés Windows alatt – SocToolKit](docs/INSTALL.md#windows-10-11-alatt--soctoolkit)
+- [Telepítés Linux alatt – upgrade_tool](docs/INSTALL.md#telepítés-linux-alatt--ubuntu-2204-x86_64)
+- [Teljes telepítési útmutató](docs/INSTALL.md)
+
+A teljes SPI NAND frissítéshez az artifactból kicsomagolt `update.img` fájlt kell használni; a különálló partíció-image-eket nem szabad kézzel, önkényes címekre írni.
+
+## GitHub Actions
+
+A `main` ágra történő push és a `main` felé nyitott pull request automatikusan elindítja a teljes firmware buildet. A workflow kézzel is indítható a GitHub **Actions** fülén.
+
+- Workflow: [Luckfox Pico Plus firmware](.github/workflows/firmware.yml)
+- Legutóbbi igazoltan sikeres teljes build: [Run #1 – 2026-12-08](https://github.com/kohalmi666/teszt/actions/runs/48037512144)
+- A sikeres futás artifactja tartalmazza a firmware image-eket, a SHA-256 manifestet és a hét frissen fordított ARM programot.
+
+A CI sikeres fordítása önmagában nem igazolja a fizikai panel bootolását és perifériáinak működését. Az első telepítés után hardveres ellenőrzés szükséges.
 
 ## Fontos korlátok
 
-A 85 MB-os rootfs partíció szűkös. A natív GCC, Python és nagyobb fejlesztői csomagok helyigényét mérni kell; nem tekintjük előre garantáltnak, hogy a teljes natív toolchain belefér. A cél a szükséges funkciók elérése a partícióméretek és a bootfolyamat megtartásával.
+A rootfs partíció 85 MB. A natív GCC, Python és nagyobb fejlesztői csomagok helyigényét mérni kell; nem tekintjük előre garantáltnak, hogy a teljes natív toolchain belefér.
 
 ## Forrásverzió
 
-A hivatalos SDK forrása és a rögzített commit: [docs/BUILD.md](docs/BUILD.md).
-
-
-## GitHub Actions build
-
-A `main` ágra történő push és a `main` felé nyitott pull request elindítja a teljes firmware buildet a GitHub Actions-ben. A futás Ubuntu 22.04 x86_64 környezetben a rögzített Luckfox SDK commitot tölti le, előkészíti a saját board/Buildroot konfigurációt, majd lefuttatja a `scripts/build-firmware.sh` teljes buildfolyamatot.
-
-A sikeres futás végén a GitHub Actions **Artifacts** részéből letölthetők az elkészült firmware image-ek és a hét frissen fordított külső program. A CI-futás fordítási ellenőrzés; fizikai panelen történő boot- és perifériatesztet nem végez.
+A hivatalos SDK forrása és a rögzített commit: [fordítási útmutató](docs/BUILD.md#rögzített-sdk).
