@@ -668,3 +668,74 @@ Buildroot firmware-ben ezek helyett a programokat csomagként vagy rootfs overla
 - Forrás- és konfigurációs elemzés megtörtént; teljes függőségvizsgálat és build még nem.
 - Semmilyen fájl nem lett beépítve a Buildroot konfigurációba, rootfs overlaybe vagy SDK-ba.
 - Konfiguráció/kód módosítása előtt konkrét diffet és integrációs tervet kell bemutatni, majd jóváhagyást kérni.
+
+
+---
+
+## Új SDK-artifactok a main ágon – 2026-12-08 (commit 1b40ddb8)
+
+A felhasználó új commitot tett a `main` ágra:
+- commit: `1b40ddb8c80f6c0e1318b960d6b12a446902fdf1`
+- üzenet: `pico SDK`
+- időpont: 2026-12-08 08:00:20 UTC.
+
+A commit új `external/sdk/` tartalmat ad hozzá. A commit fájllistája többek között:
+- `external/sdk/hangd_0_1.tar`
+- `external/sdk/pico_bin.tar` és `pico_bin.tar.gz`
+- `external/sdk/mbed_arm/` alatt számos Mbed TLS objektumfájl és `libmbed.a`
+- `external/sdk/out/` alatt előre fordított hangd, Mosquitto és TinyALSA eszközök, config, init script, CA és WAV.
+
+### Tar archívumok ellenőrzése
+
+A GitHub main ágról letöltött base64 blobokból a TAR fejlécek dekódolásával az alábbi tartalomjegyzékek készültek:
+
+`external/sdk/hangd_0_1.tar` (153 600 bájt):
+- `hangd` – 145 392 bájt, előre fordított bináris
+- `hangd.conf` – 1 311 bájt
+- `S95hangd` – 736 bájt
+- `VERZIOK.txt` – 210 bájt
+
+Ez az archívum nem tartalmazza a hangd C forrását, és nem tartalmazza a `minimp3.h` fejlécet sem.
+
+`external/sdk/pico_bin.tar` (2 959 360 bájt):
+- `teszt_1k.wav` – 960 044 bájt
+- `hangd` – 731 440 bájt
+- `S95hangd` – 736 bájt
+- `ca.pem` – 240 216 bájt
+- `hangd.conf` – 1 043 bájt
+- `mosquitto_sub` – 194 476 bájt
+- `tinyplay` – 120 712 bájt
+- `mosquitto_pub` – 186 252 bájt
+- `tinymix` – 120 760 bájt
+- `mosquitto` – 276 452 bájt
+- `VERZIOK.txt` – 281 bájt
+- `tinypcminfo` – 116 616 bájt
+
+A TAR listázás igazolja az archívumok fájlneveit és méreteit, de a binárisok ABI/loader/DT_NEEDED függőségeit, illetve a targeten történő futást még nem.
+
+### Verzióeltérés és integrációs következmény
+
+Az újonnan commitolt `external/sdk/out/VERZIOK.txt` a korábbi SDK-artifactokhoz ezt rögzíti:
+- hangd 0.2 (70b2847)
+- minimp3 commit 48e3a08
+- Mbed TLS v3.6.2
+- TinyALSA commit a7cd26a
+- Mosquitto 2.0.20, TLS nélkül
+- ARM Rockchip uClibc hard-float GCC 8.3.0 toolchain.
+
+A commitban szereplő `external/sdk/hangd_0_1.tar` archívum és a jelenlegi `external/hangd/hangd.c` forrás nem tekinthető automatikusan azonos verziónak. A `pico_bin.tar` és az `external/sdk/out/` binárisok szintén előre fordított kiadási artifactok, nem Buildroot csomagforrások.
+
+A korábban rögzített hiányzó `minimp3.h` problémát az új commit önmagában nem oldja meg: a vizsgált TAR-archívumok egyike sem tartalmazza ezt a fejlécet, és az új commit fájllistájában sem szerepel külön `minimp3.h`.
+
+Az `external/sdk/mbed_arm/*.o` és `libmbed.a` megléte arra utal, hogy a Mbed TLS-t korábban külön ARM libraryként fordították, de ezek az objektumok nem helyettesítik a Buildroot csomag integrációját. A pontos ABI, konfigurációs header, linker-függőségek és licenc/forrás megfelelőség további vizsgálatot igényel.
+
+### Következő lépések
+
+1. A `external/sdk/out/VERZIOK.txt` és a teljes jelenlegi `external/hangd/hangd.c` verziószintű összevetése.
+2. A `pico_bin.tar.gz` tartalmának és a két előre fordított `hangd` bináris eltéréseinek ellenőrzése.
+3. Az új binárisok ELF `PT_INTERP`, `DT_NEEDED`, ARM EABI és hard-float attribútumainak ellenőrzése.
+4. A Mbed TLS objektumkönyvtár és a Buildroot 2023.02.6 Mbed TLS csomag közötti különbség feltárása; az objektumfájlok automatikus átvétele nem javasolt.
+5. A `minimp3.h` hiánya továbbra is nyitott kérdés.
+6. Csak az elemzés után készülhet konkrét Buildroot package/overlay diff; módosítás továbbra is csak felhasználói jóváhagyás után történhet.
+
+Állapot: az új commitot és a két TAR tartalomjegyzékét ellenőriztük. Sem build-konfiguráció, sem forráskód, sem overlay nem módosult.
