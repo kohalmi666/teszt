@@ -1499,3 +1499,22 @@ A felhasználó további vizsgálata:
 
 Következtetés:
 A .config a konfigurálás után és a csomagfordítások után, 10:59:54-kor vált 0 bájtossá. A konkrét kiváltó parancs továbbra sem azonosított. A legjobb következő read-only vizsgálat a bash history nem szűrt, időbélyeges lekérése a 10:49–11:03 időablakra (ha a shell history tárol timestampet), például `HISTTIMEFORMAT='%F %T ' history` vagy `fc -ln` releváns parancsszámokkal. Ha nincs timestamp vagy nincs megőrzött előzmény, az ok utólag nem bizonyítható. Ne módosítsuk a jelenlegi outputot; új, külön output könyvtár használata lehet majd a biztonságos újratesztelés, előzetes terv és felhasználói jóváhagyás után.
+
+
+### A .config kiürülésének oka azonosítva – 2026-12-08
+
+A felhasználó időbélyeges Bash historyja egyértelműen megmutatta az okot. A 2331. history-bejegyzés 2026-12-08 10:59:54-kor:
+
+```bash
+grep -E '^(BR2_PACKAGE_(TINYALSA_CUSTOM|MINIMP3|HANGD|MBEDTLS)=|BR2_TOOLCHAIN_EXTERNAL_PATH=)' > "$OUT/.config"
+```
+
+A parancs végén a `>` shell átirányítás a `$OUT/.config` fájlt kimenetként nyitja meg, és azonnal nullára csonkolja. Ez pontosan megegyezik a fájl statisztikájában szereplő 10:59:54.039 módosítási idővel. A Buildroot nem ürítette ki a konfigurációt; egy ellenőrző grep parancs hibás kimeneti átirányítása okozta.
+
+Helyes, csak olvasó parancs:
+
+```bash
+grep -E '^(BR2_PACKAGE_(TINYALSA_CUSTOM|MINIMP3|HANGD|MBEDTLS)=|BR2_TOOLCHAIN_EXTERNAL_PATH=)' "$OUT/.config"
+```
+
+Következmény: a korábban elkészült buildtermékek és telepített target fájlok ettől nem törlődtek; a Buildroot konfigurációs fájl viszont elveszett. A korábbi csomagfordítások sikerességét a tényleges ARM ELF buildtermékek igazolják, de a konfigurációs állapot jelenleg nem állítható helyre pusztán a 0 bájtos `.config`-ból. A következő teszthez külön új output könyvtár javasolt; a meglévő outputot meg kell őrizni. Új konfigurálást/buildet csak előzetes felhasználói jóváhagyás után szabad indítani.
