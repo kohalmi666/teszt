@@ -14,4 +14,5 @@ Egy patch csak akkor kerülhet ide, ha:
 ## Kernel patchek
 
 - `kernel/0001-rv1103-pico-plus-enable-i2c3-m1-400khz.patch`: a Luckfox Pico Plus I²C3 vezérlőt engedélyezi, és 400 kHz-re állítja. Az M1 pinmuxot a rögzített upstream IPC DTS már hozzárendeli.
-- A `scripts/bootstrap-sdk.sh` a patch-et ellenőrzi (`git apply --check`), majd alkalmazza a rögzített SDK munkapéldányra.
+- `kernel/0002-rv1103-pico-plus-enable-watchdog.patch`: engedélyezi a SoC DTS-ben alapból letiltott hardveres watchdog node-ot a Pico Plus boardon.
+- A `scripts/bootstrap-sdk.sh` előbb mindkét patchre lefuttatja a `git apply --check` ellenőrzést, és csak akkor alkalmazza őket, ha mindkettő tisztán alkalmazható.
