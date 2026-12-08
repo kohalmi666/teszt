@@ -1677,3 +1677,56 @@ A workflow által futtatott ellenőrzés igazolta:
 ### Értelmezés / még hátralévő hardveres ellenőrzések
 
 A CI teljes fordítási és csomag-ellenőrzési szakasza sikeres. Ez még nem igazolja, hogy a kész image a fizikai Luckfox Pico Plus panelen bootol, illetve hogy Ethernet, I²C3, watchdog és hang megfelelően működik. Ezekhez a panelen végzett teszt szükséges. A rootfs image 60,293,120 bájt méretű, ami kisebb a 85 MB-os rootfs partíció határánál; a végső gyári flashing/boot teszt előtt a pontos partíció- és image-kezelést is ellenőrizni kell.
+
+
+## Telepítési útmutató – SPI NAND, Luckfox Pico Plus – 2026-12-08
+
+A CI artifact teljes csomagja:
+`luckfox-pico-plus-firmware.zip`.
+
+A firmware-t tartalmazó csomag belső útvonala:
+`work/luckfox-pico/output/image/update.img`.
+
+Az artifact további különálló image-eket is tartalmaz (`boot.img`, `idblock.img`, `uboot.img`, `rootfs.img`, `oem.img`, `userdata.img`, `env.img`, `download.bin`), de a normál teljes firmware telepítéshez a Rockchip csomagolt `update.img` fájlt kell használni; a többi image-et nem szabad kézzel, önkényes címekre írni.
+
+### Windows – SocToolKit, teljes firmware-frissítés
+
+A Luckfox Pico Plus hivatalos Flash Image leírása szerint SPI NAND-ra a SocToolKit teljes image upgrade használható:
+1. RK Driver Assistant telepítése, Windows újraindítása.
+2. SocToolKit megnyitása rendszergazdaként.
+3. A firmware ZIP kibontása, majd a belső `work/luckfox-pico/output/image/update.img` kiválasztása.
+4. A board flash módba helyezése: BOOT gomb nyomva tartása USB Type-C adatkábel PC-hez csatlakoztatásakor, majd felengedés, amikor a SocToolKit Loader vagy MaskRom eszközt jelez.
+5. A SocToolKit Firmware funkciójában a `update.img` kiválasztása, majd Upgrade.
+
+A Luckfox Pico Plus modelloldala szerint a BOOT gomb letöltési módba teszi az eszközt. A Pico Plus Flash Image útmutató a Windows SocToolKit-ben a `RV1106` platform kiválasztását írja elő a SPI NAND frissítéshez; a hardver maga RV1103. Ez a vendor eszköz/útmutató platformválasztása, nem a panel típusának átnevezése.
+
+Hivatalos leírás: https://wiki.luckfox.com/Luckfox-Pico-Plus-Mini/Flash-image/
+
+### Linux – Ubuntu 22.04 x86_64, upgrade_tool
+
+A Luckfox leírás a standalone `upgrade_tool` eljárást Ubuntu 22.04 x86_64 környezetben dokumentálja:
+```bash
+unzip upgrade_tool_v2.17.zip
+cd upgrade_tool_v2.17_for_linux
+sudo install -m 0755 upgrade_tool /usr/local/bin/upgrade_tool
+sudo upgrade_tool -v
+```
+
+A boardot ugyanúgy flash módba kell tenni BOOT gomb + USB Type-C adatkapcsolat használatával. Ezután:
+```bash
+sudo upgrade_tool uf /path/to/update.img
+```
+
+A sikeres végállapot a tool kimenetében: `Upgrade firmware ok.`.
+
+### Fontos óvintézkedések
+
+- Ez SPI NAND teljes firmware update, nem MicroSD-kártyára írandó image.
+- A normál teljes frissítéshez `update.img` kell, ne a `rootfs.img` vagy a többi önálló image.
+- A teljes firmware frissítés felülírhatja a meglévő SPI NAND partíciókat, a régi `/userdata` tartalma is elveszhet. Előtte mentsd ki a fontos konfigurációkat és adatokat.
+- A flash folyamat alatt ne húzd ki az USB-kábelt és ne kapcsold le a tápot.
+- Sikertelen vagy megszakadt írás után ne kísérletezz külön image-ek véletlenszerű írásával; először a flash mód és a Rockchip eszköz kapcsolatát kell ellenőrizni.
+- A sikeres flash még nem hardveres validáció: első boot után ellenőrizendő az Ethernet, SSH, I²C3, watchdog és hangkimenet.
+
+Az elkészült `update.img` SHA256:
+`26c70c0566748061202a780dbf90a350464aedf2001a2bd8f751d78484eb475f`.
