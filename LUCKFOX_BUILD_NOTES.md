@@ -1287,3 +1287,19 @@ A felhasználó által futtatott Buildroot diagnosztika eredménye:
 Következtetés: a BR2_EXTERNAL betöltése és a saját csomagcélok regisztrációja igazolt. A korábbi grep az output wrapper Makefile-ján ezért volt félrevezető. A csomagok tényleges fordítása továbbra sincs igazolva; a következő lépés egyetlen csomag, a `tinyalsa-custom` célzott dry-run/fordítási naplózása.
 
 Útvonal-ellenőrzés még szükséges: a Buildroot által rögzített `/root/pico2/teszt/buildroot-external` és a repo/SDK által használt `/projekt/teszt/buildroot-external` kanonikus útvonalának összevetése. A felhasználó többször megszakította a `make -qp` futását Ctrl-C-vel, de végül a célok kimenete megjelent; a lekérdezés nem módosította a csomagforrásokat.
+
+
+### BR2_EXTERNAL és csomagcélok igazolva – folytatás – 2026-12-08
+
+A felhasználó által futtatott Buildroot vizsgálat további részletei:
+- A .br2-external.mk szerint a TESZT külső fa betöltődött.
+- A ténylegesen rögzített külső útvonal: /root/pico2/teszt/buildroot-external.
+- Az output wrapper Makefile a tényleges Buildroot forrásfára mutat, és a wrapper normálisan a forrás Makefile-t hívja.
+- A make -qp kimenetében a tinyalsa-custom, minimp3 és hangd célok megjelentek.
+- Az output/host/arm-buildroot-linux-uclibcgnueabihf/sysroot létezik, de az output/staging symlink hiányzik.
+
+Következtetés: a BR2_EXTERNAL betöltés és a három csomagcél regisztrációja igazolt. A grep hiánya az output wrapper Makefile-ban nem hiba. A staging hiánya önállóan még nem magyarázza a csomagok elmaradását; a Buildroot csomagcélok tényleges futásának naplója szükséges.
+
+Következő lépés:
+1. Ellenőrizni kell, hogy a /root/pico2/teszt/buildroot-external és a /projekt/teszt/buildroot-external ugyanarra a könyvtárra oldódik-e fel, illetve az előbbi létezik-e.
+2. Ezután a tinyalsa-custom csomagot kell elsőként futtatni naplófájlba irányítva, hogy az első konkrét hiba megmaradjon. A teljes csomagtesztet és az output törlését addig nem szabad megismételni.
