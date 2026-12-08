@@ -1,17 +1,17 @@
 # Csomagterv
 
-A csomagok Buildroot 2023.02.6 konfigurációs szimbólumait és függőségeit a tényleges forrás checkout után ellenőrizzük. Csak ellenőrzött szimbólum kerülhet a végleges defconfigba.
+A csomagok Buildroot 2023.02.6 konfigurációs szimbólumait és függőségeit a rögzített upstream forrásban ellenőriztük. A felhasználó jóváhagyásával a Mosquitto broker, Midnight Commander és i2c-tools bekerült a saját defconfigba. A végleges rootfs méretet build után kell igazolni.
 
 | Funkció | Cél | Állapot |
 |---|---|---|
 | BusyBox | Alap rendszereszközök | Már engedélyezett |
 | OpenSSH | SSH szerver | Már engedélyezett |
-| Mosquitto | MQTT broker | A `BR2_PACKAGE_MOSQUITTO` szimbólum létezik; a broker alopció alapértelmezésben y. Dinamikus linkelés és MMU szükséges. |
-| Midnight Commander | `mc` fájlkezelő | A `BR2_PACKAGE_MC` szimbólum létezik; WCHAR, threads és MMU szükséges. A jelenlegi defconfig WCHAR-t engedélyez, a custom uClibc toolchain threads támogatása alapértelmezés szerint y. |
-| i2c-tools | `i2cdetect`, `i2cget`, `i2cset`, `i2cdump` | A `BR2_PACKAGE_I2C_TOOLS` szimbólum létezik; a `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y` már teljesül. |
-| I²C kernel chardev | `/dev/i2c-*` userspace interfész | `CONFIG_I2C_CHARDEV=y` a kernel defconfigban; I²C3 M1 DTS patch elkészült, build/runtime ellenőrzés még kell. |
+| Mosquitto | MQTT broker | **Engedélyezve**: `BR2_PACKAGE_MOSQUITTO=y`, `BR2_PACKAGE_MOSQUITTO_BROKER=y`. Dinamikus linkelés és MMU szükséges. |
+| Midnight Commander | `mc` fájlkezelő | **Engedélyezve**: `BR2_PACKAGE_MC=y`. WCHAR, threads és MMU szükséges; a jelenlegi konfigurációban ezek várhatóan teljesülnek. |
+| i2c-tools | `i2cdetect`, `i2cget`, `i2cset`, `i2cdump` | **Engedélyezve**: `BR2_PACKAGE_I2C_TOOLS=y`; a BusyBox függőség teljesül. |
+| I²C kernel chardev | `/dev/i2c-*` userspace interfész | `CONFIG_I2C_CHARDEV=y`; I²C3 M1 DTS patch elkészült és bootstrapből alkalmazandó. Build/runtime ellenőrzés még kell. |
 | Ethernet | Hálózati kapcsolat | Board/kernel/userspace ellenőrzendő |
-| Watchdog | `/dev/watchdog` | Driver config engedélyezett; DTS/runtime teszt kell |
+| Watchdog | `/dev/watchdog` | Kernel driver engedélyezett, a watchdog DTS node engedélyezésére külön patch készült. Build/runtime teszt még kell. |
 | ALSA tools | Hangteszt | A panel alsó részén lévő TP kimenet a gyári Buildroot rendszerrel már használatban van; a gyári audioútvonalat kell megőrizni |
 | Natív GCC | C fordítás a panelen | Buildroot 2023.02.6-ban nincs target GCC csomagopció; a GCC host/toolchain opciók nem telepítenek natív fordítót a targetre. Egyedi csomagolás és nagy helyigény lenne szükséges. |
 | TCC | Kis méretű C fordító alternatíva | A Buildroot 2023.02.6 upstream ágban nincs `package/tcc/Config.in`; egyedi csomagolás kellene. |
@@ -72,4 +72,4 @@ A `BR2_PACKAGE_I2C_TOOLS=y` a szokásos I²C segédprogramokat telepíti. Mivel 
 
 ## Jelenlegi döntési állapot
 
-A három csomag szimbóluma és függőségi útja ellenőrzött, de egyik sincs még hozzáadva a defconfighoz. A felhasználó külön jóváhagyása előtt nem módosítjuk a konfigurációt. A csomagok végleges rootfs mérete csak a build eredményéből állapítható meg.
+A három csomag szimbóluma és függőségi útja ellenőrzött, és a felhasználó jóváhagyásával bekerültek a defconfigba. A csomagok végleges rootfs mérete csak a build eredményéből állapítható meg.
