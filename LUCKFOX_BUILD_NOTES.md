@@ -1790,3 +1790,124 @@ Az artifactban szereplő 17 SHA-256 bejegyzés egyezik az archívumban levő fá
 `26c70c0566748061202a780dbf90a350464aedf2001a2bd8f751d78484eb475f`.
 
 A jelenlegi dokumentáció nem állítja, hogy a fizikai panelre már felírtuk a firmware-t; ez a telepítési lépés és az első boot/perifériateszt továbbra is a felhasználó hardverén végzendő.
+
+
+## Video stack és CMA memória audit – a 2026-12-08-i CI firmware NINCS kitakarítva
+
+A felhasználó rákérdezett, hogy a videós részek és a videónak fenntartott memória kikerültek-e a kész image-ből. A válasz: **nem**. A build konfigurációja és a már elkészült CI artifact konkrét ellenőrzése egyaránt bizonyítja, hogy a kamera/video/ISP stack továbbra is benne maradt, és a 24 MiB CMA heap beállítás sem változott.
+
+Érintett firmware build:
+- Project commit: `b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Artifact: `luckfox-pico-plus-firmware-b2cf73ec5033786d5ce7f0613c2d7661aebafad8`
+- Run: https://github.com/kohalmi666/teszt/actions/runs/48037512144
+
+### 1. Közvetlen bizonyíték az elkészült image-ből
+
+A CI artifact ZIP-et letöltöttem és a benne lévő image-eket vizsgáltam.
+
+Az `env.img` strings kimenete:
+```text
+mtdparts=spi-nand0:256K(env),256K@256K(idblock),512K(uboot),4M(boot),30M(oem),6M(userdata),85M(rootfs)
+sys_bootargs= ubi.mtd=6 root=ubi0:rootfs rootfstype=ubifs rk_dma_heap_cma=24M
+```
+
+Ez azt igazolja, hogy a ténylegesen csomagolt firmware bootargumentumai között a `rk_dma_heap_cma=24M` továbbra is szerepel.
+
+Az `oem.img` UBI image nyers tartalmából keresett videó/ISP strings:
+- `librockchip_mpp.so.1`
+- `rkaiq_tool_server`
+- `RK_MPI_VI_QueryChnStatus`
+- `RK_MPI_VENC_GetChnAttr`
+- `sample_demo_dual_camera`
+- `rk_mpi_rgn_test`
+
+Ezek közvetlen jelek arra, hogy az OEM image video/camera/ISP felhasználói stackből származó programot vagy könyvtárat tartalmaz. Ez több egyszerű Buildroot config-szimbólumnál: ténylegesen ellenőrzött build artifact.
+
+### 2. Buildroot video csomagok
+
+A `config/buildroot/luckfox_pico_defconfig` fájlban továbbra is:
+```make
+BR2_PACKAGE_LIBDRM=y
+BR2_PACKAGE_LIBV4L=y
+BR2_PACKAGE_LIBV4L_UTILS=y
+```
+
+### 3. Kernel camera/video/ISP modulok
+
+A pinned SDK `sysdrv/source/kernel/arch/arm/configs/luckfox_rv1106_linux_defconfig` configban:
+```make
+CONFIG_CMA=y
+CONFIG_MEDIA_SUPPORT=y
+CONFIG_VIDEOBUF2_CMA_SG=y
+CONFIG_V4L_PLATFORM_DRIVERS=y
+CONFIG_VIDEO_ROCKCHIP_CIF=m
+CONFIG_VIDEO_ROCKCHIP_ISP=m
+CONFIG_VIDEO_IMX415=m
+CONFIG_VIDEO_MIS5001=m
+CONFIG_VIDEO_MIA1321=m
+CONFIG_VIDEO_SC3336=m
+CONFIG_ROCKCHIP_MULTI_RGA=m
+CONFIG_DMABUF_HEAPS_ROCKCHIP_CMA_HEAP=y
+CONFIG_DMA_CMA=y
+```
+
+Tehát a kamera capture, ISP, szenzor és RGA modulok fordítása sincs kikapcsolva.
+
+### 4. Vendor media build és kamera fájlok
+
+A projekt board config:
+```make
+export RK_BOOTARGS_CMA_SIZE="24M"
+export RK_CAMERA_SENSOR_IQFILES="sc4336_OT01_40IRC_F16.json sc3336_CMK-OT2119-PC1_30IRC-F16.json"
+export RK_CAMERA_SENSOR_CAC_BIN="CAC_sc4336_OT01_40IRC_F16"
+export RK_BUILD_APP_TO_OEM_PARTITION=y
+export RK_ENABLE_ROCKCHIP_TEST=y
+```
+
+A pinned vendor `project/build.sh`:
+- a `build_all()` futás során meghívja a `build_media` és `build_app` szakaszt;
+- `build_media()` a vendor media tree Makefile-ját építi;
+- a rootfs csomagolása bemásolja a `$RK_PROJECT_PATH_MEDIA/root` tartalmat;
+- az OEM csomagolás a vendor OEM resource tartalmat csomagolja;
+- a board kamera IQ/CAC beállításait átadja a meta build folyamatnak, ha a meta méret be van állítva.
+
+A `RK_ENABLE_ROCKCHIP_TEST=y` és az IQ/CAC beállítások tehát nincsenek kikapcsolva.
+
+### 5. A 24 MiB CMA foglalás pontos működése
+
+A board config `RK_BOOTARGS_CMA_SIZE=24M` változóját a pinned vendor `project/build.sh` a kernel bootargs-ba így illeszti:
+```bash
+SYS_BOOTARGS="$SYS_BOOTARGS rk_dma_heap_cma=$RK_BOOTARGS_CMA_SIZE"
+```
+
+A pinned SDK kernel forrása:
+`sysdrv/source/kernel/drivers/dma-buf/rk_heaps/rk-dma-cma.c`
+- korai kernelparaméterként regisztrálja a `rk_dma_heap_cma` értéket;
+- ebből `cma_declare_contiguous(..., "rk-dma-heap-cma", ...)` hívással CMA területet hoz létre a Rockchip DMA heap számára;
+- ha a paraméter nincs megadva vagy 0, a driver default értéke `SZ_32M`.
+
+Ezért:
+- a jelenlegi 24 MiB CMA heap valóban megmaradt;
+- az üres/eltávolított kernelparaméter nem eredményez 0 MiB-ot, hanem a driver alapértelmezett 32 MiB értékét hozná;
+- a Luckfox fórumokon a kamera nélküli, több RAM-ot igénylő felhasználáshoz a `RK_BOOTARGS_CMA_SIZE="1M"` értéket javasolták kiindulásként;
+- 1 MiB-ra csökkentés előtt meg kell győződni róla, hogy más megtartott DMA használó – például audio vagy egyéb hardveres blokk – nem igényel ennél többet.
+
+Források:
+- pinned SDK kernel `rk-dma-cma.c` (rögzített commit: `824b817f889c2cbff1d48fcdb18ab494a68f69d1`);
+- Rockchip kernel implementáció: https://github.com/rockchip-linux/kernel/blob/develop-6.1/drivers/dma-buf/rk_heaps/rk-dma-cma.c
+- Luckfox fejlesztői válasz a 24M-ről 1M-ra csökkentésről: https://github.com/LuckfoxTECH/luckfox-pico/issues/79
+
+### 6. Következő munkaterv – kód még nem módosult
+
+A jelenlegi firmware eltér a kívánt "videó nélkül, több szabad RAM-mal" állapottól. A biztonságos eltávolítás külön függőségi vizsgálatot igényel, hogy az I²S/ACODEC hang, az Ethernet, I²C, watchdog és a szükséges boot/USB funkciók megmaradjanak.
+
+Javasolt feladatok:
+1. Kernel camera/video/ISP/RGA modulok és azok függőségeinek áttekintése; csak a szükségtelen elemek kikapcsolása.
+2. Buildroot `libv4l`, `libv4l-utils`, `libdrm` szükségességének vizsgálata, majd szükség esetén eltávolítása.
+3. Vendor media tree, camera IQ/CAC fájlok, kamera/MPP/ISP tesztprogramok telepítésének letiltása az OEM/rootfs csomagolásban.
+4. `RK_ENABLE_ROCKCHIP_TEST` kamera/video funkciókhoz kötött részeinek eltávolítása, más szükséges tesztfunkciók vizsgálata után.
+5. `RK_BOOTARGS_CMA_SIZE` 24M-ről tesztként 1M-ra csökkentése; a paramétert nem szabad üresre hagyni, mert a pinned driver 32M defaultot használ.
+6. Új GitHub Actions build, majd `env.img`, kernel config, rootfs/OEM tartalom és manifest ellenőrzése.
+7. Fizikai panel első boot után `cat /proc/cmdline`, `grep -E 'MemTotal|MemAvailable|CmaTotal|CmaFree' /proc/meminfo`, majd audio/ethernet/I²C/watchdog teszt.
+
+**A mostani körben kizárólag az audit dokumentációját frissítettem.** A Buildroot defconfig, board config, kernel defconfig, DTS és vendor SDK fájlok változatlanok; az image-et nem építettem újra. Bármilyen eltávolító kód/config patch előtt diffet és függőségi indoklást kell mutatni.
