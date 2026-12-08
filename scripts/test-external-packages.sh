@@ -20,15 +20,29 @@ for path in "$SDK_DIR/build.sh" "$BR2_ARCHIVE" "$TOOLCHAIN_GCC" "$DEFCONFIG" \
   fi
 done
 
-if [[ ! -f "$BR2_DIR/Makefile" ]]; then
-  if [[ -e "$BR2_DIR" ]]; then
-    echo "HIBA: a Buildroot tesztforrás könyvtár már létezik, de hiányos: $BR2_DIR" >&2
-    echo "Biztonsági okból nem törlöm és nem bontom ki újra." >&2
-    exit 1
-  fi
+BR2_SOURCE_DIR=""
+if [[ -f "$BR2_DIR/Makefile" ]]; then
+  BR2_SOURCE_DIR="$BR2_DIR"
+elif [[ -f "$BR2_DIR/buildroot-2023.02.6/Makefile" ]]; then
+  BR2_SOURCE_DIR="$BR2_DIR/buildroot-2023.02.6"
+elif [[ -e "$BR2_DIR" ]]; then
+  echo "HIBA: a Buildroot tesztforrás könyvtár már létezik, de nem található benne Buildroot Makefile: $BR2_DIR" >&2
+  echo "Biztonsági okból nem törlöm és nem bontom ki újra." >&2
+  exit 1
+else
   mkdir -p "$BR2_DIR"
   tar -xzf "$BR2_ARCHIVE" --strip-components=1 -C "$BR2_DIR"
+  if [[ -f "$BR2_DIR/Makefile" ]]; then
+    BR2_SOURCE_DIR="$BR2_DIR"
+  elif [[ -f "$BR2_DIR/buildroot-2023.02.6/Makefile" ]]; then
+    BR2_SOURCE_DIR="$BR2_DIR/buildroot-2023.02.6"
+  else
+    echo "HIBA: a Buildroot kibontása után nem található Makefile: $BR2_DIR" >&2
+    exit 1
+  fi
 fi
+
+echo "Buildroot forráskönyvtár: $BR2_SOURCE_DIR"
 
 if [[ -e "$OUT_DIR/.config" ]]; then
   echo "HIBA: a teszt Buildroot output már konfigurálva van: $OUT_DIR" >&2
@@ -40,11 +54,11 @@ fi
 mkdir -p "$OUT_DIR"
 export BR2_EXTERNAL="$EXTERNAL_DIR"
 
-make -C "$BR2_DIR" O="$OUT_DIR" \
+make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" \
   BR2_EXTERNAL="$BR2_EXTERNAL" \
   BR2_DEFCONFIG="$DEFCONFIG" defconfig
 
-make -C "$BR2_DIR" O="$OUT_DIR" \
+make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" \
   BR2_EXTERNAL="$BR2_EXTERNAL" olddefconfig
 
 echo
@@ -54,7 +68,7 @@ grep -E '^(BR2_PACKAGE_(HANGD|TINYALSA_CUSTOM|MINIMP3|MBEDTLS|MOSQUITTO))=' "$OU
 for package in tinyalsa-custom minimp3 hangd; do
   echo
   echo "=== Buildroot package: $package ==="
-  make -C "$BR2_DIR" O="$OUT_DIR" \
+  make -C "$BR2_SOURCE_DIR" O="$OUT_DIR" \
     BR2_EXTERNAL="$BR2_EXTERNAL" "$package"
 done
 

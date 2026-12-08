@@ -1175,3 +1175,17 @@ A tesztszkript azért állt le, mert a `BR2_DIR` gyökérben keresi a Makefile-t
 Javasolt javítás: a tesztszkript ismerje fel a közvetlen és az egy szinttel mélyebb Buildroot forrásgyökeret, és az utóbbit használja `make -C` célként, miközben a külön `output` könyvtár maradjon a jelenlegi helyén. A már kibontott forrásfát nem kell törölni vagy újrakibontani. A javítás még nem került alkalmazásra; a következő lépés a szkript diffjének bemutatása és jóváhagyása.
 
 A Buildroot defconfig és a csomagfordítás még nem indult el.
+
+### Izolált Buildroot tesztszkript javítása és futtatható mód – 2026-12-08
+
+A felhasználó jóváhagyta a tesztszkript javítását és kérte, hogy a fájl futtatható jogosultságú legyen.
+
+Módosítások a main ágon:
+- a szkript felismeri, ha a Buildroot Makefile közvetlenül a tesztforrás gyökerében van;
+- felismeri a jelenlegi archívumból kibontott, egy szinttel mélyebb elrendezést is: buildroot-2023.02.6/Makefile;
+- friss kibontás után ugyanezt a két elrendezést ellenőrzi;
+- minden Buildroot make hívás a felismert BR2_SOURCE_DIR könyvtárat használja;
+- a külön output könyvtár helye változatlanul a BR2_DIR/output marad, és a már meglévő forrásfát nem törli;
+- a scripts/test-external-packages.sh Git fájlmódja 100755 (futtatható).
+
+A változtatás GitHubon rögzített; a helyi gépen a git pull után a fájl végrehajtható bitjének ellenőrzése: stat -c '%A %a %n' scripts/test-external-packages.sh. A tényleges shell futás, Buildroot defconfig és csomagfordítás a felhasználó gépén még nem történt meg.
