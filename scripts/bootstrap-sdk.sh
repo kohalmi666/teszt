@@ -40,9 +40,24 @@ cp "$ROOT_DIR/config/board/$BOARD_CONFIG_NAME" "$BOARD_CONFIG_DIR/$BOARD_CONFIG_
 ln -s "project/cfg/BoardConfig_IPC/$BOARD_CONFIG_NAME" "$SDK_DIR/.BoardConfig.mk"
 cp "$ROOT_DIR/config/buildroot/luckfox_pico_defconfig" "$SDK_DIR/sysdrv/tools/board/buildroot/luckfox_pico_defconfig"
 
+VIDEO_OVERLAY_NAME="overlay-luckfox-video-disabled"
+VIDEO_OVERLAY_SOURCE="$ROOT_DIR/config/board/overlay/$VIDEO_OVERLAY_NAME"
+VENDOR_OVERLAY_ROOT="$BOARD_CONFIG_DIR/overlay"
+if [[ ! -d "$VIDEO_OVERLAY_SOURCE" ]]; then
+  echo "HIBA: hiányzik a saját video-tiltó overlay: $VIDEO_OVERLAY_SOURCE" >&2
+  exit 1
+fi
+if [[ -e "$VENDOR_OVERLAY_ROOT/$VIDEO_OVERLAY_NAME" ]]; then
+  echo "HIBA: a vendor overlay már létezik: $VENDOR_OVERLAY_ROOT/$VIDEO_OVERLAY_NAME" >&2
+  exit 1
+fi
+mkdir -p "$VENDOR_OVERLAY_ROOT"
+cp -a "$VIDEO_OVERLAY_SOURCE" "$VENDOR_OVERLAY_ROOT/"
+
 PATCH_FILES=(
   "$ROOT_DIR/patches/kernel/0001-rv1103-pico-plus-enable-i2c3-m1-400khz.patch"
   "$ROOT_DIR/patches/kernel/0002-rv1103-pico-plus-enable-watchdog.patch"
+  "$ROOT_DIR/patches/vendor/0001-disable-vendor-video-stack.patch"
 )
 
 # Először minden patch-et ellenőrzünk, és csak ezután alkalmazzuk őket.

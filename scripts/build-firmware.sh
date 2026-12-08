@@ -30,5 +30,8 @@ export BR2_EXTERNAL="$EXTERNAL_DIR"
 cd "$SDK_DIR"
 ./build.sh all
 
+# Ensure the vendor camera/media userspace is absent while non-video apps survive.
+bash "$ROOT_DIR/scripts/verify-video-disabled.sh" "$SDK_DIR"
+
 # A Buildroot target rootfsből külön előállítjuk a hét újrafordított binárist.
 bash "$ROOT_DIR/scripts/export-external-bin.sh"

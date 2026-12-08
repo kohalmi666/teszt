@@ -16,7 +16,7 @@ Az előző STC1000 reverse-engineering projekt fájljai kikerültek a `main` ág
 - Kernel: hardveres watchdog és a szükséges hangkimenet
 - Fejlesztés: C programok fordítása a panelen; natív GCC és kisebb alternatívák vizsgálata
 
-A kamera/video funkciók eltávolítása csak a függőségek ellenőrzése után történik. A gyári hangútvonal azonosított: I²S0 + belső RV1103 ACODEC, a panel TP kimenetének gyári használata igazolt.
+A vendor kamera/video userspace stack eltávolítása board-specifikus buildkapcsolóval történik: a média-build és a kameraalkalmazások kimaradnak, a Wi-Fi app megmarad, az Ethernetet a Buildroot dhcpcd kezeli. A kernel kamera/ISP modulok és a 24 MiB-os Rockchip CMA heap külön, még nyitott második fázis. A gyári hangútvonal azonosított: I²S0 + belső RV1103 ACODEC, a panel TP kimenetének gyári használata igazolt.
 
 ## Könyvtárak
 

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Preserve the MAC address behaviour previously provided by RkLunch.sh,
+# without starting the camera application or its private udhcpc instance.
+
+ETH=eth0
+LEGACY_MAC_FILE=/data/ethaddr.txt
+MAC_FILE=/userdata/ethaddr.txt
+
+case "$1" in
+    start)
+        [ -r "/sys/class/net/$ETH/address" ] || exit 0
+        command -v ifconfig >/dev/null 2>&1 || exit 0
+        [ -d /userdata ] || exit 0
+
+        current_mac="$(cat "/sys/class/net/$ETH/address" 2>/dev/null || true)"
+        saved_mac=""
+
+        # Read the old location first so existing installations keep their
+        # previously stored MAC address when moving to the userdata partition.
+        if [ -r "$LEGACY_MAC_FILE" ]; then
+            IFS= read -r saved_mac < "$LEGACY_MAC_FILE" || true
+        elif [ -r "$MAC_FILE" ]; then
+            IFS= read -r saved_mac < "$MAC_FILE" || true
+        fi
+
+        if [ -n "$saved_mac" ] &&
+           printf '%s\n' "$saved_mac" | grep -Eq '^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$'; then
+            if [ "$current_mac" != "$saved_mac" ]; then
+                ifconfig "$ETH" down 2>/dev/null || true
+                ifconfig "$ETH" hw ether "$saved_mac" 2>/dev/null || true
+            fi
+            printf '%s\n' "$saved_mac" > "$MAC_FILE"
+        elif [ -n "$current_mac" ] &&
+             printf '%s\n' "$current_mac" | grep -Eq '^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$'; then
+            printf '%s\n' "$current_mac" > "$MAC_FILE"
+        fi
+
+        ifconfig "$ETH" up 2>/dev/null || true
+        ;;
+    stop)
+        exit 0
+        ;;
+    *)
+        exit 1
+        ;;
+esac

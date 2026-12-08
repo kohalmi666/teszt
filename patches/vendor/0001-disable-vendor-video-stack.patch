@@ -1,0 +1,95 @@
+diff --git a/project/build.sh b/project/build.sh
+--- a/project/build.sh
++++ b/project/build.sh
+@@ -641,6 +641,10 @@
+ 	echo "TARGET_APP_CONFIG=$RK_APP_DEFCONFIG $RK_APP_DEFCONFIG_FRAGMENT $RK_APP_TYPE"
+ 	echo "========================================="
+ 
++	if [ "$RK_DISABLE_VIDEO_STACK" = "y" ]; then
++		rm -rf "$RK_PROJECT_PATH_APP"
++	fi
++
+ 	build_meta --export --media_dir $RK_PROJECT_PATH_MEDIA # export meta header files
+ 	#build_meta --export --media_dir $RK_PROJECT_PATH_MEDIA # for rtl8723bs
+ 	test -d ${SDK_APP_DIR} && make -C ${SDK_APP_DIR}
+@@ -773,6 +777,12 @@
+ }
+ 
+ function build_media() {
++	if [ "$RK_DISABLE_VIDEO_STACK" = "y" ]; then
++		echo "Vendor media build disabled for this board."
++		rm -rf "$RK_PROJECT_PATH_MEDIA"
++		finish_build
++		return 0
++	fi
+ 	echo "============Start building media============"
+ 
+ 	make -C ${SDK_MEDIA_DIR}
+@@ -1382,10 +1392,12 @@
+ 	__COPY_FILES $RK_PROJECT_PATH_APP/usr $_install_dir/
+ 	__COPY_FILES $RK_PROJECT_PATH_APP/etc $_install_dir/etc/
+ 
+-	__COPY_FILES $RK_PROJECT_PATH_MEDIA/bin $_install_dir/bin/
+-	__COPY_FILES $RK_PROJECT_PATH_MEDIA/lib $_install_dir/lib/
+-	__COPY_FILES $RK_PROJECT_PATH_MEDIA/share $_install_dir/share/
+-	__COPY_FILES $RK_PROJECT_PATH_MEDIA/usr $_install_dir/
++	if [ "$RK_DISABLE_VIDEO_STACK" != "y" ]; then
++		__COPY_FILES $RK_PROJECT_PATH_MEDIA/bin $_install_dir/bin/
++		__COPY_FILES $RK_PROJECT_PATH_MEDIA/lib $_install_dir/lib/
++		__COPY_FILES $RK_PROJECT_PATH_MEDIA/share $_install_dir/share/
++		__COPY_FILES $RK_PROJECT_PATH_MEDIA/usr $_install_dir/
++	fi
+ 
+ 	_avs_calib_install_dir=$_install_dir/share/avs_calib
+ 	mkdir -p $_avs_calib_install_dir
+@@ -1455,10 +1467,14 @@
+ [ -f /etc/profile.d/RkEnv.sh ] && source /etc/profile.d/RkEnv.sh
+ case \$1 in
+ 	start)
+-		sh /oem/usr/bin/RkLunch.sh
++		if [ -x /oem/usr/bin/RkLunch.sh ]; then
++			sh /oem/usr/bin/RkLunch.sh
++		fi
+ 		;;
+ 	stop)
+-		sh /oem/usr/bin/RkLunch-stop.sh
++		if [ -x /oem/usr/bin/RkLunch-stop.sh ]; then
++			sh /oem/usr/bin/RkLunch-stop.sh
++		fi
+ 		;;
+ 	*)
+ 		exit 1
+@@ -1471,6 +1487,9 @@
+ }
+ 
+ function __PACKAGE_USERDATA() {
++	if [ "$RK_DISABLE_VIDEO_STACK" = "y" ]; then
++		return 0
++	fi
+ 	local media_userdata app_userdata
+ 	userdata_media="$RK_PROJECT_PATH_MEDIA/install_to_userdata"
+ 	userdata_app="$RK_PROJECT_PATH_APP/install_to_userdata"
+@@ -1506,7 +1525,9 @@
+ 		chmod a+x $RK_PROJECT_PACKAGE_ROOTFS_DIR/bin/sdkinfo
+ 		__COPY_FILES $RK_PROJECT_PATH_APP/root $RK_PROJECT_PACKAGE_ROOTFS_DIR
+ 	fi
+-	__COPY_FILES $RK_PROJECT_PATH_MEDIA/root $RK_PROJECT_PACKAGE_ROOTFS_DIR
++	if [ "$RK_DISABLE_VIDEO_STACK" != "y" ]; then
++		__COPY_FILES $RK_PROJECT_PATH_MEDIA/root $RK_PROJECT_PACKAGE_ROOTFS_DIR
++	fi
+ 	__COPY_FILES $SDK_ROOT_DIR/external $RK_PROJECT_PACKAGE_ROOTFS_DIR
+ 
+ 	if [ -d "$RK_PROJECT_PACKAGE_ROOTFS_DIR/usr/share/iqfiles" ]; then
+diff --git a/project/app/Makefile b/project/app/Makefile
+--- a/project/app/Makefile
++++ b/project/app/Makefile
+@@ -16,6 +16,9 @@
+ 
+ app_src := $(wildcard ./*/Makefile ./component/fastboot_server/Makefile)
+ app_src := $(dir $(app_src))
++ifeq ($(RK_DISABLE_VIDEO_STACK),y)
++app_src := $(filter-out ./ipcweb/ ./rk_smart_door/ ./rkipc/ ./uvc_app_tiny/,$(app_src))
++endif
+ 
+ all: $(pkg-build)
+ 	$(foreach target,$(app_src),make -C $(target)||exit -1;)

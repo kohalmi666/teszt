@@ -50,9 +50,11 @@ A szkript:
 4. A saját board konfigurációt a vendor `project/cfg/BoardConfig_IPC/` könyvtárába másolja.
 5. Létrehozza a vendor build által elvárt relatív `.BoardConfig.mk` szimbolikus linket.
 6. Bemásolja a saját Buildroot defconfigot a vendor által használt helyre.
-7. Először mindkét kernel patch alkalmazhatóságát ellenőrzi, majd alkalmazza őket:
+7. A saját Buildroot overlayt átmásolja a vendor board overlay könyvtárába. Ez biztosítja a DHCP-konfigurációt és az Ethernet MAC-cím visszaállítását.
+8. Először minden kernel- és vendor patch alkalmazhatóságát ellenőrzi, majd alkalmazza őket:
    - I²C3 M1 engedélyezése 400 kHz-en;
-   - a hardveres watchdog DTS node engedélyezése.
+   - a hardveres watchdog DTS node engedélyezése;
+   - vendor videó/media build és kameraalkalmazások letiltása, az OEM csomagolás és indítás megtisztítása.
 
 A rögzített upstream SDK:
 - Repository: https://github.com/LuckfoxTECH/luckfox-pico
@@ -78,7 +80,8 @@ A teljes vendor build tartalmazza:
 - U-Boot fordítását;
 - Linux kernel és Device Tree fordítását;
 - Buildroot root filesystem fordítását;
-- vendor media és alkalmazás komponenseket;
+- a nem videós vendor alkalmazásokat, köztük a Wi-Fi eszközöket;
+- a boardhoz tartozó patch alapján kihagyja a vendor kamera/video media réteget és a kameraalkalmazásokat;
 - SPI NAND firmware image-ek csomagolását.
 
 A Buildroot build részeként készülnek el a projekt saját csomagjai is:
@@ -184,3 +187,19 @@ A sikeres teljes build igazolja a fordítást, a linkelést, a fő image-ek elő
 A Buildroot Mosquitto init-szkriptje és az `external/mosquitto/S94mosquitto` együttes futását a panelen ellenőrizni kell; két broker egyidejű indítását meg kell akadályozni.
 
 A GitHub Actions fordítási sikere **nem helyettesíti a fizikai panelen végzett telepítési és perifériatesztet**.
+
+
+## 4/A. Video userspace letiltása – első fázis
+
+A kiválasztott board configban `RK_DISABLE_VIDEO_STACK=y` szerepel. A bootstrap a rögzített vendor SDK-n alkalmazza a `patches/vendor/0001-disable-vendor-video-stack.patch` patchet.
+
+A patch:
+- kihagyja a teljes vendor `media` buildet és eltávolítja az esetleges korábbi media output könyvtárat;
+- a vendor app buildet megtartja, de a kameraalkalmazásokat (`rkipc`, `ipcweb`, `rk_smart_door`, `uvc_app_tiny`) kiszűri;
+- megtartja a Wi-Fi alkalmazás fordítását;
+- kihagyja a media könyvtárak, kamera IQ/CAC fájlok és média userdata csomagolását;
+- csak akkor futtatja a `RkLunch.sh` / `RkLunch-stop.sh` indítószkripteket, ha azok ténylegesen léteznek.
+
+Az Ethernet DHCP a Buildroot `S41dhcpcd` szolgáltatásán keresztül indul, a projekthez tartozó overlay `/etc/dhcpcd.conf` konfigurációjával. A `S30ethmac` init script a korábbi kameraindító MAC-cím-megőrzési viselkedést külön fenntartja.
+
+**Fontos korlát:** ez az első fázis a vendor video userspace stack és a kameraalkalmazások eltávolítására vonatkozik. A kernel CIF/ISP/V4L2/szenzor modulok és a `rk_dma_heap_cma=24M` foglalás még megmarad. A 24 MiB csökkentése a Rockchip NPU DMA heap függőségének külön vizsgálatáig nem biztonságos. Az I²S0 + ACODEC + TinyALSA + `hangd` hangláncot változatlanul hagyjuk.

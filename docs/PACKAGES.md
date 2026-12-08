@@ -167,3 +167,18 @@ A mostani firmware **nem felel meg annak a célnak, hogy a nem szükséges vide�
 5. új GitHub Actions build után a tényleges `env.img`, kernel config, rootfs/OEM tartalom és `/proc/meminfo` ellenőrzése.
 
 **Ez az audit dokumentációs változás. A firmware konfigurációját és forrását nem módosítottam.** A video stack eltávolítása előtt a megőrzendő hang, Ethernet, I²C és rendszerkomponensek függőségeit külön validálni kell.
+
+
+## Kamera/video userspace – 2026-12-08 első fázis
+
+A vendor media és kameraalkalmazás stack a saját board buildkapcsolóval kimarad:
+- `RK_DISABLE_VIDEO_STACK=y`;
+- `media/Makefile` build nem fut le;
+- a `rkipc`, `ipcweb`, `rk_smart_door` és `uvc_app_tiny` app könyvtárak nem fordulnak;
+- a Wi-Fi app build továbbra is fut;
+- a kamera IQ/CAC fájlok és a media OEM/rootfs tartalmak nem csomagolódnak be;
+- a Buildroot `libv4l` és `libv4l-utils` csomagok kikapcsoltak.
+
+A `libdrm` csomag egyelőre megmarad, mert a DRM/NPU alternatív memóriaútvonal függőségi vizsgálata még nem zárult le.
+
+A kernel kamera/ISP/V4L2 modulok és a `rk_dma_heap_cma=24M` CMA heap még nem kerültek eltávolításra. A 24 MiB heap a jelenlegi kernelkonfigurációban az NPU DMA heap útvonalhoz is kapcsolódik; ennek letiltásáról külön döntés és build/runtime ellenőrzés szükséges. A saját I²S0 + RV1103 ACODEC + TinyALSA + `hangd` hangkimenet nem függ a vendor media buildtől.

@@ -2181,3 +2181,69 @@ A paraméter egyszerű törlése nem biztonságos: a pinned kernel driver hiány
 ### Státusz
 
 **A videó jelenleg nincs eltávolítva a firmware image-ből. A CMA foglalás jelenleg 24 MiB.** Ebben az ellenőrzési körben csak a tényleges CI artifact elemzése és a dokumentáció frissítése történt. Forráskód-, konfiguráció- és firmware-módosítás nem történt.
+
+
+## Módosítás – vendor video userspace első fázis (2026-12-08)
+
+A felhasználó jóváhagyta a vendor userspace videókomponensek elkülönített eltávolítását. A módosítás board-specifikus kapcsolóval készül, a pinned Luckfox SDK commitra alkalmazott patch formájában.
+
+### Saját board / Buildroot változások
+
+- A board configban `RK_DISABLE_VIDEO_STACK=y` került be.
+- A kamera IQ fájl- és CAC listát üres értékre állítottam.
+- A `RK_POST_OVERLAY` listához hozzáadtam az `overlay-luckfox-video-disabled` overlayt.
+- A Buildroot defconfigból kivettem a `BR2_PACKAGE_LIBV4L` és `BR2_PACKAGE_LIBV4L_UTILS` opciókat.
+- A `BR2_PACKAGE_DHCPCD=y` és `BR2_PACKAGE_LIBDRM=y` változatlanul megmaradt.
+
+### Vendor patch
+
+Új patch: `patches/vendor/0001-disable-vendor-video-stack.patch`.
+
+A patch a rögzített upstream `824b817f889c2cbff1d48fcdb18ab494a68f69d1` SDK-ben:
+
+1. Kihagyja a `media` buildet és kitörli a korábbi media output könyvtárat.
+2. Törli a korábbi app outputot, hogy korábbi `rkipc` bináris ne maradhasson a csomagban.
+3. A `project/app/Makefile` buildlistájából kiszűri a kamera/video appokat: `ipcweb`, `rk_smart_door`, `rkipc`, `uvc_app_tiny`.
+4. Megtartja a `wifi_app` buildet és a vendor app buildszakaszt.
+5. Nem másolja be a media bin/lib/share/usr, kamera IQ/CAC fájlok és media rootfs/userdata tartalmat.
+6. Az OEM `S21appinit` csak akkor hívja a `RkLunch.sh`-t vagy stop párját, ha az adott script valóban létezik.
+
+### Ethernet megtartása
+
+Az overlay:
+- `/etc/dhcpcd.conf`: csak az `eth0` interfészt engedélyezi a dhcpcd számára;
+- `/etc/init.d/S30ethmac`: a korábbi `RkLunch.sh` MAC-cím-visszaállítási viselkedését külön scriptbe teszi át. A régi `/data/ethaddr.txt` helyet először megpróbálja olvasni, majd a tartós `/userdata/ethaddr.txt` fájlba migrálja az értéket. A S20linkmount után, a dhcpcd S41 indulása előtt fut.
+
+A saját overlayt a bootstrap másolja a vendor board overlay könyvtárába. A bootstrap a két meglévő kernel patch mellett előbb ellenőrzi, majd alkalmazza az új vendor patch-et is.
+
+A `scripts/verify-video-disabled.sh` a build végén ellenőrzi, hogy a vendor media output üres/nem létező, az app outputban pedig nem maradt `rkipc`, `RkLunch.sh`, MPP, RkAIQ vagy Rockit bináris/könyvtár.
+
+### Kifejezetten megőrzött funkciók
+
+- Buildroot DHCP kliens: `dhcpcd` (korábbi vendor privát `udhcpc` indítás helyett);
+- Wi-Fi alkalmazások és firmware overlay;
+- Ethernet MAC-cím helyreállítás;
+- kernel ASoC/I²S0/RV1103 ACODEC beállítások;
+- saját TinyALSA és `hangd`;
+- I²C3 és i2c-dev;
+- hardveres watchdog;
+- SSH és Mosquitto csomagok.
+
+### Amit ez a fázis NEM távolít el
+
+- A kernel `CONFIG_MEDIA_SUPPORT`, CIF/ISP/V4L2 és szenzor moduljait;
+- a `CONFIG_DMA_CMA` / Rockchip DMA heap infrastruktúrát;
+- a `rk_dma_heap_cma=24M` bootargumentumot;
+- a Rockchip NPU drivert és annak jelenlegi CMA heap függőségét.
+
+A 24 MiB CMA terület csökkentése nem történt meg. A jelenlegi NPU Kconfig szerint `CONFIG_ROCKCHIP_RKNPU_DMA_HEAP=y` a Rockchip CMA heapet igényli, ezért a kamera userspace eltávolításából nem következik automatikusan, hogy a 24 MiB teljes egészében felszabadítható. A következő kernel fázis előtt külön döntés szükséges arról, hogy az NPU-t meg kell-e tartani.
+
+### Ellenőrzési státusz
+
+Ebben a commitban a forrás- és buildpipeline módosítások kerülnek a repóba. A firmware még nem épült újra ezzel az új patch-csel. A következő CI buildnek igazolnia kell:
+- a vendor patch tiszta alkalmazását a rögzített SDK-n;
+- az app/media output szűrésének sikerét;
+- a rootfs/OEM image létrejöttét;
+- a meglévő hangprogramok ARM binárisainak exportját.
+
+Fizikai panelen még ellenőrizendő az Ethernet DHCP, a Wi-Fi, a hangkimenet, I²C és watchdog. A kernel video modulok és a CMA 24 MiB külön második fázis.
